@@ -1,8 +1,9 @@
 import {CoachIllustration} from "./Onboarding";
 import React, { useEffect, useState } from "react";
 import { Home, Route, Bot, LayoutGrid, User, Sun, Moon } from "lucide-react";
-import { blueprintSteps } from "../../../packages/domain/src/index.mjs";
 import { Roadmap, Vault, LockedPanel } from "./Learning";
+import { CourseContent } from "./CourseReader";
+import { CourseCatalog, CoursePage } from "./Courses";
 import { UnlockSheet } from "./Access";
 import { itemAccess } from "./access-model.mjs";
 import { InstallButton } from "./Install";
@@ -10,6 +11,7 @@ import { Calculators } from "./Workspace";
 import {
   Header,
   ErrorBox,
+  Loading,
   Card,
   Button,
   Field,
@@ -24,13 +26,7 @@ const nav = [
   ["vault", "Bóveda", LayoutGrid],
   ["profile", "Perfil", User],
 ];
-const localSteps = blueprintSteps.map((s) => ({
-  id: s.id,
-  title: s.title,
-  description: s.shortDescription,
-  status: "available",
-}));
-function GuestCoach({ api, onAccess }) {
+function GuestCoach({ api, onAccess, destination = "roleplay" }) {
   const [message, setMessage] = useState(""),
     [messages, setMessages] = useState([]);
   const action = useAction();
@@ -91,7 +87,7 @@ function GuestCoach({ api, onAccess }) {
         <div className="notice">
           Inicia sesión para practicar un roleplay y enviarlo a evaluación.
         </div>
-        <Button secondary onClick={() => onAccess("roleplay")}>
+        <Button secondary onClick={() => onAccess(destination)}>
           Practicar roleplay con mi cuenta
         </Button>
       </Card>
@@ -99,7 +95,7 @@ function GuestCoach({ api, onAccess }) {
   );
 }
 /** Lección pública con contenido real del servidor (nivel Público). */
-function GuestLesson({ api, id, step, onLocked, onRegister }) {
+function GuestLesson({ api, id, onLocked, onRegister }) {
   const [state, setState] = useState({ busy: true });
   useEffect(() => {
     let live = true;
@@ -117,19 +113,10 @@ function GuestLesson({ api, id, step, onLocked, onRegister }) {
   const data = state.step;
   return (
     <>
-      <Back to="roadmap">Roadmap</Back>
+      <Back to={data.course_id ? "course/" + data.course_id : "roadmap"}>{data.course_title || "Roadmap"}</Back>
       <Header eyebrow={"PASO " + data.step_number + " · PÚBLICO"} title={data.title} subtitle={data.description} />
       <Card>
-        <p className="lead">{data.purpose}</p>
-        {(data.scripts || []).map((sc) => (
-          <article className="script" key={sc.id}>
-            <small>{sc.script_type}</small>
-            <h2>{sc.title}</h2>
-            <p>{sc.body}</p>
-            <p className="fine-print">{sc.compliance_note}</p>
-          </article>
-        ))}
-        <ul>{(data.checklist || []).map((c) => <li key={c}>{c}</li>)}</ul>
+        <CourseContent step={data} api={api} />
         <Button onClick={onRegister}>Crea tu cuenta gratis para guardar tu progreso</Button>
       </Card>
     </>
@@ -148,7 +135,7 @@ export default function GuestWorkspace({
 }) {
   const [page, id] = route.split("/");
   const group =
-    page === "lesson"
+    ["lesson", "courses", "course"].includes(page)
       ? "roadmap"
       : [
             "resources",
@@ -165,72 +152,52 @@ export default function GuestWorkspace({
   const access = (target = route) => onAccess(target);
   const [catalog, setCatalog] = useState(null),
     [catalogSteps, setCatalogSteps] = useState(null),
-    [sheet, setSheet] = useState(null);
+    [sheet, setSheet] = useState(null),
+    [catalogBusy, setCatalogBusy] = useState(true),
+    [catalogError, setCatalogError] = useState(""),
+    [catalogRetry, setCatalogRetry] = useState(0);
   useEffect(() => {
     let live = true;
+    setCatalogBusy(true);
+    setCatalogError("");
     api("/api/public/catalog")
       .then((d) => {
         if (!live) return;
         setCatalog(d);
         setCatalogSteps(d.steps || null);
       })
-      .catch(() => {});
+      .catch((e) => live && setCatalogError(e.message))
+      .finally(() => live && setCatalogBusy(false));
     return () => {
       live = false;
     };
-  }, [api]);
-  // El servidor decide los niveles; si no responde, se muestra la vista previa local.
-  const steps = catalogSteps || localSteps;
+  }, [api, catalogRetry]);
+  // El servidor decide los módulos y sus niveles; ya no hay vista previa local.
+  const steps = catalogSteps || [];
   const locked = (level) => setSheet(level || "gratis");
   let content;
-  if (page === "roadmap") content = <Roadmap data={{ steps }} onLocked={locked} />;
+  if (page === "roadmap")
+    content = catalogBusy ? (
+      <Loading />
+    ) : catalogError ? (
+      <ErrorBox error={catalogError} retry={() => setCatalogRetry((n) => n + 1)} />
+    ) : (
+      <Roadmap data={{ steps }} onLocked={locked} />
+    );
+  else if (page === "courses") content = <CourseCatalog api={api} />;
+  else if (page === "course") content = <CoursePage api={api} id={id} onLocked={locked} />;
   else if (page === "vault") content = <Vault />;
   else if (page === "coach" || page === "roleplay")
-    content = <GuestCoach api={api} onAccess={onAccess} />;
+    content = <GuestCoach api={api} onAccess={onAccess} destination={page === "roleplay" ? route : "roleplay"} />;
   else if (page === "calculators") {
     const decision = itemAccess(catalog, "function:calculators");
     content = decision.kind === "plan" ? <LockedPanel level={decision.level} onLocked={locked} back="vault" backLabel="Bóveda" />
       : decision.kind === "hidden" ? <ErrorBox error="Este módulo no está disponible." />
       : <Calculators />;
   }
-  else if (page === "lesson" && catalogSteps) {
-    const step = steps.find((s) => s.id === id);
-    content = step ? (
-      <GuestLesson key={id} api={api} id={id} step={step} onLocked={locked} onRegister={() => onRegister("lesson/" + id)} />
-    ) : (
-      <Header title="No encontramos esta lección" />
-    );
-  } else if (page === "lesson") {
-    const step = steps.find((s) => s.id === id);
-    content = step ? (
-      <>
-        <Back to="roadmap">Roadmap</Back>
-        <Header
-          eyebrow="VISTA PREVIA · INVITADO"
-          title={step.title}
-          subtitle={step.description}
-        />
-        <Card>
-          <h2>Antes de practicar</h2>
-          <p>
-            Identifica el objetivo de este paso, prepara una pregunta abierta y
-            ensaya cómo conectarás la respuesta con la siguiente parte de tu
-            conversación.
-          </p>
-          <p className="fine-print">
-            Ejercicio ilustrativo para explorar el método. El contenido completo
-            y el progreso se consultan con tu cuenta.
-          </p>
-          <Button onClick={() => access()}>
-            Acceder a la lección completa
-          </Button>
-          <a className="button secondary" href="#coach">
-            Preguntar al coach
-          </a>
-        </Card>
-      </>
-    ) : (
-      <Header title="No encontramos esta lección" />
+  else if (page === "lesson") {
+    content = (
+      <GuestLesson key={id} api={api} id={id} onLocked={locked} onRegister={() => onRegister("lesson/" + id)} />
     );
   } else if (page === "resources")
     content = (
