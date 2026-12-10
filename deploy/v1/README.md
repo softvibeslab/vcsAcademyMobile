@@ -41,3 +41,19 @@ Lee la contraseña inicial del JSON de stdin; nunca la escribas en el repositori
 
 - **Front del CMS y del catálogo de cursos**: el fuente no existe en ningún repo. Se reconstruye en `rescate/v1-cms-front`.
   Mientras tanto, la referencia es `published-build-20261123/assets/pilot-CAZ8ikDT.js`.
+
+## Front del CMS y catálogo (rama `rescate/v1-cms-front`)
+
+El front de `#cms`, `#courses` y `#course/:id` se reescribió en JSX a partir del
+bundle publicado (`published-build-20261123/`) y del contrato de `course_cms.py`:
+
+- `frontend/src/pilot/course-model.mjs` (+ `course-model.test.mjs`): permisos, orden
+  de módulos/lecciones, validación de video/portada y pendientes para publicar.
+- `frontend/src/pilot/CourseReader.jsx`: lector (video, PDF, guiones, checklist).
+- `frontend/src/pilot/Courses.jsx`: catálogo y página de curso.
+- `frontend/src/pilot/CourseCms.jsx`: lista, editor, vista previa e historial.
+- `frontend/src/pilot/courses.css`: estilos `cms-*` y `course-*`.
+
+Con `npx vite build --config vite.v1.config.js` el CSS sale byte a byte igual al
+publicado (`pilot-CYlGj5Yc.css`). Única diferencia de texto intencional: el
+placeholder del checklist usa un salto de línea real en vez de `\n` literal.

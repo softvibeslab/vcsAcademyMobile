@@ -292,7 +292,7 @@ export function GoalSheet({ api, data, refresh, initialDate, followupDate }) {
 export function Agenda(props) {
   return <SmartAgenda {...props} />;
 }
-export function Profile({ user, data, api, logout, onUnlock, guideSlot }) {
+export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSession }) {
   const [goal, setGoal] = useState(() => ({
       month: localDate().slice(0, 7),
       amount: "",
@@ -344,6 +344,9 @@ export function Profile({ user, data, api, logout, onUnlock, guideSlot }) {
             <a className="button secondary" href="#admin">
               <ShieldCheck size={18} /> Administración
             </a>
+          )}
+          {["admin", "editor"].includes(cmsSession?.role) && (
+            <a className="button secondary" href="#cms">CMS de cursos</a>
           )}
           <Button secondary onClick={logout}>
             Cerrar sesión

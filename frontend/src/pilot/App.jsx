@@ -13,6 +13,7 @@ import {
   Moon,
   CalendarDays,
   ChevronRight,
+  BookOpen,
 } from "lucide-react";
 import Auth from "./Auth";
 import GuestWorkspace from "./GuestWorkspace";
@@ -35,6 +36,9 @@ import {
   LockedPanel,
 } from "./Learning";
 import { Coach, Feedback } from "./Coach";
+import { CourseCatalog, CoursePage } from "./Courses";
+import CourseCms from "./CourseCms";
+import { cmsPermissions } from "./course-model.mjs";
 import { TourDiary } from "./TourVisits";
 import { Team, Admin } from "./Management";
 import "./styles.css";
@@ -71,11 +75,14 @@ function App() {
   useEffect(() => { setFollowupDate(null); }, [user?.id]);
   const [guide, setGuideState] = useState(null),
     [guideOpen, setGuideOpen] = useState(false);
-  const [guest, setGuest] = useState(false),
-    [authEntry, setAuthEntry] = useState({
-      view: "welcome",
-      destination: "home",
-    });
+  // #courses y #course/:id se pueden abrir sin cuenta (modo invitado);
+  // #cms lleva directo al acceso y vuelve al CMS después de iniciar sesión.
+  const [guest, setGuest] = useState(() => /^#(?:courses|course\/[a-zA-Z0-9_-]+)$/.test(location.hash)),
+    [authEntry, setAuthEntry] = useState(() =>
+      /^#cms(?:\/[a-zA-Z0-9_-]+)?$/.test(location.hash)
+        ? { view: "login", destination: location.hash.slice(1) }
+        : { view: "welcome", destination: "home" },
+    );
   const currentToken = useRef(token);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -103,13 +110,14 @@ function App() {
   const api = useCallback(
     async (path, options = {}) => {
       let response;
+      const { responseType, ...request } = options;
       try {
         response = await fetch(BASE + path, {
-          ...options,
+          ...request,
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: "Bearer " + token } : {}),
-            ...options.headers,
+            ...request.headers,
           },
         });
       } catch {
@@ -117,6 +125,10 @@ function App() {
           "No pudimos conectar con la academia. Comprueba la conexión e inténtalo de nuevo.",
         );
       }
+      if (currentToken.current !== token)
+        throw Error("La sesión cambió. Vuelve a abrir esta pantalla.");
+      // Descargas (PDF de lecciones): se devuelve el archivo tal cual.
+      if (response.ok && responseType === "blob") return response.blob();
       let payload;
       try {
         payload = await response.json();
@@ -192,6 +204,7 @@ function App() {
           certifications,
           reminders,
           catalog,
+          cmsSession,
         ] = await Promise.all([
           api("/api/dashboard/rep"),
           api("/api/blueprint/steps"),
@@ -201,6 +214,8 @@ function App() {
           api("/api/certifications/mine"),
           soft("/api/reminders/upcoming", { reminders: [] }),
           soft("/api/public/catalog", null),
+          // Sin rol editorial el servidor responde 403/404: no es un error de carga.
+          api("/api/cms/session").catch((e) => ([403, 404].includes(e.status) ? null : Promise.reject(e))),
         ]);
         if (live) {
           setUser(me.user);
@@ -213,6 +228,7 @@ function App() {
             decisions: certifications.decisions,
             reminders: reminders.reminders,
             catalog,
+            cmsSession,
             goalsheetLocked: Boolean(history.locked),
           });
         }
@@ -232,7 +248,7 @@ function App() {
     setToken(value);
     setGuest(false);
     location.hash =
-      /^(home|roadmap|coach|roleplay|vault|profile|goalsheet|notebook|diary|resources|resources\/(guides|scripts|audio)|calculators|team|admin|lesson\/[a-zA-Z0-9_-]+|resource\/[a-zA-Z0-9_-]+|(?:coach|agenda|diary)\/[0-9a-fA-F-]{36})$/.test(
+      /^(home|roadmap|courses|cms|cms\/[a-zA-Z0-9_-]+|course\/[a-zA-Z0-9_-]+|coach|roleplay|roleplay\/[a-zA-Z0-9_-]+|vault|profile|goalsheet|notebook|diary|resources|resources\/(guides|scripts|audio)|calculators|team|admin|lesson\/[a-zA-Z0-9_-]+|resource\/[a-zA-Z0-9_-]+|(?:coach|agenda|diary)\/[0-9a-fA-F-]{36})$/.test(
         destination,
       )
         ? destination
@@ -310,7 +326,7 @@ function App() {
       </div>
     );
   const [page, id] = route.split("/");
-  const group = ["lesson"].includes(page)
+  const group = ["lesson", "courses", "course"].includes(page)
     ? "roadmap"
     : [
           "goalsheet",
@@ -330,6 +346,7 @@ function App() {
     data,
     refresh,
     revision,
+    cmsSession: data.cmsSession,
     followupDate,
     onAddFollowup: (date) => {
       setFollowupDate(date);
@@ -363,6 +380,15 @@ function App() {
     case "lesson":
       content = <Lesson key={id} {...props} id={id} />;
       break;
+    case "courses":
+      content = <CourseCatalog {...props} />;
+      break;
+    case "course":
+      content = <CoursePage key={id} {...props} id={id} />;
+      break;
+    case "cms":
+      content = <CourseCms {...props} id={id} />;
+      break;
     case "coach":
     case "roleplay":
       content = (
@@ -370,6 +396,7 @@ function App() {
           {...props}
           initialTab={page === "roleplay" ? "practice" : "chat"}
           tourId={page === "coach" ? id : null}
+          initialScenarioId={page === "roleplay" ? id : null}
         />
       );
       break;
@@ -473,6 +500,11 @@ function App() {
             <a className={page === "admin" ? "active" : ""} href="#admin">
               <ShieldCheck size={20} />
               Administración
+            </a>
+          )}
+          {cmsPermissions(data.cmsSession).edit && (
+            <a className={page === "cms" ? "active" : ""} href="#cms">
+              <BookOpen size={20} /> CMS de cursos
             </a>
           )}
         </nav>

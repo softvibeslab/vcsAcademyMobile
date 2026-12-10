@@ -27,13 +27,13 @@ function CoachReply({ turn }) {
   );
 }
 
-export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat", onLocked, onGuideEvent }) {
+export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat", initialScenarioId = null, onLocked, onGuideEvent }) {
   const [tab, setTab] = useState(initialTab);
   const [turns, setTurns] = useState([]);
   const [drafts, setDrafts] = useState({ chat: "", practice: "" });
   const [busyMode, setBusyMode] = useState(null);
   const [session, setSession] = useState(null);
-  const [scenarioId, setScenarioId] = useState("");
+  const [scenarioId, setScenarioId] = useState(initialScenarioId || "");
   const [submitted, setSubmitted] = useState(false);
   const [practicePending, setPracticePending] = useState(null);
   const [hasLatest, setHasLatest] = useState(false);

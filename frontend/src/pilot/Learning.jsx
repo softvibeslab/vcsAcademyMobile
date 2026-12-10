@@ -28,6 +28,7 @@ import { noteKey, localDate } from "./model.mjs";
 import { LevelTag } from "./Access";
 import { stepAction, premiumLockedCount } from "./access-model.mjs";
 import { LatestVisitLearning } from "./TourVisits";
+import { CourseContent } from "./CourseReader";
 
 /** Panel cuando el servidor responde «requiere plan»: explica y ofrece desbloquear. */
 export function LockedPanel({ level, onLocked, back = "roadmap", backLabel = "Roadmap" }) {
@@ -43,19 +44,26 @@ export function LockedPanel({ level, onLocked, back = "roadmap", backLabel = "Ro
     </>
   );
 }
-export function Roadmap({ api, data, revision, onLocked }) {
+/** Ruta de aprendizaje. Sin `course` es el Blueprint Top Producer; con `course` muestra ese curso. */
+export function Roadmap({ api, data, revision, onLocked, course, user }) {
   const completed=data.steps.filter(s=>s.status==='completed').length;
   const next=data.steps.find(s=>s.status!=='completed'&&stepAction(s).kind==='open')||data.steps.find(s=>s.status!=='completed')||data.steps[0];
   const lockedCount=premiumLockedCount(data.steps);
   const percent=data.steps.length?Math.round(completed/data.steps.length*100):0;
+  if(!data.steps.length) return <>
+    <Header title={course?.title||'Tu Roadmap'}/>
+    <Empty title="Este curso no tiene módulos disponibles">Puedes explorar los otros cursos publicados por tu academia.</Empty>
+    <a className="button secondary" href="#courses">Ver cursos</a>
+  </>;
   return <div className="pilot-roadmap-page">
-    <Header title="Top Producer Roadmap" subtitle="Domina el blueprint de 11 pasos para la venta consultiva de alto rendimiento."/>
+    <a className="course-catalog-link" href="#courses"><BookOpen size={17}/> Todos los cursos <ArrowRight size={15}/></a>
+    <Header title={course?.title||'Top Producer Roadmap'} subtitle={course?.description||'Domina el blueprint de 11 pasos para la venta consultiva de alto rendimiento.'}/>
     <section className="pilot-roadmap-summary">
       <div className="pilot-roadmap-overview"><div className="pilot-progress-ring" style={{'--progress':percent+'%'}}><strong>{percent}%</strong><small>{percent===100?'COMPLETADO':'AVANZANDO'}</small></div><div><span className="pilot-tag">TU PROGRESO EN EL MÉTODO</span><h2>{next?.title||'Tu camino a Top Producer.'}</h2><p>{completed===data.steps.length?'Completaste todos los módulos. Puedes volver a practicarlos.':'Tu siguiente lección está lista para comenzar.'}</p></div></div>
       <div className="pilot-roadmap-summary-footer"><div><div className="progress"><span style={{width:percent+'%'}}/></div><small>{completed} de {data.steps.length} módulos completados</small></div><a className="button" href={next?'#lesson/'+next.id:'#home'}>{completed?'Continuar':'Comenzar Lección 1'} <ArrowRight size={16}/></a></div>
     </section>
-    <LatestVisitLearning api={api} data={data} revision={revision} />
-    <div className="pilot-list-heading"><h2>TU BLUEPRINT DE {data.steps.length} MÓDULOS</h2><span>{completed} / {data.steps.length} listos</span></div>
+    {user&&api&&<LatestVisitLearning api={api} data={data} revision={revision} />}
+    <div className="pilot-list-heading"><h2>{!course||course.id==='top-producer'?'TU BLUEPRINT':'TU RUTA'} DE {data.steps.length} MÓDULOS</h2><span>{completed} / {data.steps.length} listos</span></div>
     <div className="roadmap">{data.steps.map((step,i)=>{const act=stepAction(step);const cls='roadmap-step '+(step.status==='completed'?'completed':'')+(step===next?' current':'')+(act.kind!=='open'?' locked lock-'+act.kind:'');const inner=<><span className="step-number">{step.status==='completed'?<Check size={18}/>:act.kind==='plan'?<Lock size={16}/>:i+1}</span><div><h2>{i+1}. {step.title}</h2><small>{step.status==='completed'?'COMPLETADO':act.kind==='progress'?'COMPLETA EL PASO ANTERIOR':act.kind==='plan'?'BLOQUEADO':'DISPONIBLE'} <LevelTag level={step.level} allowed={act.kind!=='plan'}/></small><p>{step.description}</p></div><span className="pilot-step-action">{act.label}</span></>;return act.kind==='open'?<a className={cls} href={'#lesson/'+step.id} key={step.id}>{inner}</a>:act.kind==='plan'?<button type="button" className={cls} key={step.id} onClick={()=>onLocked?.(act.level)}>{inner}</button>:<div className={cls} key={step.id} aria-disabled="true">{inner}</div>})}</div>
     {lockedCount>0&&<section className="pilot-unlock-cta"><div><strong>{lockedCount} {lockedCount===1?'paso más':'pasos más'} con Premium</strong><small>Activa tu licencia con el código de tu academia.</small></div><button className="button" onClick={()=>onLocked?.('premium')}>Desbloquear premium</button></section>}
   </div>;
@@ -67,41 +75,23 @@ export function Lesson({ api, id, refresh, onLocked }) {
   if (r.requires) return <LockedPanel level={r.requires} onLocked={onLocked} />;
   if (r.error) return <ErrorBox error={r.error} retry={r.retry} />;
   const { step } = r.data;
-  const { media = [], scripts = [], checklist = [] } = step;
+  const back = step.course_id ? "course/" + step.course_id : "roadmap";
   return (
     <>
-      <Back to="roadmap">Roadmap</Back>
+      <Back to={back}>{step.course_title || "Roadmap"}</Back>
       <Header
         eyebrow={"PASO " + step.step_number}
         title={step.title}
         subtitle={step.description}
       />
       <Card>
-        <p className="lead">{step.purpose}</p>
-        {media.map((m, i) => (
-          <div className="notice" key={i}>
-            {m.title} · {m.duration} · Material audiovisual pendiente de
-            publicación.
-          </div>
-        ))}
-        {scripts.map((s) => (
-          <article className="script" key={s.id}>
-            <small>{s.script_type}</small>
-            <h2>{s.title}</h2>
-            <p className="preserve">{s.body}</p>
-            <p className="fine-print">{s.compliance_note}</p>
-          </article>
-        ))}
-        <h2>Antes de avanzar</h2>
-        {checklist.map((c, i) => (
-          <label className="check-row" key={i}>
-            <input type="checkbox" />
-            {c}
-          </label>
-        ))}
-        <div className="action-row">
+        <CourseContent step={step} api={api} />
+        {step.lock === "progress" && (
+          <p className="notice">Completa el módulo anterior para registrar este avance.</p>
+        )}
+        <div className="action-row course-reader-footer">
           <Button
-            disabled={action.busy || step.status === "completed"}
+            disabled={action.busy || step.status === "completed" || step.lock === "progress"}
             onClick={() =>
               action.run(async () => {
                 await api("/api/blueprint/steps/" + id + "/complete", {
