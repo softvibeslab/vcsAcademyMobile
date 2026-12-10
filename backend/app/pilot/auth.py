@@ -107,13 +107,24 @@ def require_owner(user=Depends(require_user)):
     return user
 
 
+def client_ip(request):
+    ip = request.client.host if request.client else "unknown"
+    if os.environ.get("PILOT_TRUST_PROXY") == "true":
+        ip = request.headers.get("x-real-ip", ip)
+    return ip
+
+
+def eligible(row):
+    """Shared by password and Google sign-in: active user, allowlist entry, organization, and pilot role."""
+    return bool(row and row["status"] == "active" and row["allow_status"] == "active" and row["org_status"] == "active"
+                and row["pilot_role"] in {"owner", "representative"} and row["allowed_role"] == row["pilot_role"])
+
+
 @router.post("/api/auth/login")
 def login(payload: Login, request: Request, response: Response):
     check_origin(request)
     email = payload.email.strip().lower()
-    ip = request.client.host if request.client else "unknown"
-    if os.environ.get("PILOT_TRUST_PROXY") == "true":
-        ip = request.headers.get("x-real-ip", ip)
+    ip = client_ip(request)
     scopes = [(fingerprint("email:"+email), 5), (fingerprint("ip:"+ip), 30)]
     epoch = time.time()
     with db.transaction() as conn:
@@ -124,7 +135,7 @@ def login(payload: Login, request: Request, response: Response):
         row = conn.execute("""SELECT u.*,a.status AS allow_status,a.role AS allowed_role,o.status AS org_status
             FROM users u LEFT JOIN pilot_allowed_emails a ON a.user_id=u.id AND a.organization_id=u.organization_id
             LEFT JOIN pilot_organizations o ON o.id=u.organization_id WHERE lower(u.email)=?""", (email,)).fetchone()
-        eligible = bool(row and row["status"] == "active" and row["allow_status"] == "active" and row["org_status"] == "active" and row["pilot_role"] in {"owner", "representative"} and row["allowed_role"] == row["pilot_role"])
+        allowed = eligible(row)
         valid = False
         if row:
             try:
@@ -134,10 +145,10 @@ def login(payload: Login, request: Request, response: Response):
         else:
             hash_password(payload.password, b"pilot-login-salt")
         expired = bool(row and row["must_change_password"] and row["password_expires_at"] and row["password_expires_at"] <= epoch)
-        if not eligible or not valid or expired:
+        if not allowed or not valid or expired:
             for scope, _ in scopes:
                 conn.execute("INSERT INTO pilot_login_failures VALUES (?,?)", (scope, epoch))
-            error = "access_not_available" if not eligible else "temporary_password_expired" if expired else "invalid_credentials"
+            error = "access_not_available" if not allowed else "temporary_password_expired" if expired else "invalid_credentials"
             data = None
         else:
             user = dict(row)

@@ -3,7 +3,7 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from . import activity, assets, auth, bootstrap, db, learning, workspace
+from . import activity, assets, auth, bootstrap, db, google_auth, learning, workspace
 from .errors import ok
 
 
@@ -15,6 +15,7 @@ async def lifespan(app):
 # Kept separate from legacy main.py: a private deployment cannot mount demo routes.
 app = FastAPI(title="Sales Academy Pilot", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth.router)
+app.include_router(google_auth.router)
 app.include_router(activity.router)
 app.include_router(workspace.router)
 app.include_router(learning.router)

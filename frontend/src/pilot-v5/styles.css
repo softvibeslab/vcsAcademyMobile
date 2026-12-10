@@ -2459,3 +2459,34 @@ button.v-lesson-action:hover:not(:disabled) {
   border-color: #65b984;
   color: #dbffe7;
 }
+
+/* Sign in with Google */
+.v-google {
+  margin: 6px 0 12px;
+}
+.v-google-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #9daea2;
+  font-size: 0.8rem;
+  margin: 6px 0 14px;
+}
+.v-google-divider::before,
+.v-google-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #35433b;
+}
+.v-google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+.v-google-note {
+  font-size: 0.75rem;
+  color: #9daea2;
+  text-align: center;
+  margin: 8px 0 0;
+}

@@ -92,6 +92,18 @@ const errors = {
     "Choose a new password different from the current one.",
     "Elige una contraseña nueva diferente a la actual.",
   ],
+  google_token_invalid: [
+    "Google sign-in could not be confirmed. Please try again.",
+    "No pudimos confirmar el acceso con Google. Inténtalo de nuevo.",
+  ],
+  google_unavailable: [
+    "Google sign-in is not available right now. Use your email and password.",
+    "El acceso con Google no está disponible ahora. Usa tu correo y contraseña.",
+  ],
+  google_login_disabled: [
+    "Google sign-in is not enabled for this academy.",
+    "El acceso con Google no está habilitado en esta academia.",
+  ],
   invalid_credentials: [
     "Check your email and password.",
     "Revisa tu correo y contraseña.",
