@@ -50,7 +50,13 @@ export async function api(path, options = {}) {
               : "request_failed");
     if (
       response.status === 401 &&
-      !["/api/auth/login", "/api/mobile/me"].includes(path)
+      ![
+        "/api/auth/login",
+        "/api/mobile/me",
+        "/api/auth/google",
+        "/api/auth/google/nonce",
+        "/api/auth/config",
+      ].includes(path)
     )
       expired();
     throw Object.assign(new Error(code), {

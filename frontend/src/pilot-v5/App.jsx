@@ -31,6 +31,7 @@ import {
   useAction,
 } from "./ui.jsx";
 import { routeForRole } from "./model.mjs";
+import GoogleButton from "./GoogleButton.jsx";
 import { HomePage, DayPage, GoalsPage, LegacyPage } from "./Activity.jsx";
 import {
   RoutePage,
@@ -397,15 +398,19 @@ function Access({ expired }) {
           body: { email, password },
         });
         setPassword("");
-        setSession(data);
-        if (
-          (data.user.role || data.user.pilot_role) === "owner" &&
-          !window.location.hash.includes("lesson")
-        )
-          window.location.hash = "owner";
+        enter(data);
       }
     });
   };
+  const enter = (data) => {
+    setSession(data);
+    if (
+      (data.user.role || data.user.pilot_role) === "owner" &&
+      !window.location.hash.includes("lesson")
+    )
+      window.location.hash = "owner";
+  };
+  const [googleError, setGoogleError] = useState(null);
   return (
     <div className="v-access">
       <div className="v-access-top">
@@ -664,6 +669,23 @@ function Access({ expired }) {
               : t("Sign in", "Iniciar sesión")}
             <ArrowUpRight size={18} />
           </Button>
+          {mode !== "recover" && (
+            <>
+              <GoogleButton
+                onStart={() => {
+                  action.clear();
+                  setGoogleError(null);
+                }}
+                onSession={enter}
+                onError={(error) =>
+                  setGoogleError(
+                    error.code === "google_unavailable" ? null : error,
+                  )
+                }
+              />
+              <ErrorBox error={googleError} />
+            </>
+          )}
           <button
             type="button"
             className="v-link"
@@ -678,6 +700,10 @@ function Access({ expired }) {
       )}
       <footer>
         Sales Academy · {t("Learn with intention.", "Aprende con intención.")}
+        {" · "}
+        <a href={t("/privacy/", "/privacy/#es")}>{t("Privacy", "Privacidad")}</a>
+        {" · "}
+        <a href={t("/terms/", "/terms/#es")}>{t("Terms", "Términos")}</a>
       </footer>
     </div>
   );

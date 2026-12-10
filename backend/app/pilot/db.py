@@ -156,6 +156,13 @@ def initialize():
                 scope_hash TEXT NOT NULL, occurred_at REAL NOT NULL)""",
             "CREATE INDEX IF NOT EXISTS pilot_login_window ON pilot_login_failures(scope_hash,occurred_at)",
             "CREATE TABLE IF NOT EXISTS pilot_schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)",
+            # Sign in with Google: one Google account (sub) per user; email only matters for the first link.
+            """CREATE TABLE IF NOT EXISTS pilot_identities (
+                provider TEXT NOT NULL, subject TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id),
+                email_at_link TEXT NOT NULL, created_at TEXT NOT NULL, last_login_at TEXT NOT NULL,
+                PRIMARY KEY(provider,subject), UNIQUE(provider,user_id))""",
+            """CREATE TABLE IF NOT EXISTS pilot_google_nonces (
+                nonce_hash TEXT PRIMARY KEY, expires_at REAL NOT NULL)""",
         ]
         for statement in statements:
             conn.execute(statement)
@@ -164,3 +171,4 @@ def initialize():
             conn.execute("ALTER TABLE pilot_audit ADD COLUMN request_id TEXT")
         conn.execute("INSERT OR IGNORE INTO pilot_schema_migrations VALUES (1,?)", (now(),))
         conn.execute("INSERT OR IGNORE INTO pilot_schema_migrations VALUES (2,?)", (now(),))
+        conn.execute("INSERT OR IGNORE INTO pilot_schema_migrations VALUES (3,?)", (now(),))
