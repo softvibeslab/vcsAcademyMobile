@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend.app import access, persistence, tour_visits, coach_hermes
+from backend.app import access, persistence, tour_visits, coach_hermes, course_cms
 from backend.app.smart_agent import get_provider
 from backend.app.coach_hermes import CoachUnavailable, normalize_history
 
@@ -261,11 +261,13 @@ def startup() -> None:
     persistence.init_db()
     access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
     tour_visits.init_schema()
+    course_cms.init_schema(BLUEPRINT_STEPS)
 
 
 persistence.init_db()
 access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
 tour_visits.init_schema()
+course_cms.init_schema(BLUEPRINT_STEPS)
 
 
 def envelope(data: Any = None, message: str | None = None) -> dict[str, Any]:
@@ -369,11 +371,16 @@ def blueprint_progress(step_id: str, completed_steps: set[str]) -> int:
     return 35 if step_id == "step_2" else 0
 
 
+def blueprint_steps(course_id: str | None = course_cms.DEFAULT_COURSE) -> list[tuple[str, int, str, str]]:
+    return [(module["id"], module["step_number"], module["title"], module["description"]) for module in course_cms.published_modules(course_id)]
+
+
 def blueprint_status(step_id: str, step_number: int, completed_steps: set[str]) -> str:
     """Roadmap en orden: el primer paso sin completar es el actual (antes el 2 era fijo)."""
     if step_id in completed_steps:
         return "completed"
-    first_open = min((number for sid, number, *_ in BLUEPRINT_STEPS if sid not in completed_steps), default=None)
+    module = course_cms.find_module(step_id)
+    first_open = min((number for sid, number, *_ in blueprint_steps(module["course_id"] if module else course_cms.DEFAULT_COURSE) if sid not in completed_steps), default=None)
     return "current" if step_number == first_open else "locked"
 
 
@@ -383,31 +390,29 @@ def with_access(step: dict[str, Any], user: dict[str, Any] | None) -> dict[str, 
     return {**step, "level": decision["level"], "allowed": decision["allowed"], "lock": lock}
 
 
-def visible_steps(user: dict[str, Any] | None, completed_steps: set[str]) -> list[dict[str, Any]]:
+def visible_steps(user: dict[str, Any] | None, completed_steps: set[str], course_id: str | None = course_cms.DEFAULT_COURSE) -> list[dict[str, Any]]:
     return [
         with_access(serialize_step(step, completed_steps), user)
-        for step in BLUEPRINT_STEPS
+        for step in blueprint_steps(course_id)
         if access.decide(f"lesson:{step[0]}", user)["visible"]
     ]
 
 
 def step_detail(step: tuple[str, int, str, str], user: dict[str, Any] | None, completed_steps: set[str]) -> dict[str, Any]:
     step_id = step[0]
+    module = course_cms.readable_module(step_id, user)
+    step = (module["id"], module["step_number"], module["title"], module["description"])
     data = with_access(serialize_step(step, completed_steps), user)
+    lessons = [course_cms.lesson_view(lesson) for lesson in module["lessons"]]
     data.update(
         {
-            "purpose": "Train the exact behavior for this moment in the official Blueprint.",
-            "media": [{"type": "video", "title": f"{data['title']} training", "duration": "6 min"}],
-            "scripts": [
-                {
-                    "id": f"{step_id}-practice-script",
-                    "title": f"{data['title']} practice script",
-                    "script_type": "practice",
-                    "body": "Use this as training language, not legal or official contractual language.",
-                    "compliance_note": "Practice scripts must be labeled as training guidance.",
-                }
-            ],
-            "checklist": ["Know the purpose", "Practice the transition", "Ask Smart Agent for coaching", "Run a roleplay"],
+            "purpose": module["purpose"],
+            "course_id": module["course_id"],
+            "course_title": module["course_title"],
+            "lessons": lessons,
+            "media": [{"type": "video", "title": lesson["title"], "duration": "", **lesson["video"]} for lesson in lessons if lesson["video"]],
+            "scripts": [script for lesson in lessons for script in lesson["scripts"]],
+            "checklist": [item for lesson in lessons for item in lesson["checklist"]],
         }
     )
     return data
@@ -415,6 +420,7 @@ def step_detail(step: tuple[str, int, str, str], user: dict[str, Any] | None, co
 
 def serialize_step(step: tuple[str, int, str, str], completed_steps: set[str]) -> dict[str, Any]:
     step_id, step_number, title, description = step
+    module = course_cms.find_module(step_id)
     return {
         "id": step_id,
         "step_number": step_number,
@@ -422,8 +428,23 @@ def serialize_step(step: tuple[str, int, str, str], completed_steps: set[str]) -
         "description": description,
         "progress_percent": blueprint_progress(step_id, completed_steps),
         "status": blueprint_status(step_id, step_number, completed_steps),
-        "required_for_certification": True,
+        "required_for_certification": module["required_for_certification"] if module else True,
+        "course_id": module["course_id"] if module else course_cms.DEFAULT_COURSE,
+        "course_title": module["course_title"] if module else "Top Producer",
     }
+
+
+def published_training_text(step_id: str, user: dict[str, Any] | None) -> str:
+    try:
+        module = course_cms.readable_module(step_id, user)
+    except HTTPException:
+        return ""
+    parts = [module["description"], module["purpose"]]
+    for lesson in module["lessons"]:
+        parts.extend([lesson["title"], lesson["objective"], lesson["body"]])
+        parts.extend(script["body"] for script in lesson["scripts"])
+        parts.extend(lesson["checklist"])
+    return "\n".join(parts)[:12000]
 
 
 def smart_agent_knowledge(user: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -433,11 +454,11 @@ def smart_agent_knowledge(user: dict[str, Any] | None) -> list[dict[str, Any]]:
             "id": step_id,
             "title": f"Blueprint Step {step_number}: {title}",
             "summary": description,
-            "body": description,
+            "body": published_training_text(step_id, user),
             "tags": ["blueprint", f"step-{step_number}", title.lower()],
         }
-        for step_id, step_number, title, description in BLUEPRINT_STEPS
-        if access.decide(f"lesson:{step_id}", user)["visible"]
+        for step_id, step_number, title, description in blueprint_steps(None)
+        if access.decide(f"lesson:{step_id}", user)["allowed"]
     ]
     resource_items = [
         {
@@ -476,10 +497,12 @@ def user_summary(user_id: str) -> dict[str, Any]:
         if item.get("user_id") == user_id and item.get("status") == "reviewed"
     ]
     latest_decision = next(iter(persistence.list_certification_decisions(user_id)), None)
+    catalog_ids = {step[0] for step in blueprint_steps()}
+    course_completed = completed_steps.intersection(catalog_ids)
     return {
         "user": profile or {"id": user_id, "display_name": user_id, "roles": []},
-        "blueprint_progress": round((len(completed_steps) / len(BLUEPRINT_STEPS)) * 100),
-        "completed_steps": len(completed_steps),
+        "blueprint_progress": round((len(course_completed) / len(catalog_ids)) * 100) if catalog_ids else 0,
+        "completed_steps": len(course_completed),
         "metrics": calculate_metrics(goalsheets),
         "reviewed_roleplays": len(reviewed_roleplays),
         "certification_status": latest_decision["status"] if latest_decision else "in_progress",
@@ -571,7 +594,8 @@ def score_roleplay_transcript(transcript: str) -> dict[str, Any]:
 
 
 def certification_requirements(user_id: str) -> dict[str, bool]:
-    required_complete = len(persistence.get_completed_step_ids(user_id)) >= 11
+    required_ids = {module["id"] for module in course_cms.published_modules() if module["required_for_certification"]}
+    required_complete = bool(required_ids) and required_ids.issubset(persistence.get_completed_step_ids(user_id))
     reviewed_roleplays = [
         item
         for item in persistence.list_roleplay_submissions()
@@ -652,7 +676,7 @@ def change_password(payload: ChangePasswordIn, user: dict[str, Any] = Depends(re
 @app.post("/api/auth/forgot-password")
 def forgot_password(payload: ForgotPasswordIn) -> dict[str, Any]:
     user = persistence.get_user_by_email(payload.email)
-    reset = persistence.create_password_reset_token(user["id"]) if user else None
+    reset = persistence.create_password_reset_token(user["id"]) if user and not course_cms.protected_account(user["id"]) else None
     if user:
         audit(user, "auth_password_reset_requested", "user", user["id"], "success")
     return envelope(
@@ -673,6 +697,8 @@ def reset_password(payload: ResetPasswordIn) -> dict[str, Any]:
     user = persistence.get_user(reset["user_id"])
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    if course_cms.protected_account(user["id"]):
+        course_cms.fail(403, "cms_account_protected", "La recuperación editorial requiere al responsable de la academia.")
     persistence.set_user_password(user["id"], payload.new_password)
     audit(user, "auth_password_reset_completed", "user", user["id"], "success")
     return envelope(message="Password reset")
@@ -722,14 +748,14 @@ def manager_team_dashboard(user: dict[str, Any] = Depends(require_manager)) -> d
 @app.get("/api/dashboard/rep")
 def rep_dashboard(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
     completed_steps = persistence.get_completed_step_ids(user["id"])
-    steps = [serialize_step(step, completed_steps) for step in BLUEPRINT_STEPS]
+    steps = visible_steps(user, completed_steps)
     metrics = calculate_metrics(persistence.list_goalsheets(user["id"]))
     return envelope(
         {
             "greeting": f"Ready for today, {user['display_name'].split()[0]}?",
             "certification_status": "in_progress",
-            "blueprint_progress": round(sum(step["progress_percent"] for step in steps) / len(steps)),
-            "next_lesson": steps[1],
+            "blueprint_progress": round(sum(step["progress_percent"] for step in steps) / len(steps)) if steps else 0,
+            "next_lesson": next((step for step in steps if step["status"] == "current"), steps[0] if steps else None),
             "metrics": metrics,
             "quick_access": ["Roadmap", "GoalSheet", "Roleplay Live", "Resources"],
             "pending_feedback": len([item for item in persistence.list_roleplay_submissions() if item.get("user_id") == user["id"] and item.get("status") == "reviewed"]),
@@ -738,13 +764,17 @@ def rep_dashboard(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any
 
 
 @app.get("/api/blueprint/steps")
-def get_blueprint_steps(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-    return envelope({"steps": visible_steps(user, persistence.get_completed_step_ids(user["id"]))})
+def get_blueprint_steps(course_id: str = course_cms.DEFAULT_COURSE, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    courses = course_cms.public_courses()
+    course = next((item for item in courses if item["id"] == course_id), None)
+    if course is None and course_id != course_cms.DEFAULT_COURSE:
+        course_cms.fail(404, "course_not_found")
+    return envelope({"steps": visible_steps(user, persistence.get_completed_step_ids(user["id"]), course_id), "course_id": course_id, "course": course, "courses": courses})
 
 
 @app.get("/api/blueprint/steps/{step_id}")
 def get_blueprint_step(step_id: str, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-    step = next((item for item in BLUEPRINT_STEPS if item[0] == step_id), None)
+    step = next((item for item in blueprint_steps(None) if item[0] == step_id), None)
     if not step:
         raise HTTPException(status_code=404, detail="Blueprint step not found")
     check_access(f"lesson:{step_id}", user)
@@ -753,10 +783,10 @@ def get_blueprint_step(step_id: str, user: dict[str, Any] = Depends(require_user
 
 @app.post("/api/blueprint/steps/{step_id}/complete")
 def complete_blueprint_step(step_id: str, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-    if step_id not in {step[0] for step in BLUEPRINT_STEPS}:
+    if step_id not in {step[0] for step in blueprint_steps(None)}:
         raise HTTPException(status_code=404, detail="Blueprint step not found")
     check_access(f"lesson:{step_id}", user)
-    step = next(item for item in BLUEPRINT_STEPS if item[0] == step_id)
+    step = next(item for item in blueprint_steps(None) if item[0] == step_id)
     if blueprint_status(step_id, step[1], persistence.get_completed_step_ids(user["id"])) == "locked":
         raise HTTPException(status_code=409, detail="Completa el paso anterior.")
     persistence.complete_step(user["id"], step_id)
@@ -1123,6 +1153,7 @@ def admin_users(user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
 
 @app.post("/api/admin/users")
 def admin_save_user(payload: UserIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, payload.id, payload.email)
     saved = persistence.save_user(payload.model_dump(exclude={"password"}), payload.password)
     audit(user, "admin_user_saved", "user", saved["id"], "success", {"roles": saved["roles"]})
     return envelope({"user": saved})
@@ -1130,6 +1161,7 @@ def admin_save_user(payload: UserIn, user: dict[str, Any] = Depends(require_admi
 
 @app.post("/api/admin/users/invite")
 def admin_invite_user(payload: UserIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, payload.id, payload.email)
     temporary_password = payload.password or f"Temp{uuid4().hex[:8]}!"
     saved = persistence.save_user(payload.model_dump(exclude={"password"}), temporary_password)
     reset = persistence.create_password_reset_token(saved["id"], "invite", ttl_minutes=7 * 24 * 60)
@@ -1146,6 +1178,7 @@ def admin_invite_user(payload: UserIn, user: dict[str, Any] = Depends(require_ad
 
 @app.patch("/api/admin/users/{user_id}/status")
 def admin_update_user_status(user_id: str, payload: UserStatusIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, user_id)
     saved = persistence.set_user_status(user_id, payload.status)
     if not saved:
         raise HTTPException(status_code=404, detail="User not found")
@@ -1155,6 +1188,7 @@ def admin_update_user_status(user_id: str, payload: UserStatusIn, user: dict[str
 
 @app.post("/api/admin/users/{user_id}/permissions")
 def admin_update_user_permissions(user_id: str, payload: PermissionGrantIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, user_id)
     target = persistence.get_user(user_id)
     if not target:
         raise HTTPException(status_code=404, detail="User not found")
@@ -1208,16 +1242,24 @@ def register(payload: RegisterIn, request: Request, response: Response) -> dict[
 
 
 @app.get("/api/public/catalog")
-def public_catalog(user: dict[str, Any] | None = Depends(optional_user)) -> dict[str, Any]:
+def public_catalog(course_id: str = course_cms.DEFAULT_COURSE, user: dict[str, Any] | None = Depends(optional_user)) -> dict[str, Any]:
     data = access.catalog(user)
     completed = persistence.get_completed_step_ids(user["id"]) if user else set()
-    data["steps"] = visible_steps(user, completed)
+    data["steps"] = visible_steps(user, completed, course_id)
+    data["course_id"] = course_id
+    data["courses"] = course_cms.public_courses()
+    data["course"] = next((item for item in data["courses"] if item["id"] == course_id), None)
+    if data["course"] is None and course_id != course_cms.DEFAULT_COURSE:
+        course_cms.fail(404, "course_not_found")
+    published_ids = {module["id"] for module in course_cms.published_modules(None)}
+    if "items" in data:
+        data["items"] = [item for item in data["items"] if item.get("kind") != "leccion" or item.get("ref_id") in published_ids]
     return envelope(data)
 
 
 @app.get("/api/public/blueprint/steps/{step_id}")
 def public_blueprint_step(step_id: str, user: dict[str, Any] | None = Depends(optional_user)) -> dict[str, Any]:
-    step = next((item for item in BLUEPRINT_STEPS if item[0] == step_id), None)
+    step = next((item for item in blueprint_steps(None) if item[0] == step_id), None)
     if not step:
         raise HTTPException(status_code=404, detail="Blueprint step not found")
     check_access(f"lesson:{step_id}", user)
@@ -1279,9 +1321,13 @@ def admin_revoke_license_code(code_id: str, user: dict[str, Any] = Depends(requi
 
 @app.patch("/api/admin/users/{user_id}/plan")
 def admin_update_user_plan(user_id: str, payload: UserPlanIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, user_id)
     if not persistence.get_user(user_id):
         raise HTTPException(status_code=404, detail="User not found")
     expires = payload.plan_expires_at.isoformat() if payload.plan_expires_at else None
     saved = access.set_plan(user_id, payload.plan, expires)
     audit(user, "user_plan_changed", "user", user_id, "success", {"plan": payload.plan, "plan_expires_at": expires})
     return envelope({"user": saved})
+
+
+app.include_router(course_cms.build_router(require_user, optional_user, ROLEPLAY_SCENARIOS))

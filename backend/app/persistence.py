@@ -15,7 +15,9 @@ DB_PATH = Path(os.environ.get("VCSA_DB_PATH", "backend/data/vcsa.sqlite3"))
 SESSION_TTL_DAYS = int(os.environ.get("VCSA_SESSION_TTL_DAYS", "7"))
 
 
-DEMO_PASSWORD = "demo123"
+# La contraseña demo NO vive en el repositorio. Se lee de VCSA_DEMO_PASSWORD;
+# sin ella se usa un marcador que no coincide con la release publicada.
+DEMO_PASSWORD = os.environ.get("VCSA_DEMO_PASSWORD", "<REDACTED_DEMO_PASSWORD>")
 DEMO_USERS = [
     {
         "id": "user_demo_visitor",
@@ -273,23 +275,16 @@ def upsert_seed_user(
     with connect() as db:
         db.execute(
             """
-            INSERT INTO users (
+            INSERT OR IGNORE INTO users (
                 id, email, display_name, password_hash, roles_json, team_id,
                 permissions_json, status, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(email) DO UPDATE SET
-                display_name = excluded.display_name,
-                roles_json = excluded.roles_json,
-                team_id = excluded.team_id,
-                permissions_json = excluded.permissions_json,
-                status = excluded.status,
-                updated_at = excluded.updated_at
             """,
             (
                 user_id,
                 email,
                 display_name,
-                hash_password("demo123"),
+                hash_password(DEMO_PASSWORD),
                 json_dumps(roles),
                 team_id,
                 json_dumps(permissions),
@@ -314,7 +309,7 @@ def seed_demo_data() -> None:
     with connect() as db:
         db.execute(
             """
-            INSERT OR REPLACE INTO training_progress (
+            INSERT OR IGNORE INTO training_progress (
                 user_id, entity_type, entity_id, status, progress_percent, completed_at
             ) VALUES (?, ?, ?, ?, ?, ?)
             """,
@@ -415,19 +410,10 @@ def seed_demo_data() -> None:
         for resource in default_resources:
             db.execute(
                 """
-                INSERT INTO resources (
+                INSERT OR IGNORE INTO resources (
                     id, title, resource_type, sensitivity, requires_access_grant, body,
                     tags_json, status, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)
-                ON CONFLICT(id) DO UPDATE SET
-                    title = excluded.title,
-                    resource_type = excluded.resource_type,
-                    sensitivity = excluded.sensitivity,
-                    requires_access_grant = excluded.requires_access_grant,
-                    body = excluded.body,
-                    tags_json = excluded.tags_json,
-                    status = excluded.status,
-                    updated_at = excluded.updated_at
                 """,
                 (*resource[:6], json_dumps(resource[6]), now, now),
             )
@@ -454,7 +440,7 @@ def get_user_by_email(email: str) -> dict[str, Any] | None:
 def save_user(user: dict[str, Any], password: str | None = None) -> dict[str, Any]:
     now = datetime.utcnow().isoformat()
     user_id = user.get("id") or f"user_{secrets.token_hex(6)}"
-    password_hash = hash_password(password or "demo123")
+    password_hash = hash_password(password or DEMO_PASSWORD)
     with connect() as db:
         existing = db.execute("SELECT id, password_hash, created_at FROM users WHERE id = ? OR lower(email) = lower(?)", (user_id, user["email"])).fetchone()
         if existing:
