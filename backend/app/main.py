@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend.app import access, persistence, tour_visits, coach_hermes, course_cms
+from backend.app import access, persistence, tour_visits, coach_hermes, course_cms, google_auth
 from backend.app.smart_agent import get_provider
 from backend.app.coach_hermes import CoachUnavailable, normalize_history
 
@@ -262,12 +262,15 @@ def startup() -> None:
     access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
     tour_visits.init_schema()
     course_cms.init_schema(BLUEPRINT_STEPS)
+    google_auth.init_schema()
 
 
 persistence.init_db()
 access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
 tour_visits.init_schema()
 course_cms.init_schema(BLUEPRINT_STEPS)
+google_auth.init_schema()
+app.include_router(google_auth.router)
 
 
 def envelope(data: Any = None, message: str | None = None) -> dict[str, Any]:
