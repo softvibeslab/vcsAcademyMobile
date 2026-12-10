@@ -57,3 +57,31 @@ bundle publicado (`published-build-20261123/`) y del contrato de `course_cms.py`
 Con `npx vite build --config vite.v1.config.js` el CSS sale byte a byte igual al
 publicado (`pilot-CYlGj5Yc.css`). Única diferencia de texto intencional: el
 placeholder del checklist usa un salto de línea real en vez de `\n` literal.
+
+## Acceso con Google (rama `feature/google-login-b`)
+
+Mismo diseño que el piloto A (PR #3), adaptado a la API de V1:
+
+- `GET /api/auth/config` → `{googleClientId}` (null si está apagado).
+- `GET /api/auth/google/nonce` → nonce de un solo uso (5 min), guardado como huella.
+- `POST /api/auth/google {credential, nonce, accept_privacy}`: se verifica con
+  `google-auth` (firma, `aud`, `iss`, `exp`, `email_verified`, nonce). Solo correos
+  donde Google es autoritativo (Gmail o Workspace con `hd`). Identidad por `sub`
+  (`auth_identities`).
+- Si el `sub` ya está ligado, entra a esa cuenta. Si el correo existe, se liga. Si
+  no existe, **crea la cuenta** como el registro abierto (`roles ["sales_rep"]`,
+  plan `gratis`), y para eso exige `accept_privacy: true`.
+- Entrega el mismo token Bearer (y cookie) que `/api/auth/login`.
+- No entra con Google a cuentas demo (`user_demo_*`), editoriales del CMS
+  (`cms_accounts`), inactivas o ya ligadas a otra cuenta de Google.
+- Sin `GOOGLE_CLIENT_ID` todo queda apagado (404) y no aparece el botón.
+
+Para activarlo en un despliegue:
+
+1. Instalar dependencias nuevas (`google-auth`, `requests`, `cachecontrol`).
+2. Definir `GOOGLE_CLIENT_ID` en el contenedor (ver `.env.example`).
+3. En Google Cloud Console, agregar el origen JavaScript autorizado del dominio.
+4. Si nginx manda CSP, permitir `https://accounts.google.com` en `script-src`,
+   `frame-src`, `connect-src` y `style-src` (`https://accounts.google.com/gsi/style`).
+5. Publicar `/privacidad/` y `/terminos/` (incluidas en `frontend/public/`, en
+   BORRADOR) y completar `[razón social]`, `[domicilio]` y `[correo de contacto]`.
