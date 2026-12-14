@@ -1,4 +1,5 @@
 import { isDateKey } from "../components/calendar/calendar-model.mjs";
+import { channelLabel, outcomeShort } from "./goalsheet-model.mjs";
 import { metricsFor } from "./model.mjs";
 
 function amountOrNull(value) {
@@ -10,15 +11,23 @@ function amountOrNull(value) {
 
 export function agendaEvents(entries, reminders) {
   const events = [];
+  const tourCount = new Map();
   for (const [index, entry] of (Array.isArray(entries) ? entries : []).entries()) {
     if (!isDateKey(entry?.date)) continue;
     const sales = Number(entry.number_of_sales);
-    const sold = entry.sales_outcome === "sold" && Number.isFinite(sales) && sales > 0;
+    const sold = entry.tour_outcome !== "no_tour" && (entry.sales_outcome === "sold" || (Number.isFinite(sales) && sales > 0));
     const kind = sold ? "sale" : entry.tour_outcome === "no_tour" ? "activity" : "no-sale";
+    let title = "Sin tour";
+    if (entry.tour_outcome !== "no_tour") {
+      const next = (tourCount.get(entry.date) || 0) + 1;
+      tourCount.set(entry.date, next);
+      title = `Tour ${next} · ${outcomeShort(entry.tour_outcome)}`;
+    }
     events.push({
       id: `entry:${entry.id ?? `${entry.date}:${index}`}`,
       date: entry.date,
-      title: sold ? `${sales} ${sales === 1 ? "venta" : "ventas"}` : kind === "activity" ? "Sin tour" : "Sin venta",
+      title,
+      detail: entry.tour_outcome === "no_tour" ? "Sin tour" : `${sold ? "Venta" : "Sin venta"} · ${channelLabel(entry.channel)}`,
       kind,
       amount: sold ? amountOrNull(entry.sales_volume) : null,
       entryDate: entry.date,

@@ -1,14 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import {
-  ArrowUpRight,
   ArrowRight,
   Target,
-  TrendingUp,
   CalendarDays,
-  CheckCircle2,
-  Route,
-  Bot,
-  Plus,
   Users,
   ShieldCheck,
 } from "lucide-react";
@@ -17,24 +11,28 @@ import {
   Card,
   Button,
   Field,
-  Empty,
   Back,
   useAction,
   ActionStatus,
-  Tile,
 } from "./ui";
 import { PlanCard } from "./Access";
 import { SmartAgenda } from "./SmartAgenda";
-import { isDateKey } from "../components/calendar/calendar-model.mjs";
+export { GoalSheet, CatchUp } from "./Goalsheet.jsx";
 import {
   periodEntries,
   metricsFor,
   localDate,
   money,
-  goalPayload,
   canManage,
   roleLabel,
 } from "./model.mjs";
+
+function ChannelBoard({ metrics }) {
+  const channels = metrics.channels || {};
+  const rows = [["agency", "Agencia", channels.agency], ["partners", "Socios", channels.partners]];
+  if (channels.unassigned) rows.push(["unassigned", "Sin canal", channels.unassigned]);
+  return <Card className="pilot-channel-card" id="distribucion-canal"><div className="section-heading"><div><h2>Distribución por canal</h2><p>Agencia y Socios, según cada tour</p></div><span className="chip">Canal / Origen</span></div><div className="gs-channel-table">{rows.map(([key, label, bucket]) => <div className="gs-channel-row" key={key}><strong>{label}</strong><div><small>Tours</small><b>{bucket?.qualifiedTours || 0}</b></div><div><small>Ventas</small><b>{bucket?.salesCount || 0}</b></div><div><small>Volumen</small><b>{money(bucket?.volume || 0)}</b></div></div>)}</div>{channels.unassigned ? <p className="fine-print">Sin canal agrupa tours sin origen. Esas ventas y ese volumen no se suman a Agencia ni a Socios.</p> : <p className="fine-print">Cada tour puede marcar Agencia o Socios. Si no lleva canal, no se atribuye a ninguno.</p>}<div className="pilot-home-total">Totales del periodo: {metrics.qualifiedTours} tours · {metrics.salesCount} ventas · {money(metrics.volume)} USD</div></Card>;
+}
 function readGoal(id) {
   try {
     return JSON.parse(localStorage.getItem("sa.pilot.goal." + id) || "{}");
@@ -56,238 +54,12 @@ export function HomeView({ user, data }) {
   <div className="pilot-period-label"><span>Periodo visualizado:</span><span className="chip">{period==='today'?'Hoy':period==='week'?'Semana actual':'Mes actual'}</span></div>
   <Card className="pilot-goal-summary"><div className="section-heading"><h2>MI GOAL</h2><a href="#profile" className="chip">{activeGoal?'Ajustar meta':'Definir meta'}</a></div><div className="pilot-goal-values"><div><small>META MENSUAL</small><strong>{activeGoal?money(activeGoal):'Sin definir'}</strong></div><div><small>ACTUAL DEL MES</small><strong>{money(monthVolume)}</strong></div><div><small>AVANCE</small><strong>{activeGoal?percent+'%':'—'}</strong></div></div><div className="progress"><span style={{width:Math.min(100,percent)+'%'}}/></div><p>Volumen en USD · Tu meta y los registros de tu cuenta.</p></Card>
   <div className="pilot-home-metrics">{[['Tours / Qs',metrics.qualifiedTours,'Tours calificados'],['Ventas',metrics.salesCount,'Ventas del periodo'],['Cierre',metrics.closingPercent+'%','Ventas / tours calificados'],['VPG',money(metrics.vpg),'Volumen por tour · USD']].map(([label,value,caption])=><Card key={label}><h2>{label}</h2><p>{caption}</p><strong>{value}</strong><small>Registros del Goal Sheet</small></Card>)}</div>
-  <Card className="pilot-channel-card"><div className="section-heading"><div><h2>Distribución por canal</h2><p>Agencia vs. Socios</p></div><span className="chip">Canal / Origen</span></div><div className="pilot-channel-empty"><span>Agencia <strong>—</strong></span><span>Socios <strong>—</strong></span></div><p className="fine-print">Tus registros actuales no incluyen canal de origen. No se atribuyen ventas a un canal sin ese dato.</p><div className="pilot-home-total">Totales del periodo: {metrics.qualifiedTours} tours · {metrics.salesCount} ventas · {money(metrics.volume)} USD</div></Card>
-  <Card className="pilot-activity-card"><div className="section-heading"><h2>Actividad del periodo</h2><small>{entries.length} registros</small></div>{entries.length?<div className="bar-chart">{entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-10).map(e=><div key={e.id||e.date}><div className="bar-track"><span style={{height:Math.max(5,Number(e.number_of_sales)/Math.max(1,...entries.map(x=>Number(x.number_of_sales)))*100)+'%'}}/></div><small>{e.date.slice(5)}</small></div>)}</div>:<p className="muted">Tu actividad aparecerá aquí cuando registres tu primer Goal Sheet.</p>}</Card>
+  <ChannelBoard metrics={metrics} />
+  <Card className="pilot-activity-card"><div className="section-heading"><h2>Actividad del periodo</h2><small>{entries.length} registros</small></div>{entries.length?<div className="bar-chart">{entries.slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.seq||0)-(b.seq||0)).slice(-10).map(e=>{const volumes=entries.map(x=>Number(x.sales_volume)||0);const max=Math.max(1,...volumes);return <div key={e.id||e.date+e.seq}><div className="bar-track"><span style={{height:Math.max(8,(Number(e.sales_volume)||0)/max*100)+'%'}}/></div><small>{e.date.slice(5)}</small></div>})}</div>:<p className="muted">Tu actividad aparecerá aquí cuando registres tu primer Goal Sheet.</p>}</Card>
   <Card className="pilot-followups"><div className="section-heading"><div><h2>Follow-ups pendientes</h2><p>Tus siguientes pasos</p></div><a href="#agenda" className="chip">Ver agenda</a></div>{data.reminders.length?data.reminders.slice(0,3).map(r=><div className="list-row" key={r.id}><CalendarDays size={18}/><div><strong>{r.note||'Seguimiento pendiente'}</strong><small>{r.follow_up_date}</small></div></div>):<p className="muted">No tienes seguimientos pendientes. Puedes agregarlos desde el Goal Sheet.</p>}</Card>
   <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>{insight?'Tu siguiente mejora':'Prepara tu próxima conversación'}</h3><p>{insight||'Comparte una objeción o una situación de tu última presentación para practicar con el coach.'}</p><a className="button secondary" href="#coach">Practicar con AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Continuar entrenamiento · {completed} de {data.steps.length} módulos <ArrowRight size={16}/></a></Card>
   <Card className="pilot-home-goalsheet"><div className="pilot-vault-heading"><span className="tile-icon"><Target size={22}/></span><div><h2>Completar Smart Goal Sheet</h2><p>Cuestionarios en Bóveda → Smart Goal Sheet</p></div></div><a className="button" href="#goalsheet">Ir a Smart Goal Sheet <ArrowRight size={18}/></a></Card>
  </div>;
-}
-export function GoalSheet({ api, data, refresh, initialDate, followupDate }) {
-  const initial = (date) => ({
-    ...{
-      date,
-      tour_outcome: "qualified",
-      sales_outcome: "no_sale",
-      sales_volume: 0,
-      number_of_sales: 1,
-      manager_to_name: "",
-      no_sale_reason: "",
-      notes: "",
-      follow_ups: [],
-    },
-    ...data.entries.find((e) => e.date === date),
-  });
-  const [form, setForm] = useState(() => initial(/^\d{4}-\d{2}-\d{2}$/.test(initialDate || "") ? initialDate : localDate())),
-    [followDate, setFollowDate] = useState(isDateKey(followupDate) ? followupDate : ""),
-    [followNote, setFollowNote] = useState("");
-  const followupInput = useRef(null);
-  useEffect(() => {
-    if (isDateKey(followupDate)) {
-      setFollowDate(followupDate);
-      followupInput.current?.focus();
-      followupInput.current?.scrollIntoView({ block: "center" });
-    }
-  }, [followupDate]);
-  const action = useAction();
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  async function submit(e) {
-    e.preventDefault();
-    await action.run(async () => {
-      const payload = goalPayload(form);
-      if (followNote.trim()) {
-        if (!followDate)
-          throw Error("Selecciona una fecha para el seguimiento.");
-        payload.follow_ups = [
-          ...payload.follow_ups,
-          { follow_up_date: followDate, note: followNote.trim() },
-        ];
-      }
-      await api("/api/goalsheet", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      setForm(payload);
-      setFollowDate("");
-      setFollowNote("");
-      refresh();
-    }, "Actividad guardada. Tu desempeño ya está actualizado.");
-  }
-  return (
-    <>
-      <Back to="vault">Bóveda</Back>
-      <Header
-        eyebrow="SMART GOAL SHEET"
-        title="Haz que cada día cuente."
-        subtitle="Registra tu actividad y consulta los resultados en Home."
-      />
-      <div className="form-layout">
-        <Card>
-          <form onSubmit={submit}>
-            <Field
-              label="Fecha"
-              type="date"
-              required
-              max={localDate()}
-              value={form.date}
-              onChange={(e) => {
-                setForm(initial(e.target.value));
-                setFollowNote("");
-                setFollowDate("");
-              }}
-            />
-            <div className="notice">
-              Se guarda un registro por día. Si ya existe, actualizarás su
-              información.
-            </div>
-            <Field label="Tipo de tour">
-              <div className="segmented wrap">
-                {[
-                  ["qualified", "Q · Calificado"],
-                  ["close_today", "CT · Cierra hoy"],
-                  ["not_qualified", "NQ · No calificado"],
-                  ["no_tour", "Sin tour"],
-                ].map(([v, l]) => (
-                  <button
-                    type="button"
-                    key={v}
-                    className={form.tour_outcome === v ? "selected" : ""}
-                    onClick={() => set("tour_outcome", v)}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <Field label="¿Hubo venta?">
-              <div className="segmented">
-                <button
-                  type="button"
-                  className={form.sales_outcome === "sold" ? "selected" : ""}
-                  onClick={() => {
-                    set("sales_outcome", "sold");
-                    if (!form.number_of_sales) set("number_of_sales", 1);
-                  }}
-                >
-                  Sí
-                </button>
-                <button
-                  type="button"
-                  className={form.sales_outcome === "no_sale" ? "selected" : ""}
-                  onClick={() => set("sales_outcome", "no_sale")}
-                >
-                  No
-                </button>
-              </div>
-            </Field>
-            {form.sales_outcome === "sold" ? (
-              <div className="two-col">
-                <Field
-                  label="Volumen · USD"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  value={form.sales_volume}
-                  onChange={(e) => set("sales_volume", e.target.value)}
-                />
-                <Field
-                  label="Número de ventas"
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  value={form.number_of_sales}
-                  onChange={(e) => set("number_of_sales", e.target.value)}
-                />
-              </div>
-            ) : (
-              <Field label="Motivo de no venta">
-                <textarea
-                  value={form.no_sale_reason || ""}
-                  onChange={(e) => set("no_sale_reason", e.target.value)}
-                  placeholder="¿Cuál fue la principal objeción?"
-                />
-              </Field>
-            )}
-            <Field
-              label="Manager / T.O. · opcional"
-              value={form.manager_to_name || ""}
-              onChange={(e) => set("manager_to_name", e.target.value)}
-            />
-            <Field label="Notas">
-              <textarea
-                value={form.notes || ""}
-                onChange={(e) => set("notes", e.target.value)}
-                placeholder="Tu aprendizaje del día"
-              />
-            </Field>
-            <h3>Próximo seguimiento</h3>
-            <Field label="Acción">
-              <input
-                ref={followupInput}
-                value={followNote}
-                onChange={(e) => setFollowNote(e.target.value)}
-                placeholder="Confirmar el siguiente paso"
-              />
-            </Field>
-            <Field
-              label="Fecha de seguimiento"
-              type="date"
-              value={followDate}
-              onChange={(e) => setFollowDate(e.target.value)}
-            />
-            {form.follow_ups.map((f, i) => (
-              <div className="list-row" key={i}>
-                <div>
-                  {f.note}
-                  <small>{f.follow_up_date}</small>
-                </div>
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() =>
-                    set(
-                      "follow_ups",
-                      form.follow_ups.filter((_, n) => n !== i),
-                    )
-                  }
-                >
-                  Quitar
-                </button>
-              </div>
-            ))}
-            <ActionStatus action={action} />
-            <Button disabled={action.busy}>
-              {action.busy ? "Guardando…" : "Guardar registro"}
-              <CheckCircle2 size={18} />
-            </Button>
-          </form>
-        </Card>
-        <Card className="aside-card">
-          <span className="icon-badge">
-            <TrendingUp />
-          </span>
-          <h2>
-            El hábito hace
-            <br />
-            la diferencia.
-          </h2>
-          <p>
-            Una captura honesta conecta tus resultados con tu entrenamiento.
-          </p>
-          <p className="fine-print">
-            El historial usa las categorías del sistema actual. Tours / Qs
-            cuenta Q y CT; no se añade una clasificación de canal que el
-            servidor no admite.
-          </p>
-          <a className="inline-link" href="#home">
-            Ver mi desempeño <ArrowRight size={16} />
-          </a>
-        </Card>
-      </div>
-    </>
-  );
 }
 export function Agenda(props) {
   return <SmartAgenda {...props} />;

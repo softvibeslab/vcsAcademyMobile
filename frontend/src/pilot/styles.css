@@ -1507,6 +1507,47 @@ html[data-theme="light"] .entry-number {
   color: #456e2f;
 }
 
+.gs-page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.gs-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 8px 0 10px; }
+.gs-day-head h2 { margin: 0; font-size: 18px; }
+.gs-day-head small, .gs-catch-day header small { color: var(--muted); }
+.gs-tour-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gs-tour-list a { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.gs-tour-list a.is-current { border-color: var(--accent); background: var(--raised); }
+.gs-tour-list a > span:first-child { width: 1.4rem; font-weight: 700; color: var(--accent); }
+.gs-tour-list small { display: block; color: var(--muted); margin-top: 2px; }
+.gs-tour-draft { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); }
+.gs-add { margin: 0 0 16px; }
+.gs-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.gs-actions .button { width: 100%; margin: 0; min-height: 48px; }
+.gs-delete { border-color: #c98b8b; }
+.gs-catch-day { border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; background: var(--panel); }
+.gs-catch-day header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.gs-catch-day h2 { margin: 0; font-size: 18px; text-transform: capitalize; }
+.gs-catch-channel { margin-top: 12px; }
+.gs-catch-channel > strong { display: block; margin-bottom: 8px; }
+.gs-counters { display: flex; flex-wrap: wrap; gap: 8px; }
+.gs-counter { display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.gs-counter span { min-width: 64px; padding-left: 6px; font-size: 12px; }
+.gs-counter strong { min-width: 1.2rem; text-align: center; }
+.gs-counter button { min-width: 44px; min-height: 44px; border-radius: 10px; background: var(--panel); font-size: 20px; }
+.gs-volume { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 13px; }
+.gs-volume input { max-width: 140px; }
+.gs-notour { display: flex; align-items: center; gap: 8px; margin-top: 12px; min-height: 44px; }
+.gs-channel-table { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.gs-channel-row { display: grid; grid-template-columns: minmax(88px, 1.1fr) repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.gs-channel-row small { display: block; color: var(--muted); font-size: 11px; }
+.gs-channel-row b { font-size: 16px; }
+@media (min-width: 760px) {
+  .gs-actions { flex-direction: row; flex-wrap: wrap; }
+  .gs-actions .button { width: auto; flex: 1 1 180px; }
+}
+@media (max-width: 760px) {
+  .gs-page .segmented button { min-height: 44px; }
+  .gs-channel-row { grid-template-columns: 1fr 1fr; }
+  .gs-channel-row > strong { grid-column: 1 / -1; }
+}
+
 .entry-choice input[type="radio"] {
   width: 16px;
   height: 16px;
