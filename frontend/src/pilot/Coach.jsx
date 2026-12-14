@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bot, Send, ArrowDown, LoaderCircle, Plus } from "lucide-react";
+import { Send, ArrowDown, LoaderCircle, Plus } from "lucide-react";
+import { CoachIllustration } from "./Onboarding";
 import { Header, Card, Field, Button, Empty, Loading, ErrorBox, useRemote, useAction, ActionStatus } from "./ui";
 import { boundedHistory, compactReply, safeCoachActions, updateCoachTurn } from "./coach-model.mjs";
 import { TourRegistrationPrompt, TourVisitDialog, useTourVisit } from "./TourVisits";
@@ -199,7 +200,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
   return (
     <section className="coach-page" aria-label="AI Coach">
       <header className="coach-topline">
-        <span className="coach-avatar" aria-hidden="true"><Bot size={22} /></span>
+        <span className="coach-avatar" aria-hidden="true"><CoachIllustration icon alt="" sizes="36px" /></span>
         <div><h1>AI Coach</h1><p>Tu siguiente paso, más claro.</p></div>
         <a href="#feedback">Evaluaciones</a>
         <button type="button" className="coach-register-button" aria-label="Registrar visita" title="Registrar visita" onClick={() => { if (data?.goalsheetLocked) { onLocked?.("premium"); return; } dismissedTour.current = false; changeTab("chat"); setRegistration({ context: tourId ? "" : turns.at(-1)?.question || "" }); latest(); }}><Plus size={16} />Visita</button>
