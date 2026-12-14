@@ -18,6 +18,7 @@ import {
 import { PlanCard } from "./Access";
 import { SmartAgenda } from "./SmartAgenda";
 export { GoalSheet, CatchUp } from "./Goalsheet.jsx";
+export { Calculators } from "./Calculators.jsx";
 import {
   periodEntries,
   metricsFor,
@@ -206,66 +207,6 @@ export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSessi
           </Card>
         </div>
       </div>
-    </>
-  );
-}
-export function Calculators() {
-  const [tours, setTours] = useState(""),
-    [sales, setSales] = useState(""),
-    [volume, setVolume] = useState("");
-  const t = Number(tours),
-    s = Number(sales),
-    v = Number(volume);
-  return (
-    <>
-      <Back to="vault">Bóveda</Back>
-      <Header
-        eyebrow="SMART CALCULADORAS"
-        title="Entiende tus números."
-        subtitle="Explora el cierre y el volumen por tour, sin modificar tus resultados."
-      />
-      <Card>
-        <div className="three-col">
-          <Field
-            label="Tours calificados"
-            type="number"
-            min="0"
-            value={tours}
-            onChange={(e) => setTours(e.target.value)}
-          />
-          <Field
-            label="Ventas"
-            type="number"
-            min="0"
-            value={sales}
-            onChange={(e) => setSales(e.target.value)}
-          />
-          <Field
-            label="Volumen · USD"
-            type="number"
-            min="0"
-            value={volume}
-            onChange={(e) => setVolume(e.target.value)}
-          />
-        </div>
-        <div className="metrics-grid">
-          <div className="metric-block">
-            <span>Cierre</span>
-            <strong>
-              {t > 0 && s >= 0 ? Math.round((s / t) * 100) + "%" : "—"}
-            </strong>
-            <small>Ventas / tours calificados</small>
-          </div>
-          <div className="metric-block">
-            <span>VPG</span>
-            <strong>{t > 0 && v >= 0 ? money(v / t) : "—"}</strong>
-            <small>Volumen / tours calificados</small>
-          </div>
-        </div>
-        <p className="fine-print">
-          Cálculos exploratorios. No se guardan en Goal Sheet.
-        </p>
-      </Card>
     </>
   );
 }
