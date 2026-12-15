@@ -19,11 +19,14 @@ function CoachReply({ turn }) {
     .filter(value => typeof value === "string" && value.trim()).slice(0, 8))];
   return (
     <div className="message assistant">
+      <CoachIllustration icon className="coach-msg-avatar" sizes="28px" alt="" />
+      <div>
       <small>{turn.provider === "hermes" ? "COACH · HERMES" : "ORIENTACIÓN LOCAL"}</small>
       <p>{reply.preview}</p>
       {reply.detail && <details className="coach-detail"><summary>Ver respuesta completa</summary><p>{reply.detail}</p></details>}
       {actions.length > 0 && <div className="coach-actions">{actions.map(action => <a key={action.href} href={action.href}>{action.label}</a>)}</div>}
       {citations.length > 0 && <details className="coach-sources"><summary>Material consultado</summary><ul>{citations.map(source => <li key={source}>{source}</li>)}</ul></details>}
+      </div>
     </div>
   );
 }
@@ -46,6 +49,13 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
   const alive = useRef(true), nearBottom = useRef(true), activeTab = useRef(tab);
   activeTab.current = tab;
   const message = drafts[tab] || "";
+  const chatEmpty = tab === "chat" && turns.length === 0 && busyMode !== "chat";
+  useLayoutEffect(() => {
+    const field = inputRef.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = Math.min(field.scrollHeight, 120) + "px";
+  }, [message, tab, session?.status]);
   const scenario = r.data?.scenarios.find(item => item.id === scenarioId);
   const busy = !!busyMode || action.busy;
   const contextUnavailable = !!tourId && (!linkedVisit.visit || !!linkedVisit.error);
@@ -200,10 +210,10 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
   return (
     <section className="coach-page" aria-label="AI Coach">
       <header className="coach-topline">
-        <span className="coach-avatar" aria-hidden="true"><CoachIllustration icon alt="" sizes="36px" /></span>
-        <div><h1>AI Coach</h1><p>Tu siguiente paso, más claro.</p></div>
+        {!chatEmpty && <span className="coach-avatar" aria-hidden="true"><CoachIllustration icon alt="" sizes="36px" /></span>}
+        {!chatEmpty && <div><h1>AI Coach</h1><p>Tu siguiente paso, más claro.</p></div>}
         <a href="#feedback">Evaluaciones</a>
-        <button type="button" className="coach-register-button" aria-label="Registrar visita" title="Registrar visita" onClick={() => { if (data?.goalsheetLocked) { onLocked?.("premium"); return; } dismissedTour.current = false; changeTab("chat"); setRegistration({ context: tourId ? "" : turns.at(-1)?.question || "" }); latest(); }}><Plus size={16} />Visita</button>
+        <button type="button" className="coach-register-button" aria-label="Abrir Smart Diary" title="Smart Diary" onClick={() => { if (data?.goalsheetLocked) { onLocked?.("premium"); return; } dismissedTour.current = false; changeTab("chat"); setRegistration({ context: tourId ? "" : turns.at(-1)?.question || "" }); latest(); }}><Plus size={16} />Smart Diary</button>
       </header>
       <div className="coach-tabs" role="group" aria-label="Modo de entrenamiento">
         <button type="button" aria-pressed={tab === "chat"} onClick={() => changeTab("chat")}>Conversar</button>
@@ -234,7 +244,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
             {tab === "chat" ? (turns.length ? turns.map(turn => <React.Fragment key={turn.id}>
               {pendingMessage(turn, "chat")}
               {turn.status === "sent" && <CoachReply turn={turn} />}
-            </React.Fragment>) : <div className="coach-empty"><h2>¿Qué quieres preparar hoy?</h2><div className="coach-starters">{STARTERS.map(([label, prompt]) => <button type="button" key={label} onClick={() => suggest(prompt)}>{label}</button>)}</div></div>) : <>
+            </React.Fragment>) : <div className="coach-empty"><CoachIllustration className="coach-hero" sizes="(max-width: 600px) 200px, 240px" alt="AI Coach" /><h1>AI Coach</h1><p>Tu siguiente paso, más claro.</p><div className="coach-starters">{STARTERS.map(([label, prompt]) => <button type="button" key={label} onClick={() => suggest(prompt)}>{label}</button>)}</div></div>) : <>
               {(session.turns || []).map((turn, index) => <React.Fragment key={index}>
                 <div className="message user"><small>TÚ</small><p>{turn.rep}</p></div>
                 <div className="message assistant"><small>CLIENTE</small><p>{turn.buyer}</p><aside>{turn.coach_tip}</aside></div>

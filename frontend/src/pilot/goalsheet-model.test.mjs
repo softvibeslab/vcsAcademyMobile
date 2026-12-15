@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCatchUpEntries, catchUpDates, recordsFromCatchUp, splitVolume } from "./goalsheet-model.mjs";
+import { readFileSync } from "node:fs";
+import { buildCatchUpEntries, catchUpDates, catchUpDayLabel, recordsFromCatchUp, splitVolume } from "./goalsheet-model.mjs";
 
 test("catch-up dates are today and the previous days, never the future", () => {
   const dates = catchUpDates("2026-12-14", 14);
@@ -8,6 +9,18 @@ test("catch-up dates are today and the previous days, never the future", () => {
   assert.equal(dates[0], "2026-12-14");
   assert.equal(dates[13], "2026-12-01");
   assert.ok(dates.every((date) => date <= "2026-12-14"));
+});
+
+test("catch-up headings keep a lowercase de and the weekday initial", () => {
+  assert.equal(catchUpDayLabel("2026-12-14"), "Lun 14 de dic");
+  assert.equal(catchUpDayLabel("2026-12-13"), "Dom 13 de dic");
+  assert.equal(catchUpDayLabel("2026-12-16"), "Mié 16 de dic");
+  assert.equal(catchUpDayLabel("2026-01-05"), "Lun 5 de ene");
+  assert.match(catchUpDayLabel("2026-08-09"), / de /);
+  assert.doesNotMatch(catchUpDayLabel("2026-08-09"), /\bDe\b/);
+  const rule = readFileSync(new URL("./styles.css", import.meta.url), "utf8").match(/\.gs-catch-day h2 \{[^}]*\}/);
+  assert.ok(rule, "falta la regla del encabezado");
+  assert.doesNotMatch(rule[0], /text-transform:\s*capitalize/);
 });
 
 test("one sold tour keeps the volume and every new tour stores a single sale flag", () => {

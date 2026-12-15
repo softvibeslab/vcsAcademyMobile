@@ -4,7 +4,7 @@
 export const guideKey = (userId) => "sa.pilot.guide." + userId;
 
 /** seen: ya se abrió sola una vez · hidden: tarjeta de Home oculta · events: pasos hechos por visita o acción. */
-export const emptyGuide = () => ({ seen: false, hidden: false, weeklyPractice: 3, events: {} });
+export const emptyGuide = () => ({ seen: false, hidden: false, events: {} });
 
 export function shouldAutoOpen(guide, page) {
   return page === "home" && !guide?.seen;

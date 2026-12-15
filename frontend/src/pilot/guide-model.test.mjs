@@ -37,6 +37,21 @@ test("el avance se detecta con datos reales de la app", () => {
   assert.deepEqual([all.done, all.complete, all.next], [5, true, null]);
 });
 
+test("una guía guardada con la meta semanal vieja sigue leyéndose", () => {
+  assert.deepEqual(Object.keys(emptyGuide()).sort(), ["events", "hidden", "seen"]);
+  const stored = { seen: true, hidden: false, weeklyPractice: 7, events: { lesson: true } };
+  assert.equal(shouldAutoOpen(stored, "home"), false);
+  const progress = guideProgress(rep, stored, {
+    goal: {},
+    month: "2026-12",
+    data: { entries: [], submissions: [] },
+    diaryCount: 0,
+  });
+  assert.equal(progress.steps.find((step) => step.id === "lesson").done, true);
+  assert.equal(markGuide(stored, "coach").weeklyPractice, 7);
+  assert.equal(stored.events.coach, undefined);
+});
+
 test("las visitas a pantallas guiadas se convierten en eventos", () => {
   assert.equal(routeEvent("lesson/step_1"), "lesson");
   assert.equal(routeEvent("team"), "team");

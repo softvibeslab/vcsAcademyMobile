@@ -21,12 +21,15 @@ export function anywayMoney(amount, years, rate) {
   return round(g === 0 ? a * n : (a * Math.expm1(n * Math.log1p(g))) / g);
 }
 
-export function loanPayment(price, down, annual, months) {
+export function loanPayment(price, down, annual, months, closing = 0) {
   const p = valid(price, 0.01, 100000000),
     d = valid(down, 0, 100) / 100,
     r = valid(annual, 0, 100) / 1200,
-    n = valid(months, 1, 600, true);
+    n = valid(months, 1, 600, true),
+    cost = valid(closing, 0, 100000000);
   const principal = p * (1 - d);
+  const downPayment = round(p * d);
+  const closingCost = round(cost);
   return {
     principal: round(principal),
     monthly: round(
@@ -34,5 +37,8 @@ export function loanPayment(price, down, annual, months) {
         ? principal / n
         : (principal * r) / -Math.expm1(-n * Math.log1p(r)),
     ),
+    downPayment,
+    closingCost,
+    dueAtSigning: round(downPayment + closingCost),
   };
 }

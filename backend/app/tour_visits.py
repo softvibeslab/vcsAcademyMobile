@@ -4,7 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -60,6 +60,66 @@ class StrictInput(BaseModel):
         return values
 
 
+DIARY_MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+NO_SALE_PROMPT = {
+    "enganche": {
+        "pensar": "el freno fue el enganche y pidieron pensarlo. Lleva dos caminos claros de enganche, confirma cuál les deja tranquilos y cierra con una pregunta de decisión.",
+        "directo": "dijeron que no por el enganche. No repitas el mismo número. Pregunta qué monto sí podrían apartar y practica esa alternativa antes de volver a pedir la decisión.",
+    },
+    "uso": {
+        "pensar": "el freno fue el uso y quieren pensarlo. Haz que describan cómo lo usarían este año y ata ese uso a una fecha concreta.",
+        "directo": "dijeron que no por el uso. Pregunta en qué sí lo usarían y escucha esa frase antes de explicar el producto otra vez.",
+    },
+    "desconfianza": {
+        "pensar": "la duda fue de confianza y quieren pensarlo. Lleva una sola prueba verificable y pide que te digan qué les faltó creer.",
+        "directo": "dijeron que no por desconfianza. Reconoce la duda, muestra una prueba concreta y deja una pregunta abierta en lugar de un discurso.",
+    },
+}
+
+
+def diary_day_label(value: date) -> str:
+    return f"{value.day} de {DIARY_MONTHS[value.month - 1]} de {value.year}"
+
+
+def build_diary_prompt(diary: "SmartDiary") -> str:
+    intro = f"Para tu próxima visita con la familia {diary.client_last_name.strip()} ({diary_day_label(diary.event_date)}): "
+    if diary.sold:
+        return intro + "repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte."
+    detail = NO_SALE_PROMPT[diary.no_sale_reason][diary.client_reply]
+    return f"{intro}{detail} Tu lectura: {diary.seller_why.strip()} Úsala como la primera frase que vas a practicar."
+
+
+class SmartDiary(StrictInput):
+    event_date: date
+    client_last_name: str = Field(min_length=1, max_length=80, strict=True)
+    sold: bool
+    no_sale_reason: Literal["enganche", "uso", "desconfianza"] | None = None
+    client_reply: Literal["pensar", "directo"] | None = None
+    seller_why: str = Field(default="", max_length=2000, strict=True)
+
+    @field_validator("client_last_name")
+    @classmethod
+    def last_name(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Escribe el apellido del cliente.")
+        return value
+
+    @field_validator("seller_why")
+    @classmethod
+    def why_text(cls, value):
+        return value.strip()
+
+    @model_validator(mode="after")
+    def outcome_rules(self):
+        if self.sold:
+            if self.no_sale_reason or self.client_reply or self.seller_why.strip():
+                raise ValueError("Si vendiste, no captures motivo de no venta.")
+        elif not self.no_sale_reason or not self.client_reply or not self.seller_why.strip():
+            raise ValueError("Si no vendiste, indica el motivo, si pidió pensarlo y por qué crees que no vendiste.")
+        return self
+
+
 class Feedback(StrictInput):
     happened: str = Field(min_length=1, max_length=4000, strict=True)
     worked: str = Field(default="", max_length=2000, strict=True)
@@ -78,6 +138,7 @@ class VisitFields(StrictInput):
     context: str | None = Field(default=None, max_length=6000, strict=True)
     scheduled_at: datetime | None = None
     feedback: Feedback | None = None
+    diary: SmartDiary | None = None
 
     @field_validator("scheduled_at", mode="before")
     @classmethod
@@ -153,6 +214,17 @@ def init_schema() -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_tour_requests_visit ON tour_visit_requests(visit_id);
         """)
+        columns = {row[1] for row in db.execute("PRAGMA table_info(tour_visits)")}
+        for name, definition in (
+            ("client_last_name", "TEXT"),
+            ("sold", "INTEGER"),
+            ("no_sale_reason", "TEXT"),
+            ("client_reply", "TEXT"),
+            ("seller_why", "TEXT"),
+            ("diary_prompt", "TEXT"),
+        ):
+            if name not in columns:
+                db.execute(f"ALTER TABLE tour_visits ADD COLUMN {name} {definition}")
 
 
 def _empty_analysis(revision, status):
@@ -176,6 +248,14 @@ def _view(db, row, detail=True):
         result.update({field: row[field] for field in ("context", "created_at", "updated_at", "expires_at")})
         result["feedback"] = json.loads(row["feedback_json"]) if row["feedback_json"] else None
         result["analysis"] = analysis
+        keys = row.keys()
+        if "client_last_name" in keys:
+            result["client_last_name"] = row["client_last_name"]
+            result["sold"] = None if row["sold"] is None else bool(row["sold"])
+            result["no_sale_reason"] = row["no_sale_reason"]
+            result["client_reply"] = row["client_reply"]
+            result["seller_why"] = row["seller_why"]
+            result["diary_prompt"] = row["diary_prompt"]
     return result
 
 
@@ -239,6 +319,47 @@ def _future(value, now):
     return value
 
 
+def _diary_instant(event_date: date, now: datetime, started_at: datetime | None = None) -> datetime:
+    today = now.astimezone(CANCUN).date()
+    if event_date > today or event_date < today - timedelta(days=30):
+        invalid("El día de la visita tiene que ser hoy o de los últimos 30 días.")
+    noon = datetime.combine(event_date, time(12, 0), tzinfo=CANCUN).astimezone(timezone.utc)
+    instant = noon if noon <= now else now
+    if started_at and instant <= started_at:
+        if now <= started_at:
+            invalid("La visita todavía no termina.")
+        instant = now
+    return instant
+
+
+def _diary_feedback(diary: SmartDiary) -> dict:
+    name = diary.client_last_name.strip()
+    if diary.sold:
+        happened = f"Vendí. Familia {name}."
+    else:
+        happened = diary.seller_why.strip()
+    return {"happened": happened, "worked": "", "improve_next": ""}
+
+
+def _diary_context(diary: SmartDiary) -> str:
+    name = diary.client_last_name.strip()
+    if diary.sold:
+        return f"Smart Diary. Vendí. Familia {name}. Día {diary.event_date.isoformat()}."
+    return f"Smart Diary. No vendí. Familia {name}. Motivo: {diary.no_sale_reason}. Respuesta: {diary.client_reply}. {diary.seller_why.strip()}"
+
+
+def _diary_columns(diary: SmartDiary, prompt: str) -> dict:
+    return {
+        "client_last_name": diary.client_last_name.strip(),
+        "sold": 1 if diary.sold else 0,
+        "no_sale_reason": None if diary.sold else diary.no_sale_reason,
+        "client_reply": None if diary.sold else diary.client_reply,
+        "seller_why": "" if diary.sold else diary.seller_why.strip(),
+        "diary_prompt": prompt,
+        "title": diary.client_last_name.strip(),
+    }
+
+
 def _write(db, record):
     columns = list(record)
     db.execute(f"INSERT INTO tour_visits ({','.join(columns)}) VALUES ({','.join('?' for _ in columns)})", tuple(record.values()))
@@ -254,6 +375,8 @@ def create_visit(user_id: str, payload: CreateVisit):
         if previous:
             return _view(db, _owned(db, user_id, previous["visit_id"], now)), False
         feedback = payload.feedback.model_dump() if payload.feedback else None
+        if payload.diary and payload.intent != "reflect":
+            invalid()
         if payload.intent == "start":
             if "feedback" in payload.model_fields_set or (payload.scheduled_at and payload.scheduled_at > now):
                 invalid()
@@ -263,17 +386,25 @@ def create_visit(user_id: str, payload: CreateVisit):
                 invalid()
             event, status = _future(payload.scheduled_at, now), "scheduled"
         else:
-            if feedback is None:
-                invalid("Registra qué pasó en la visita.")
-            event, status = _past(payload.scheduled_at, now), "completed"
-        _validate_content(payload.context, feedback)
-        record = {"id": str(uuid4()), "user_id": user_id, "title": payload.title or "", "status": status,
+            if payload.diary:
+                event = _diary_instant(payload.diary.event_date, now)
+                feedback = _diary_feedback(payload.diary)
+                status = "completed"
+            else:
+                if feedback is None:
+                    invalid("Registra qué pasó en la visita.")
+                event, status = _past(payload.scheduled_at, now), "completed"
+        context = _diary_context(payload.diary) if payload.diary else payload.context
+        _validate_content(context, feedback)
+        diary_values = _diary_columns(payload.diary, build_diary_prompt(payload.diary)) if payload.diary else {}
+        record = {"id": str(uuid4()), "user_id": user_id, "title": diary_values.get("title") or payload.title or "", "status": status,
             "scheduled_at": stamp(event) if status == "scheduled" else None,
             "started_at": stamp(event) if status == "in_progress" else None,
             "completed_at": stamp(event) if status == "completed" else None, "cancelled_at": None,
-            "event_date": event.astimezone(CANCUN).date().isoformat(), "context": payload.context,
+            "event_date": payload.diary.event_date.isoformat() if payload.diary else event.astimezone(CANCUN).date().isoformat(), "context": context,
             "feedback_json": json.dumps(feedback, ensure_ascii=False) if feedback else None,
-            "revision": 1, "created_at": stamp(now), "updated_at": stamp(now), "expires_at": stamp(event + timedelta(days=30))}
+            "revision": 1, "created_at": stamp(now), "updated_at": stamp(now), "expires_at": stamp(event + timedelta(days=30)),
+            **{key: value for key, value in diary_values.items() if key != "title"}}
         _write(db, record)
         _remember(db, user_id, request_id, "create", digest, record["id"], 1)
         return _view(db, record), True
@@ -306,7 +437,7 @@ def update_visit(user_id: str, visit_id: str, payload: UpdateVisit):
             if row["status"] == "completed":
                 allowed.add("feedback")
         elif payload.action == "reflect":
-            allowed.update({"feedback", "completed_at"})
+            allowed.update({"feedback", "completed_at", "diary"})
         if payload.model_fields_set - allowed:
             invalid()
         if any(data.get(field) is None for field in payload.model_fields_set - {"request_id", "expected_revision", "action"}):
@@ -327,14 +458,22 @@ def update_visit(user_id: str, visit_id: str, payload: UpdateVisit):
                 invalid("Sólo se puede iniciar una visita programada.")
             record.update(status="in_progress", started_at=stamp(now), event_date=now.astimezone(CANCUN).date().isoformat(), expires_at=stamp(now + timedelta(days=30)))
         elif payload.action == "reflect":
-            if row["status"] not in {"scheduled", "in_progress"} or payload.feedback is None:
-                invalid()
-            event = _past(payload.completed_at, now)
-            if row["started_at"] and event <= datetime.fromisoformat(row["started_at"]):
-                invalid("La finalización debe ser posterior al inicio.")
-            record.update(status="completed", completed_at=stamp(event), feedback_json=json.dumps(payload.feedback.model_dump(), ensure_ascii=False), expires_at=stamp(event + timedelta(days=30)))
-            if not row["started_at"]:
-                record["event_date"] = event.astimezone(CANCUN).date().isoformat()
+            if payload.diary:
+                if row["status"] not in {"scheduled", "in_progress"}:
+                    invalid()
+                started = datetime.fromisoformat(row["started_at"]) if row["started_at"] else None
+                event = _diary_instant(payload.diary.event_date, now, started)
+                feedback = _diary_feedback(payload.diary)
+                record.update(status="completed", completed_at=stamp(event), feedback_json=json.dumps(feedback, ensure_ascii=False), context=_diary_context(payload.diary), event_date=payload.diary.event_date.isoformat(), expires_at=stamp(event + timedelta(days=30)), **{key: value for key, value in _diary_columns(payload.diary, build_diary_prompt(payload.diary)).items()})
+            else:
+                if row["status"] not in {"scheduled", "in_progress"} or payload.feedback is None:
+                    invalid()
+                event = _past(payload.completed_at, now)
+                if row["started_at"] and event <= datetime.fromisoformat(row["started_at"]):
+                    invalid("La finalización debe ser posterior al inicio.")
+                record.update(status="completed", completed_at=stamp(event), feedback_json=json.dumps(payload.feedback.model_dump(), ensure_ascii=False), expires_at=stamp(event + timedelta(days=30)))
+                if not row["started_at"]:
+                    record["event_date"] = event.astimezone(CANCUN).date().isoformat()
         elif payload.action == "cancel":
             if row["status"] not in {"scheduled", "in_progress"}:
                 invalid("Sólo puedes cancelar una visita programada o en curso.")
