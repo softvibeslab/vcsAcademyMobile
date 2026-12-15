@@ -48,3 +48,54 @@ html[data-theme="light"] .pilot-intro-full .pilot-robot-full{-webkit-mask-image:
   .pilot-robot-stage{flex:0 0 400px;width:400px;height:auto;min-height:min(640px,calc(100dvh - 238px));align-self:stretch;margin:0}
   .onboarding-intro .pilot-onboarding-actions{width:360px;margin:0 auto;padding-top:12px}
 }
+
+/* ---- Pantalla de perfil (#access/profile): núcleo agéntico animado, título centrado y opciones al centro. ---- */
+.onboarding-profile{--agent-green:#2ef59b;--core:clamp(112px,21svh,176px)}
+.onboarding-profile .pilot-onboarding-brand{flex:0 0 auto}
+.pilot-agent-core{position:relative;flex:0 0 auto;width:var(--core);height:var(--core);margin:clamp(2px,1.2svh,14px) auto 0;isolation:isolate}
+.pilot-core-pulse,.pilot-core-ring,.pilot-core-orbit{position:absolute;border-radius:50%;pointer-events:none}
+.pilot-core-pulse{inset:20%;border:1px solid rgba(46,245,155,.55);animation:pilot-core-ripple 3.6s ease-out infinite}
+.pilot-core-pulse.p2{animation-delay:1.8s}
+.pilot-core-ring{border:1px solid rgba(46,245,155,.28)}
+.pilot-core-ring.r1{inset:7%;border-style:dashed;border-color:rgba(46,245,155,.5);animation:pilot-core-spin 22s linear infinite}
+.pilot-core-ring.r2{inset:0;border-top-color:var(--agent-green);border-right-color:rgba(46,245,155,.12);animation:pilot-core-spin 12s linear infinite reverse}
+.pilot-core-orbit{inset:0;animation:pilot-core-spin 14s linear infinite}
+.pilot-core-orbit.o2{inset:7%;animation-duration:22s;animation-direction:reverse;animation-delay:-6s}
+.pilot-core-orbit.o3{inset:0;animation-duration:9s;animation-delay:-3s}
+.pilot-core-orbit i{position:absolute;left:50%;top:-3px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--agent-green);box-shadow:0 0 10px 2px rgba(46,245,155,.8)}
+.pilot-core-orbit.o2 i{top:auto;bottom:-3px;width:5px;height:5px;margin-left:-2.5px;background:#7fe3a8}
+.pilot-core-orbit.o3 i{left:auto;right:-3px;top:50%;margin:-2px 0 0;width:4px;height:4px;background:#d4af37;box-shadow:0 0 8px 1px rgba(212,175,55,.8)}
+.pilot-core-img{position:absolute;inset:19%;width:62%;height:62%;border-radius:50%;object-fit:cover;border:1px solid rgba(46,245,155,.6);box-shadow:0 0 26px rgba(46,245,155,.45),0 0 60px rgba(46,245,155,.18);animation:pilot-core-float 5s ease-in-out infinite;z-index:1}
+@keyframes pilot-core-spin{to{transform:rotate(360deg)}}
+@keyframes pilot-core-ripple{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.55);opacity:0}}
+@keyframes pilot-core-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.pilot-profile-head{flex:0 0 auto;width:100%;text-align:center;margin:clamp(6px,1.6svh,16px) 0 0}
+.pilot-profile-head h1{font-size:clamp(20px,3.1svh,24px);line-height:1.25;margin:0 0 6px;letter-spacing:-.3px}
+.pilot-profile-head p{font-size:14px;line-height:1.45;color:var(--muted);margin:0}
+.onboarding-profile .pilot-role-list{flex:1 1 auto;min-height:0;overflow:visible;justify-content:center;align-items:center;width:100%;max-width:340px;margin:0 auto;gap:clamp(10px,1.8svh,16px)}
+.onboarding-profile .pilot-choice{position:relative;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;min-height:0;width:100%;padding:clamp(12px,2svh,20px) 18px}
+.onboarding-profile .pilot-choice{border-color:color-mix(in srgb,var(--text) 16%,transparent)!important;background:color-mix(in srgb,var(--panel) 70%,var(--bg))}
+.onboarding-profile .pilot-choice>span:not(.pilot-radio){flex:0 1 auto}
+.onboarding-profile .pilot-choice strong{font-size:16px}
+.onboarding-profile .pilot-choice small{font-size:13px;margin-top:3px}
+.onboarding-profile .pilot-choice .pilot-radio{position:absolute;top:12px;right:12px;width:20px;height:20px}
+.onboarding-profile .pilot-choice>svg{color:var(--agent-green)}
+.onboarding-profile .pilot-choice.selected{background:color-mix(in srgb,var(--agent-green) 7%,var(--panel));box-shadow:inset 0 0 0 1px var(--accent),0 0 22px rgba(46,245,155,.12)}
+.onboarding-profile .pilot-onboarding-actions{padding-top:10px}
+@media (max-height:700px){
+  .onboarding-profile{--core:clamp(92px,17svh,120px)}
+  .pilot-profile-head p{font-size:13px}
+  .onboarding-profile .pilot-choice small{font-size:12px;margin-top:2px}
+  .onboarding-profile .pilot-choice{gap:4px;padding:10px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pilot-core-pulse,.pilot-core-ring,.pilot-core-orbit,.pilot-core-img{animation:none}
+  .pilot-core-pulse{display:none}
+}
+@media (min-width:900px){
+  .onboarding-profile{--core:clamp(150px,24svh,200px)}
+  .onboarding-profile .pilot-role-list{flex-direction:row;max-width:480px;align-items:stretch;flex:0 0 auto;margin:auto}
+  .onboarding-profile .pilot-choice{flex:1 1 0;min-height:150px;padding:20px 14px}
+  .pilot-profile-head h1{font-size:26px}
+  .pilot-profile-head p{font-size:15px}
+}

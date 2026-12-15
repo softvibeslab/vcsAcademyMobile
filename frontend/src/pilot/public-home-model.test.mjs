@@ -132,6 +132,8 @@ test("el acceso no ofrece cuentas de demostración ni textos de entorno demo al 
   assert.match(onboarding, /view==='intro'/);
   assert.match(onboarding, /view==='profile'/);
   assert.match(onboarding, /SIGNUP_ROLES/);
+  assert.match(onboarding, /AgentCore/);
+  assert.doesNotMatch(onboarding, /<video/);
   assert.match(onboarding, /CoachFullBody/);
   assert.match(onboarding, /robot-coach-full\.webp/);
   assert.match(onboarding, /setView\('register'\)/);
