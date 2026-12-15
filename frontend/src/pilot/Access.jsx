@@ -126,11 +126,11 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
           </>
         ) : (
           <>
-            <h2 id="unlock-title">Desbloquear Premium</h2>
+            <h2 id="unlock-title">Activa tu licencia</h2>
             <p>Activa tu licencia con el código que te dio tu academia.</p>
             <div className="pilot-plan-box">
-              <strong>Plan Premium</strong>
-              <small>Los 11 pasos, roleplays y la biblioteca completa. Precio por confirmar con tu academia.</small>
+              <strong>Licencia Sales Academy</strong>
+              <small>Guarda tu Goal Sheet, Smart Diary y notas, conversa con el AI Coach y abre los 11 pasos, roleplays y la biblioteca completa.</small>
             </div>
             <form
               onSubmit={(e) => {
@@ -138,12 +138,12 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
                 action.run(async () => {
                   const d = await api("/api/me/redeem", { method: "POST", body: JSON.stringify({ code }) });
                   onUnlocked(d.user);
-                }, "¡Listo! Premium activado.");
+                }, "¡Listo! Tu licencia está activa.");
               }}
             >
               <Field label="Código de licencia" required autoComplete="off" placeholder="SA-XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} />
               <ActionStatus action={action} />
-              <Button disabled={action.busy || code.trim().length < 4}>{action.busy ? "Verificando…" : "Activar Premium"}</Button>
+              <Button disabled={action.busy || code.trim().length < 4}>{action.busy ? "Verificando…" : "Activar licencia"}</Button>
             </form>
           </>
         )}
@@ -163,9 +163,10 @@ export function PlanCard({ user, data, onUnlock }) {
       <h2>{tierLabel(user.tier)}</h2>
       {summary && <p>Tienes acceso a {summary.open} de {summary.total} módulos.</p>}
       {user.tier === "premium" && <p>{user.plan_expires_at ? "Premium vence el " + user.plan_expires_at + "." : "Premium sin vencimiento."}</p>}
+      {user.tier === "gratis" && <p>Modo vista: puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
       {user.tier === "gratis" && (
         <Button onClick={onUnlock}>
-          <Sparkles size={16} /> Tengo un código premium
+          <Sparkles size={16} /> Activar mi licencia
         </Button>
       )}
     </Card>

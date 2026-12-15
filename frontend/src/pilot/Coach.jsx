@@ -5,6 +5,7 @@ import { Header, Card, Field, Button, Empty, Loading, ErrorBox, useRemote, useAc
 import { boundedHistory, compactReply, safeCoachActions, updateCoachTurn } from "./coach-model.mjs";
 import { TourRegistrationPrompt, TourVisitDialog, useTourVisit } from "./TourVisits";
 import { promptIsValid, shouldOfferTour, TOUR_STATUS, visitLabel } from "./tour-model.mjs";
+import { LicenseBanner } from "./License";
 
 const STARTERS = [
   ["Presentación", "Ayúdame a preparar mi presentación."],
@@ -31,7 +32,8 @@ function CoachReply({ turn }) {
   );
 }
 
-export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat", initialScenarioId = null, onLocked, onGuideEvent }) {
+export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat", initialScenarioId = null, onLocked, onGuideEvent, lockOf, onLicense }) {
+  const needsLicense = (feature) => { if (lockOf?.(feature)) { onLicense?.(); return true; } return false; };
   const [tab, setTab] = useState(initialTab);
   const [turns, setTurns] = useState([]);
   const [drafts, setDrafts] = useState({ chat: "", practice: "" });
@@ -133,6 +135,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
     inputRef.current?.focus();
   }
   async function submitText(text, mode, retryTurn = null) {
+    if (needsLicense(mode === "chat" ? "coach" : "roleplay")) return;
     text = text.trim();
     if (!text || text.length > 1200 || requestRef.current || action.busy || (mode === "chat" && contextUnavailable)) return;
     if (mode === "practice" && session?.status !== "active") return;
@@ -197,6 +200,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
   function retry(turn, mode) { submitText(turn.question, mode, turn); }
   function registerVisit(intent) {
     if (data?.goalsheetLocked) { onLocked?.("premium"); return; }
+    if (needsLicense("diary")) return;
     const existing = intent === "reflect" ? linkedVisit.visit : null;
     setTourForm({ intent: existing?.status === "completed" ? "edit" : intent, visit: existing, context: registration?.context || "" });
   }
@@ -229,7 +233,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
             </select></Field>
             {r.data.scenarios.some(item => item.allowed === false) && onLocked && <p className="fine-print">Algunas prácticas son Premium. <button type="button" className="text-button" onClick={() => onLocked("premium")}>Desbloquear premium</button></p>}
             {scenario && <div className="coach-scenario-context"><p>{scenario.buyer_context}</p><p><strong>Objetivo:</strong> {scenario.objective}</p></div>}
-            <Button disabled={!scenario || busy} onClick={() => action.run(async () => {
+            <Button disabled={!scenario || busy} onClick={() => needsLicense("roleplay") || action.run(async () => {
               const result = await api("/api/roleplay/sessions", { method: "POST", body: JSON.stringify({ scenario_id: scenario.id, blueprint_step_id: scenario.blueprint_step_id }) });
               setSession(result.session); setSubmitted(false); setPracticePending(null); nearBottom.current = true;
             }, "")}>Iniciar práctica</Button>
@@ -256,7 +260,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
             {busyMode === tab && <div className="coach-thinking" role="status"><LoaderCircle size={16} className="spin" aria-hidden="true" />{tab === "chat" ? "Coach está respondiendo…" : "Preparando respuesta…"}</div>}
           </div>
           {hasLatest && <button type="button" className="coach-latest" onClick={latest}><ArrowDown size={16} />Ir al último mensaje</button>}
-          {(tab === "chat" || session.status === "active") && <form className="coach-composer" onSubmit={send}>
+          {(tab === "chat" || session.status === "active") && lockOf?.(tab === "chat" ? "coach" : "roleplay") ? <LicenseBanner compact onActivate={onLicense} /> : (tab === "chat" || session.status === "active") && <form className="coach-composer" onSubmit={send}>
             <label className="coach-visually-hidden" htmlFor="coach-message">Tu mensaje</label>
             <textarea id="coach-message" ref={inputRef} rows={1} maxLength={1200} value={message} onChange={event => setDrafts(previous => ({ ...previous, [tab]: event.target.value }))} placeholder="Escribe tu mensaje…" enterKeyHint="send" onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(event); }

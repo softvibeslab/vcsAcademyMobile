@@ -23,6 +23,8 @@ import { InstallButton } from "./Install";
 import { GuideSheet, GuideCard, GuideProfileCard } from "./Guide";
 import { guideKey, emptyGuide, shouldAutoOpen, markGuide, routeEvent } from "./guide-model.mjs";
 import { planError, itemAccess } from "./access-model.mjs";
+import { hasActiveLicense, isLocked } from "./license-model.mjs";
+import { LicenseBanner } from "./License";
 import { Header, Loading, ErrorBox, Button } from "./ui";
 import { canManage, localDate, roleLabel } from "./model.mjs";
 import { followupOriginDate } from "./smart-agenda-model.mjs";
@@ -365,6 +367,9 @@ function App() {
       location.hash = "goalsheet/" + followupOriginDate(date, localDate()) + "/nuevo";
     },
     onLocked: (level) => setUnlock({ level }),
+    viewOnly: !hasActiveLicense(user),
+    lockOf: (feature) => isLocked(user, feature),
+    onLicense: () => setUnlock({ level: "premium" }),
     onGuideEvent: (event) => guide && setGuide(markGuide(guide, event)),
   };
   // Funciones que viven solo en el navegador: su nivel se aplica aquí con el catálogo del servidor.
@@ -381,6 +386,7 @@ function App() {
     case "home":
       content = (
         <>
+          {props.viewOnly && <LicenseBanner onActivate={props.onLicense} />}
           <GuideCard user={user} data={data} guide={guide} setGuide={setGuide} onOpen={() => setGuideOpen(true)} />
           <HomeView {...props} />
         </>
@@ -426,7 +432,12 @@ function App() {
       );
       break;
     case "agenda":
-      content = <Agenda {...props} visitId={id} />;
+      content = (
+        <>
+          {props.lockOf("agenda") && <LicenseBanner compact onActivate={props.onLicense} />}
+          <Agenda {...props} visitId={id} onAddFollowup={props.lockOf("agenda") ? props.onLicense : props.onAddFollowup} />
+        </>
+      );
       break;
     case "profile":
       content = (
@@ -442,7 +453,7 @@ function App() {
       content = gate("function:notebook") || <Notebook key={page + user.id} {...props} />;
       break;
     case "diary":
-      content = <TourDiary {...props} visitId={id} renderLegacyNotes={onCopyNote => gate("function:notebook") || <Notebook key={"legacy-diary" + user.id} {...props} diary onCopyNote={onCopyNote} />} />;
+      content = <>{props.lockOf("diary") && <LicenseBanner compact onActivate={props.onLicense} />}<TourDiary {...props} visitId={id} renderLegacyNotes={onCopyNote => gate("function:notebook") || <Notebook key={"legacy-diary" + user.id} {...props} diary onCopyNote={onCopyNote} />} /></>;
       break;
     case "resources":
       content = <Resources {...props} kind={id} />;

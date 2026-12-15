@@ -27,6 +27,7 @@ import {
 import { noteKey, localDate } from "./model.mjs";
 import { LevelTag } from "./Access";
 import { stepAction, premiumLockedCount } from "./access-model.mjs";
+import { LicenseBanner } from "./License";
 import { LatestVisitLearning } from "./TourVisits";
 import { CourseContent } from "./CourseReader";
 
@@ -37,9 +38,9 @@ export function LockedPanel({ level, onLocked, back = "roadmap", backLabel = "Ro
       <Back to={back}>{backLabel}</Back>
       <Card className="pilot-locked-panel">
         <LevelTag level={level} allowed={false} />
-        <h2>{level === "gratis" ? "Este módulo es gratis con tu cuenta." : "Este módulo es Premium."}</h2>
-        <p>{level === "gratis" ? "Crea tu cuenta gratis para abrirlo." : "Activa Premium con el código de tu academia para abrirlo."}</p>
-        {onLocked && <Button onClick={() => onLocked(level)}>{level === "gratis" ? "Crear cuenta gratis" : "Desbloquear premium"}</Button>}
+        <h2>{level === "gratis" ? "Este módulo es gratis con tu cuenta." : "Este contenido requiere licencia activa."}</h2>
+        <p>{level === "gratis" ? "Crea tu cuenta gratis para abrirlo." : "Activa tu licencia con el código de tu academia para abrirlo."}</p>
+        {onLocked && <Button onClick={() => onLocked(level)}>{level === "gratis" ? "Crear cuenta gratis" : "Activar licencia"}</Button>}
       </Card>
     </>
   );
@@ -182,7 +183,8 @@ export function ResourceDetail({ api, id, onLocked }) {
     </>
   );
 }
-export function Notebook({ user, diary, onCopyNote }) {
+export function Notebook({ user, diary, onCopyNote, lockOf, onLicense }) {
+  const locked = Boolean(lockOf?.("notebook"));
   const key = noteKey(user.id) + (diary ? ".diary" : "");
   const [notes, setNotes] = useState(() => {
       try {
@@ -242,7 +244,9 @@ export function Notebook({ user, diary, onCopyNote }) {
       <div className="two-col">
         <Card>
           <h2>{selected ? "Editar nota" : "Una nueva idea"}</h2>
-          <form onSubmit={save}>
+          {locked && <LicenseBanner compact onActivate={onLicense} />}
+          <form onSubmit={(e) => { if (locked) { e.preventDefault(); onLicense?.(); return; } save(e); }}>
+            <fieldset className="pilot-license-fieldset" disabled={locked}>
             <Field
               label="Título"
               required
@@ -272,6 +276,7 @@ export function Notebook({ user, diary, onCopyNote }) {
               </Button>
             )}
             <ActionStatus action={action} />
+          </fieldset>
           </form>
         </Card>
         <div className="stack">

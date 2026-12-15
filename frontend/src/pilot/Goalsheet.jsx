@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { ActionStatus, Back, Button, Card, Field, Header, useAction } from "./ui";
+import { LicenseBanner } from "./License";
 import { goalPayload, localDate, money } from "./model.mjs";
 import {
   CHANNELS,
@@ -22,7 +23,8 @@ const OUTCOMES = [
   ["no_tour", "Sin tour"],
 ];
 
-export function GoalSheet({ api, data, refresh, initialDate, recordId, followupDate }) {
+export function GoalSheet({ api, data, refresh, initialDate, recordId, followupDate, lockOf, onLicense }) {
+  const locked = Boolean(lockOf?.("goalsheet"));
   const routeDate = /^\d{4}-\d{2}-\d{2}$/.test(initialDate || "") ? initialDate : localDate();
   const [form, setForm] = useState(() => blankTour(routeDate));
   const [followDate, setFollowDate] = useState("");
@@ -116,9 +118,11 @@ export function GoalSheet({ api, data, refresh, initialDate, recordId, followupD
         subtitle="Registra uno por uno. Si vendió, anota el volumen. Puedes agregar varios el mismo día."
         action={<a className="button secondary" href="#goalsheet/ponerse-al-dia">Ponerte al día</a>}
       />
+      {locked && <LicenseBanner onActivate={onLicense} />}
       <div className="form-layout">
         <Card>
-          <form onSubmit={(event) => { event.preventDefault(); submit(false); }}>
+          <form onSubmit={(event) => { event.preventDefault(); if (locked) { onLicense?.(); return; } submit(false); }}>
+            <fieldset className="pilot-license-fieldset" disabled={locked}>
             <Field label="Fecha" type="date" required max={localDate()} value={form.date} onChange={(event) => {
               const value = event.target.value;
               if (form.id) set("date", value);
@@ -196,6 +200,7 @@ export function GoalSheet({ api, data, refresh, initialDate, recordId, followupD
               <button type="button" className="button secondary" disabled={action.busy} onClick={() => submit(true)}>Guardar y agregar otro</button>
               {form.id && <button type="button" className="button secondary gs-delete" disabled={action.busy} onClick={removeTour}><Trash2 size={16} /> Eliminar este tour</button>}
             </div>
+            </fieldset>
           </form>
         </Card>
         <Card className="aside-card">
@@ -224,7 +229,8 @@ function emptyCatchRow() {
   return { q: 0, ct: 0, nq: 0, sold: 0, volume: "" };
 }
 
-export function CatchUp({ api, data, refresh }) {
+export function CatchUp({ api, data, refresh, lockOf, onLicense }) {
+  const locked = Boolean(lockOf?.("goalsheet"));
   const dates = useMemo(() => catchUpDates(localDate()), []);
   const [rows, setRows] = useState(() => Object.fromEntries(dates.map((date) => [date, { agency: emptyCatchRow(), partners: emptyCatchRow(), noTour: false }])));
   const requestId = useRef(newRequestId());
@@ -267,7 +273,9 @@ export function CatchUp({ api, data, refresh }) {
     <div className="gs-page">
       <Back to="agenda">Agenda</Back>
       <Header eyebrow="GOAL SHEET" title="Ponerte al día" subtitle="Los últimos 14 días. Cuántos tours hubo y cuántos de ellos vendieron. Se agregan; no reemplazan lo ya registrado." />
-      <form onSubmit={save}>
+      {locked && <LicenseBanner onActivate={onLicense} />}
+      <form onSubmit={(event) => { if (locked) { event.preventDefault(); onLicense?.(); return; } save(event); }}>
+        <fieldset className="pilot-license-fieldset" disabled={locked}>
         {dates.map((date) => {
           const day = rows[date];
           const existing = existingByDate[date] || 0;
@@ -305,6 +313,7 @@ export function CatchUp({ api, data, refresh }) {
         <div className="gs-actions">
           <Button disabled={action.busy || pending.length === 0}>{action.busy ? "Guardando…" : `Guardar ${pending.length || ""}`.trim()}<CheckCircle2 size={18} /></Button>
         </div>
+        </fieldset>
       </form>
     </div>
   );

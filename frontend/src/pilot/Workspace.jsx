@@ -16,6 +16,7 @@ import {
   ActionStatus,
 } from "./ui";
 import { PlanCard } from "./Access";
+import { LicenseBanner } from "./License";
 import { SmartAgenda } from "./SmartAgenda";
 export { GoalSheet, CatchUp } from "./Goalsheet.jsx";
 export { Calculators } from "./Calculators.jsx";
@@ -65,7 +66,8 @@ export function HomeView({ user, data }) {
 export function Agenda(props) {
   return <SmartAgenda {...props} />;
 }
-export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSession }) {
+export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSession, lockOf, onLicense }) {
+  const goalLocked = Boolean(lockOf?.("goal"));
   const [goal, setGoal] = useState(() => ({
       month: localDate().slice(0, 7),
       amount: "",
@@ -131,9 +133,11 @@ export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSessi
             <p className="muted">
               Se conserva en este navegador para tu cuenta.
             </p>
+            {goalLocked && <LicenseBanner compact onActivate={onLicense} />}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (goalLocked) return onLicense?.();
                 goalAction.run(async () => {
                   if (Number(goal.amount) <= 0)
                     throw Error("La meta debe ser mayor a cero.");
@@ -144,6 +148,7 @@ export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSessi
                 }, "Meta guardada en este navegador.");
               }}
             >
+              <fieldset className="pilot-license-fieldset" disabled={goalLocked}>
               <Field
                 label="Mes"
                 type="month"
@@ -162,6 +167,7 @@ export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSessi
               />
               <ActionStatus action={goalAction} />
               <Button disabled={goalAction.busy}>Guardar meta</Button>
+              </fieldset>
             </form>
           </Card>
           <Card>

@@ -1,0 +1,54 @@
+// Licencia activa = puede capturar y guardar datos. Sin licencia la app queda en «modo vista»:
+// se puede recorrer todo, pero los formularios y guardados piden activar la licencia.
+// Lógica pura (se prueba con node --test). El servidor sigue siendo la fuente de verdad del plan.
+const STAFF = ["admin", "manager", "to_manager", "trainer", "coach"];
+
+/** Funciones que piden licencia para capturar datos. Cambiar aquí si Roger decide otra lista. */
+export const LICENSE_LOCKS = Object.freeze({
+  goalsheet: true, // Goal Sheet y «Ponerte al día»
+  diary: true, // Smart Diary y registro de visitas
+  agenda: true, // seguimientos de la agenda (se capturan en Goal Sheet)
+  notebook: true, // Notebook y diario de aprendizaje
+  goal: true, // meta del mes en Perfil
+  coach: true, // conversar con el AI Coach
+  roleplay: true, // iniciar y enviar roleplays
+});
+
+export function hasActiveLicense(user, today = new Date().toISOString().slice(0, 10)) {
+  if (!user) return false;
+  if (user.tier) return user.tier === "premium" || user.tier === "staff";
+  if ((user.roles || []).some((role) => STAFF.includes(role))) return true;
+  if (user.plan !== "premium") return false;
+  return !user.plan_expires_at || String(user.plan_expires_at).slice(0, 10) >= today;
+}
+
+export function isLocked(user, feature, locks = LICENSE_LOCKS) {
+  return Boolean(locks[feature]) && !hasActiveLicense(user);
+}
+
+export const LICENSE_COPY = Object.freeze({
+  es: {
+    title: "Modo vista",
+    body: "Puedes recorrer toda la app. Para registrar y guardar tus datos, activa tu licencia.",
+    short: "Activa tu licencia para capturar y guardar.",
+    cta: "Activar licencia",
+  },
+  en: {
+    title: "View mode",
+    body: "You can explore the whole app. To log and save your data, activate your license.",
+    short: "Activate your license to enter and save data.",
+    cta: "Activate license",
+  },
+});
+
+export function licenseLang(storage) {
+  try {
+    return storage?.getItem("sa.pilot.coverLang") === "en" ? "en" : "es";
+  } catch {
+    return "es";
+  }
+}
+
+export function licenseCopy(lang) {
+  return LICENSE_COPY[lang] || LICENSE_COPY.es;
+}

@@ -246,12 +246,12 @@ export function TourVisitDetail({ api, visitId, revision = 0, onChanged, onDelet
   </article>;
 }
 
-export function TourDiary({ api, data, revision, refresh, visitId, renderLegacyNotes, onLocked }) {
+export function TourDiary({ api, data, revision, refresh, visitId, renderLegacyNotes, onLocked, lockOf, onLicense }) {
   const today = cancunParts().date;
   const list = useTourVisits(api, shiftDate(today, -30), shiftDate(today, 60), revision, !data.goalsheetLocked);
   const [form, setForm] = useState(null), [view, setView] = useState("visits");
   const completed = list.visits.filter(visit => visit.status === "completed").sort((a,b) => String(visitInstant(b)).localeCompare(String(visitInstant(a))));
-  const open = context => { if (data.goalsheetLocked) onLocked?.("premium"); else setForm({ context }); };
+  const open = context => { if (lockOf?.("diary")) onLicense?.(); else if (data.goalsheetLocked) onLocked?.("premium"); else setForm({ context }); };
   return <section className="tour-diary-page"><Header title="Smart Diary" subtitle="Convierte cada visita en un aprendizaje." action={<Button onClick={() => open("")}>Registrar en Smart Diary</Button>} />
     <div className="tour-diary-tabs" role="group" aria-label="Contenido de Smart Diary"><button type="button" aria-pressed={view === "visits"} onClick={() => setView("visits")}>Feedback de visitas</button><button type="button" aria-pressed={view === "local"} onClick={() => setView("local")}>Notas anteriores</button></div>
     {view === "local" ? <div className="tour-legacy-notes"><p className="tour-help">Tus notas anteriores siguen guardadas sólo en este navegador. Elige una para copiarla a un registro y revisa antes de confirmar.</p>{renderLegacyNotes(context => open(context))}</div> : <>
