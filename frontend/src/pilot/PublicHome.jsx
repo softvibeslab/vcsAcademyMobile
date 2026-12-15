@@ -139,8 +139,8 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
       <main className="public-demo" id="ejemplo">
         <div className="public-wrap">
           <div className="public-demo-head">
-            <p className="public-eyebrow">{copy.eyebrow}</p>
-            <h2>{copy.demoTitle}</h2>
+            <h2>{copy.eyebrow}</h2>
+            <p>{copy.demoTitle}</p>
             <p>{copy.demoLead}</p>
             <div className="public-banner" role="note"><span className="public-tag">{copy.example}</span><div><b>{copy.bannerTitle}</b> {copy.bannerBody}</div></div>
           </div>
@@ -254,8 +254,9 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
             </div>
           </section>
         </div>
+      </main>
 
-        <section className="public-cta" id="registro">
+      <section className="public-cta" id="registro">
           <div className="public-wrap">
             <h2>{copy.ctaBefore} <em>{copy.ctaEm}</em></h2>
             <p>{copy.ctaLead}</p>
@@ -271,7 +272,6 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
             <ul className="public-perks">{copy.perks.map((item) => <li key={item}>{item}</li>)}</ul>
           </div>
         </section>
-      </main>
       <footer className="public-foot">
         <Brand compact />
         <p>{copy.footPlace}</p>

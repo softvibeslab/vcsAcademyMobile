@@ -37,7 +37,8 @@
 [data-theme="light"] .public-lockup { display: none; }
 [data-theme="light"] .public-word { display: inline-flex; }
 .public-text { border: 0; background: none; min-height: 44px; padding: 8px; color: var(--text); }
-.public-hero-grid { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 28px; }
+.public-hero { min-height: 100dvh; display: flex; flex-direction: column; }
+.public-hero-grid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding-bottom: 28px; }
 .public-avatar { position: relative; width: min(280px, 78vw); display: grid; place-items: center; }
 .public-robot, .public-poster {
   position: relative; z-index: 1; width: 100%; height: auto; display: block; border: 0; background: transparent;
@@ -69,9 +70,8 @@
 .public-have { color: var(--muted); font-size: 15px; }
 .public-have button { border: 0; background: none; color: var(--home-mint-text); font-weight: 750; min-height: 44px; padding: 8px; }
 .public-scroll, .public-by { color: var(--muted); font-size: 13px; text-decoration: none; }
-.public-demo { padding: 12px 0 8px; }
+.public-demo { padding: 72px 0 8px; border-top: 1px solid var(--line); }
 .public-demo-head { display: grid; gap: 10px; margin-bottom: 22px; }
-.public-eyebrow { letter-spacing: .14em; font-size: 12px; font-weight: 700; color: var(--home-mint-text); }
 .public-demo-head h2, .public-cta h2 { font-size: clamp(28px, 6vw, 44px); line-height: 1.1; letter-spacing: -.03em; }
 .public-demo-head > p, .public-cta > .public-wrap > p { color: var(--muted); line-height: 1.5; }
 .public-banner, .public-card { border: 1px solid var(--line); background: var(--panel); border-radius: 18px; }
@@ -152,7 +152,7 @@
   .public-poster { display: block; }
 }
 @media (min-width: 900px) {
-  .public-hero-grid { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); align-items: center; gap: 28px; padding: 12px 0 48px; text-align: left; }
+  .public-hero-grid { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); align-content: center; align-items: center; gap: 28px; padding: 12px 0 48px; text-align: left; }
   .public-copy { align-items: flex-start; text-align: left; }
   .public-features { text-align: left; }
   .public-features h2 { font-size: 32px; }
