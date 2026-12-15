@@ -20,11 +20,11 @@ export function showPublicCover({ token, route, guest }) {
   return page !== "access" && page !== "cms";
 }
 
-/** A dónde manda cada botón de la portada. Practicar deja la intención para después del acceso. */
+/** A dónde manda cada botón de la portada. Practicar abre la presentación del AI Coach (#access/intro) y deja la intención para después del acceso. */
 export function coverAuthEntry(action, storage) {
   if (action === "practice") {
     rememberPracticeIntent(storage);
-    return { view: "register", destination: "coach" };
+    return { view: "intro", destination: "coach" };
   }
   return { view: "login", destination: "home" };
 }
@@ -53,11 +53,6 @@ export const COVER_COPY = Object.freeze({
     ctaBefore: "Crea tu cuenta y",
     ctaEm: "despierta tu siguiente nivel",
     ctaLead: "Tu agente coach entrena contigo. Activa tu panel, tus calculadoras, tu Goal Sheet y el Coach de IA con tus propios datos.",
-    privacyBefore: "Acepto el",
-    privacyLink: "aviso de privacidad",
-    privacyAfter: "para crear la cuenta con Google.",
-    googleOn: "Usaremos tu nombre y correo de Google para tu cuenta.",
-    googleOff: "Marca el aviso de privacidad para crear tu cuenta con Google.",
     perks: Object.freeze(["Panel del vendedor", "Calculadoras", "Goal Sheet", "Agenda y Smart Diary", "Coach de IA"]),
     footPlace: "by AgenticOS · Riviera Maya, México",
   }),
@@ -80,11 +75,6 @@ export const COVER_COPY = Object.freeze({
     ctaBefore: "Create your account and",
     ctaEm: "unlock your next level",
     ctaLead: "Your AI coach agent trains with you. Turn on your panel, calculators, Goal Sheet, and AI Coach with your own data.",
-    privacyBefore: "I accept the",
-    privacyLink: "privacy notice",
-    privacyAfter: "to create the account with Google.",
-    googleOn: "We will use your Google name and email for your account.",
-    googleOff: "Check the privacy notice to create your account with Google.",
     perks: Object.freeze(["Seller panel", "Calculators", "Goal Sheet", "Agenda and Smart Diary", "AI Coach"]),
     footPlace: "by AgenticOS · Riviera Maya, Mexico",
   }),

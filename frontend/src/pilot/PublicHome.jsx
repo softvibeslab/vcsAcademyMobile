@@ -1,6 +1,5 @@
 // Portada pública. Logos temporales en assets/brand: reemplazar ese folder cuando haya marca oficial.
 import React, { useEffect, useRef, useState } from "react";
-import GoogleButton from "./GoogleButton";
 import mark from "./assets/brand/logo-sa-temporal.svg";
 import robotWebm from "./assets/brand/robot-coach.webm";
 import robotMp4 from "./assets/brand/robot-coach.mp4";
@@ -34,8 +33,7 @@ function LangSwitch({ lang, copy, onChoose }) {
   );
 }
 
-export default function PublicHome({ api, onEnter, onGoogleSession }) {
-  const [consent, setConsent] = useState(false);
+export default function PublicHome({ onEnter }) {
   const [lang, setLang] = useState(() => readCoverLang(sessionStorage));
   const robotRef = useRef(null);
   const copy = coverCopy(lang);
@@ -130,11 +128,6 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
             <p>{copy.ctaLead}</p>
             <div className="public-cta-box">
               <button type="button" className="public-btn" onClick={() => onEnter("practice")}>{copy.practice} <span aria-hidden="true">→</span></button>
-              <label className="pilot-consent">
-                <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-                <span>{copy.privacyBefore} <a href="/privacidad/" target="_blank" rel="noopener">{copy.privacyLink}</a> {copy.privacyAfter}</span>
-              </label>
-              <GoogleButton api={api} onSession={onGoogleSession} acceptPrivacy={consent} text="signup_with" note={consent ? copy.googleOn : copy.googleOff} />
               <p className="public-have">{copy.have} <button type="button" onClick={() => onEnter("login")}>{copy.signIn}</button></p>
             </div>
             <ul className="public-perks">{copy.perks.map((item) => <li key={item}>{item}</li>)}</ul>

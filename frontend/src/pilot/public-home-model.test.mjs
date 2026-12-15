@@ -36,7 +36,7 @@ test("la portada solo aparece sin sesión y fuera del acceso", () => {
 
 test("practicar deja la intención y el login no la borra hasta consumirla", () => {
   const store = memory();
-  assert.deepEqual(coverAuthEntry("practice", store), { view: "register", destination: "coach" });
+  assert.deepEqual(coverAuthEntry("practice", store), { view: "intro", destination: "coach" });
   assert.equal(store.getItem("sa.pilot.practiceIntent"), "coach");
   assert.deepEqual(coverAuthEntry("login", store), { view: "login", destination: "home" });
   assert.equal(takePracticeIntent(store), "coach");
@@ -102,7 +102,7 @@ test("los beneficios del hero conservan los títulos de 26adee6 y el copy nuevo 
     }
   }
   for (const lang of ["es", "en"]) {
-    for (const key of ["example", "bannerTitle", "bannerBody", "footDemo", "scroll", "demoTitle", "demoLead", "seller", "kpis", "chat"]) assert.equal(COVER_COPY[lang][key], undefined, lang + "." + key);
+    for (const key of ["example", "bannerTitle", "bannerBody", "footDemo", "scroll", "demoTitle", "demoLead", "seller", "kpis", "chat", "privacyBefore", "privacyLink", "privacyAfter", "googleOn", "googleOff"]) assert.equal(COVER_COPY[lang][key], undefined, lang + "." + key);
     assert.doesNotMatch(JSON.stringify(COVER_COPY[lang]), /ejemplo|sample|example|demo|demostraci/i, lang + " sin textos de demo ni de ejemplo");
   }
   assert.equal(COVER_COPY.es.ctaBefore, "Crea tu cuenta y");
@@ -117,13 +117,20 @@ async function source(name) {
 test("el CTA «Empezar a practicar» lleva al registro y la portada no conserva código de demo", async () => {
   const home = await source("PublicHome.jsx");
   assert.doesNotMatch(home, /openDemo|public-demo|isPublicDemoRoute|PUBLIC_DEMO_ROUTE|copy\.example|copy\.banner|Vendedor Demo/);
+  // La portada ya no trae Google ni aviso de privacidad: eso vive solo en el registro y el login.
+  assert.doesNotMatch(home, /GoogleButton|pilot-consent|acceptPrivacy|onGoogleSession|copy\.privacy|copy\.google/);
   assert.equal((home.match(/onEnter\("practice"\)/g) || []).length, 2);
-  assert.deepEqual(coverAuthEntry("practice", memory()), { view: "register", destination: "coach" });
+  assert.deepEqual(coverAuthEntry("practice", memory()), { view: "intro", destination: "coach" });
 });
 
 test("el acceso no ofrece cuentas de demostración ni textos de entorno demo al público", async () => {
   const auth = await source("Auth.jsx");
   assert.doesNotMatch(auth, /demo-users|demo-options|Explorar con una cuenta de demostración|entorno de demostración/);
+  assert.doesNotMatch(auth, /Explorar como representante|Probar sin cuenta|Prueba sin cuenta|Conversar con el coach|onGuest|public-chat/);
+  const onboarding = await source("Onboarding.jsx");
+  assert.doesNotMatch(onboarding, /onGuest|Continuar al módulo|Prueba sin cuenta|view==='profile'|view==='start'/);
+  assert.match(onboarding, /view==='intro'/);
+  assert.match(onboarding, /setView\('register'\)/);
   const model = await source("public-home-model.mjs");
   assert.doesNotMatch(model, /Vendedor Demo|Demo Seller|DEMO_/);
 });

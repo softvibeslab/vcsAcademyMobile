@@ -74,15 +74,12 @@
 .public-cta > .public-wrap > p { color: var(--muted); line-height: 1.5; }
 .public-cta { padding: 36px 0 20px; text-align: center; }
 .public-cta h2 em { font-style: normal; color: var(--home-mint-text); white-space: nowrap; }
-.public-cta .pilot-consent { width: min(100%, 420px); text-align: left; }
-.public-home .pilot-consent a { color: var(--home-mint-text); }
 [data-theme="light"] .public-home { --home-mint-text: #0a6b3c; --home-warm: #7a4e00; }
 .public-cta-box { display: grid; justify-items: center; gap: 8px; margin-top: 16px; }
 .public-cta .public-btn { margin-top: 4px; }
 .public-perks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; padding: 16px 0 0; margin: 0; color: var(--muted); }
 .public-perks li { border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; }
 .public-foot { text-align: center; padding: 20px 16px 32px; color: var(--muted); display: grid; justify-items: center; gap: 6px; }
-.public-home .pilot-google { width: min(100%, 420px); }
 @media (prefers-reduced-motion: reduce) {
   .public-glow { animation: none; }
   .public-robot { display: none; }

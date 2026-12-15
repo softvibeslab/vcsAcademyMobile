@@ -290,9 +290,9 @@ function App() {
           location.hash = "access/register";
         }}
         onRestart={() => {
-          setAuthEntry({ view: "start", destination: route });
+          setAuthEntry({ view: "intro", destination: route });
           setGuest(false);
-          location.hash = "access/start";
+          location.hash = "access/intro";
         }}
         onExit={() => {
           setGuest(false);
@@ -303,11 +303,7 @@ function App() {
     );
   if (!token && showPublicCover({ token, route, guest }))
     return (
-      <PublicHome
-        api={api}
-        onEnter={enterCover}
-        onGoogleSession={(session) => login(session.token, "home")}
-      />
+      <PublicHome onEnter={enterCover} />
     );
   if (!token)
     return (
@@ -316,10 +312,6 @@ function App() {
         onLogin={login}
         initialView={authEntry.view}
         initialDestination={authEntry.destination}
-        onGuest={(destination) => {
-          setGuest(true);
-          location.hash = destination;
-        }}
         theme={theme}
         toggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />

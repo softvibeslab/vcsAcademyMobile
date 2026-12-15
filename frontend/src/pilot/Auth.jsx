@@ -1,12 +1,8 @@
 import React, { useState, useEffect } from "react";
-import Onboarding, {CoachIllustration} from "./Onboarding";
+import Onboarding from "./Onboarding";
 import {
-  Bot,
   ArrowRight,
   Check,
-  Briefcase,
-  Users,
-  Building2,
   ShieldCheck,
   Eye,
   EyeOff,
@@ -17,37 +13,11 @@ import GoogleButton from "./GoogleButton";
 const views = [
   "welcome",
   "intro",
-  "profile",
-  "start",
-  "account",
   "login",
   "forgot",
   "sent",
   "reset",
-  "manager",
-  "direction",
-  "public",
   "register",
-];
-const choices = [
-  [
-    "01",
-    "Roadmap Estructurado",
-    "Paso a paso desde prospección hasta cierre y negociación de contratos.",
-    "roadmap",
-  ],
-  [
-    "02",
-    "AI Sales Coach",
-    "Roleplay conversacional inmediato con un comprador difícil simulado.",
-    "coach",
-  ],
-  [
-    "03",
-    "Bóveda de Recursos",
-    "Plantillas de pitch, emails fríos y guías de manejo de objeciones.",
-    "vault",
-  ],
 ];
 function readView(fallback) {
   const [group, view] = location.hash.slice(1).split("/");
@@ -56,24 +26,20 @@ function readView(fallback) {
 export default function Auth({
   api,
   onLogin,
-  onGuest,
   theme,
   toggleTheme,
   initialView = "welcome",
   initialDestination = "home",
 }) {
   const [view, setViewState] = useState(() => readView(initialView)),
-    [role, setRole] = useState("sales_rep"),
     [destination, setDestination] = useState(initialDestination),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [confirmPassword, setConfirmPassword] = useState(""),
     [show, setShow] = useState(false),
     [reset, setReset] = useState(""),
-    [question, setQuestion] = useState(""),
-    [answer, setAnswer] = useState(""),
     [loginOrigin, setLoginOrigin] = useState(
-      initialView === "login" ? "start" : "welcome",
+      initialView === "login" ? "home" : "welcome",
     );
   const action = useAction();
   function setView(next) {
@@ -132,8 +98,10 @@ export default function Auth({
         : "",
     );
   }
-  const progress = { intro: 1, profile: 2, start: 3 }[view];
-  if (["welcome","intro","profile","start"].includes(view)) return <Onboarding {...{view,setView,role,setRole,destination,setDestination,choices,onGuest,loginFrom,theme,toggleTheme}}/>;
+  const goHome = () => {
+    location.hash = "home";
+  };
+  if (["welcome", "intro"].includes(view)) return <Onboarding {...{view,setView,loginFrom,goHome,theme,toggleTheme}}/>;
   return (
     <div className="auth-page">
       <div className="auth-top">
@@ -175,301 +143,14 @@ export default function Auth({
           </div>
         </section>
         <section className="auth-card" key={view}>
-          {progress && (
-            <div className="onboarding-progress">
-              <small>PASO {progress} DE 3</small>
-              <div
-                className="progress"
-                role="progressbar"
-                aria-label="Progreso del onboarding"
-                aria-valuenow={progress}
-                aria-valuemin={0}
-                aria-valuemax={3}
-              >
-                <span style={{ width: (progress / 3) * 100 + "%" }} />
-              </div>
-            </div>
-          )}
-          {view === "welcome" && (
-            <>
-              <div className="coach-avatar">
-                <CoachIllustration/>
-                <span className="online-dot" />
-              </div>
-              <p className="eyebrow">TU AI SALES COACH</p>
-              <h2>
-                Practica tus ventas.
-                <br />
-                Gana confianza.
-              </h2>
-              <p>Entrena objeciones y prepara tu próxima presentación.</p>
-              <Button onClick={() => setView("intro")}>
-                Comenzar <ArrowRight size={18} />
-              </Button>
-              <Button secondary onClick={() => loginFrom("welcome", "home")}>
-                Ya tengo una cuenta
-              </Button>
-              <button className="text-button" onClick={() => setView("public")}>
-                Conversar con el coach
-              </button>
-            </>
-          )}
-          {view === "intro" && (
-            <>
-              <div className="coach-avatar">
-                <CoachIllustration intro/>
-              </div>
-              <h2>Conoce a tu coach.</h2>
-              <p>
-                Te acompañaré a practicar tu pitch, explorar objeciones y
-                preparar tu siguiente conversación.
-              </p>
-              <div className="notice">
-                Primero elige tu perfil y por dónde quieres empezar. Puedes
-                explorar sin cuenta; inicia sesión cuando quieras guardar tu
-                progreso.
-              </div>
-              <div className="story-pillars">
-                <span>
-                  <Check size={16} /> Entrena con un método claro
-                </span>
-                <span>
-                  <Check size={16} /> Practica a tu ritmo
-                </span>
-              </div>
-              <Button onClick={() => setView("profile")}>
-                Continuar <ArrowRight size={18} />
-              </Button>
-              <button
-                className="text-button"
-                onClick={() => setView("welcome")}
-              >
-                Volver
-              </button>
-            </>
-          )}
-          {view === "profile" && (
-            <>
-              <p className="eyebrow">VAMOS A CONOCERTE</p>
-              <h2>¿Cuál es tu perfil?</h2>
-              <p>Selecciona cómo participas en el ciclo de ventas.</p>
-              {[
-                ["sales_rep", "Representante de ventas", Briefcase],
-                ["manager", "Gerente o coach", Users],
-                ["admin", "Dirección y administración", Building2],
-              ].map(([id, label, Icon]) => (
-                <button
-                  key={id}
-                  className={"choice " + (role === id ? "selected" : "")}
-                  aria-pressed={role === id}
-                  onClick={() => setRole(id)}
-                >
-                  <Icon size={22} />
-                  <span>{label}</span>
-                  {role === id && <Check size={18} />}
-                </button>
-              ))}
-              <Button
-                onClick={() =>
-                  setView(
-                    role === "sales_rep"
-                      ? "start"
-                      : role === "manager"
-                        ? "manager"
-                        : "direction",
-                  )
-                }
-              >
-                Continuar <ArrowRight size={18} />
-              </Button>
-              <button className="text-button" onClick={() => setView("intro")}>
-                Volver
-              </button>
-            </>
-          )}
-          {view === "start" && (
-            <>
-              <p className="eyebrow">TU PRIMER PASO</p>
-              <h2>¿Por dónde prefieres empezar?</h2>
-              <p>Podrás acceder a todas las secciones en cualquier momento.</p>
-              <div role="radiogroup" aria-label="Punto de inicio">
-                {choices.map(([number, title, description, target]) => (
-                  <label
-                    key={target}
-                    className={
-                      "choice entry-choice " +
-                      (destination === target ? "selected" : "")
-                    }
-                  >
-                    <input
-                      type="radio"
-                      name="entry"
-                      checked={destination === target}
-                      onChange={() => setDestination(target)}
-                    />
-                    <span className="entry-number">{number}</span>
-                    <span className="entry-copy">
-                      <strong>{title}</strong>
-                      <small>{description}</small>
-                    </span>
-                  </label>
-                ))}
-              </div>
-              <Button
-                disabled={!choices.some((c) => c[3] === destination)}
-                onClick={() => onGuest(destination)}
-              >
-                Continuar al módulo <ArrowRight size={18} />
-              </Button>
-              <p className="fine-print">
-                Prueba sin cuenta. Necesitarás iniciar sesión para guardar tu
-                progreso.
-              </p>
-              <button
-                className="text-button"
-                onClick={() => setView("account")}
-              >
-                Quiero guardar mi progreso
-              </button>
-              <br />
-              <button
-                className="text-button"
-                onClick={() => setView("profile")}
-              >
-                Volver
-              </button>
-            </>
-          )}
-          {["manager", "direction"].includes(view) && (
-            <>
-              <span className="icon-badge">
-                {view === "manager" ? <Users /> : <Building2 />}
-              </span>
-              <p className="eyebrow">
-                {view === "manager" ? "TU EQUIPO" : "DIRECCIÓN COMERCIAL"}
-              </p>
-              <h2>
-                {view === "manager"
-                  ? "Haz crecer a tu equipo."
-                  : "Una academia para tu organización."}
-              </h2>
-              <p>
-                {view === "manager"
-                  ? "Acompaña el entrenamiento, revisa prácticas y consulta el avance de tus representantes."
-                  : "Organiza los accesos y el contenido de tu academia. Acompaña la formación de tus equipos."}
-              </p>
-              <div className="notice">
-                Accede con tu cuenta de{" "}
-                {view === "manager" ? "gerente o coach" : "administración"}. Los
-                permisos dependen de tu cuenta.
-              </div>
-              <Button
-                onClick={() =>
-                  loginFrom(view, view === "manager" ? "team" : "admin")
-                }
-              >
-                {view === "manager"
-                  ? "Acceder a mi equipo"
-                  : "Acceder a mi academia"}
-              </Button>
-              <Button
-                secondary
-                onClick={() => {
-                  setDestination("roadmap");
-                  setView("start");
-                }}
-              >
-                Explorar como representante
-              </Button>
-              <button
-                className="text-button"
-                onClick={() => setView("profile")}
-              >
-                Volver
-              </button>
-            </>
-          )}
           {view === "register" && (
             <RegisterForm
               api={api}
               onLogin={onLogin}
               destination={destination === "home" ? "roadmap" : destination}
               onSignIn={() => loginFrom("register")}
-              onBack={() => setView("welcome")}
+              onBack={() => setView("intro")}
             />
-          )}
-          {view === "account" && (
-            <>
-              <span className="icon-badge">
-                <ShieldCheck />
-              </span>
-              <h2>Tu cuenta de práctica</h2>
-              <p>
-                Guarda tu progreso, tus resultados y el feedback de tu equipo.
-              </p>
-              <Button onClick={() => setView("register")}>
-                Crear cuenta gratis
-              </Button>
-              <Button secondary onClick={() => loginFrom("account")}>
-                Ya tengo una cuenta
-              </Button>
-              <Button
-                secondary
-                onClick={() => {
-                  setDestination("roadmap");
-                  setView("start");
-                }}
-              >
-                Probar sin cuenta
-              </Button>
-              <button className="text-button" onClick={() => setView("start")}>
-                Volver
-              </button>
-            </>
-          )}
-          {view === "public" && (
-            <>
-              <span className="icon-badge">
-                <Bot />
-              </span>
-              <h2>Conversa con tu coach.</h2>
-              <p>Explora el método antes de entrar a tu academia.</p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  action.run(async () => {
-                    const d = await api("/api/smart-agent/public-chat", {
-                      method: "POST",
-                      body: JSON.stringify({
-                        message: question,
-                        mode: "general_coach",
-                      }),
-                    });
-                    setAnswer(d.response);
-                  }, "");
-                }}
-              >
-                <Field label="Tu pregunta">
-                  <textarea
-                    required
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                  />
-                </Field>
-                <Button disabled={action.busy}>Preguntar al coach</Button>
-              </form>
-              {answer && <p className="notice">{answer}</p>}
-              <ActionStatus action={action} />
-              <Button secondary onClick={() => setView("intro")}>
-                Comenzar mi recorrido
-              </Button>
-              <button
-                className="text-button"
-                onClick={() => setView("welcome")}
-              >
-                Volver
-              </button>
-            </>
           )}
           {["login", "forgot", "reset"].includes(view) && (
             <>
@@ -598,7 +279,9 @@ export default function Auth({
               <button
                 className="text-button"
                 onClick={() =>
-                  setView(view === "login" ? loginOrigin : "login")
+                  view === "login" && loginOrigin === "home"
+                    ? goHome()
+                    : setView(view === "login" ? loginOrigin : "login")
                 }
               >
                 {view === "login" ? "Volver" : "Volver al inicio de sesión"}
