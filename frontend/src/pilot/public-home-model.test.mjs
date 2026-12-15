@@ -75,6 +75,8 @@ test("español e inglés tienen las mismas llaves y los títulos que pidió Roge
     "Resources and much more",
   ]);
   assert.match(COVER_COPY.es.features[1].line, /presentación ganadora/i);
+  assert.equal(COVER_COPY.es.robotLabel.length > 0, true);
+  assert.notEqual(COVER_COPY.es.robotLabel, COVER_COPY.en.robotLabel);
   assert.equal(coverCopy("es"), COVER_COPY.es);
   assert.equal(coverCopy("xx"), COVER_COPY.es);
   assert.equal(coverCopy("en"), COVER_COPY.en);

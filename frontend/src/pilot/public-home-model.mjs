@@ -72,6 +72,7 @@ export const COVER_COPY = Object.freeze({
     signIn: "Inicia sesión",
     scroll: "Mira lo que recibes al registrarte ↓",
     by: "by AgenticOS",
+    robotLabel: "Robot animado del coach de ventas",
     features: Object.freeze([
       feature("Coach de ventas con IA", "Ensaya la respuesta cuando un cliente dice «Lo voy a pensar»."),
       feature("Presentación ganadora", "Recorre la presentación ganadora, paso a paso."),
@@ -186,6 +187,7 @@ export const COVER_COPY = Object.freeze({
     signIn: "Log in",
     scroll: "See what you get when you sign up ↓",
     by: "by AgenticOS",
+    robotLabel: "Animated sales coach robot",
     features: Object.freeze([
       feature("AI Sales Coach", "Practice the reply when a client says “Let me think about it.”"),
       feature("Winning Roadmap", "Walk the winning roadmap, one step at a time."),

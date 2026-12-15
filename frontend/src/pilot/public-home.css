@@ -38,8 +38,13 @@
 [data-theme="light"] .public-word { display: inline-flex; }
 .public-text { border: 0; background: none; min-height: 44px; padding: 8px; color: var(--text); }
 .public-hero-grid { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 28px; }
-.public-avatar { position: relative; width: min(232px, 66vw); display: grid; place-items: center; }
-.public-avatar img { position: relative; z-index: 1; width: 100%; height: auto; object-fit: contain; }
+.public-avatar { position: relative; width: min(280px, 78vw); display: grid; place-items: center; }
+.public-robot, .public-poster {
+  position: relative; z-index: 1; width: 100%; height: auto; display: block; border: 0; background: transparent;
+  -webkit-mask-image: radial-gradient(ellipse 70% 66% at 50% 47%, #000 38%, transparent 72%);
+  mask-image: radial-gradient(ellipse 70% 66% at 50% 47%, #000 38%, transparent 72%);
+}
+.public-poster { display: none; }
 .public-glow {
   position: absolute; inset: 12% 8% 18%; border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--home-mint) 55%, transparent), transparent 68%);
@@ -143,6 +148,8 @@
 .public-home .pilot-google { width: min(100%, 420px); }
 @media (prefers-reduced-motion: reduce) {
   .public-glow { animation: none; }
+  .public-robot { display: none; }
+  .public-poster { display: block; }
 }
 @media (min-width: 900px) {
   .public-hero-grid { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); align-items: center; gap: 28px; padding: 12px 0 48px; text-align: left; }

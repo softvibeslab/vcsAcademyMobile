@@ -1,9 +1,11 @@
 // Portada pública. Logos temporales en assets/brand: reemplazar ese folder cuando haya marca oficial.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import GoogleButton from "./GoogleButton";
 import mark from "./assets/brand/logo-sa-temporal.svg";
 import lockup from "./assets/brand/logo-sa-temporal-horizontal.svg";
-import avatar from "./assets/brand/avatar-e2-robot-sin-halo.webp";
+import robotWebm from "./assets/brand/robot-coach.webm";
+import robotMp4 from "./assets/brand/robot-coach.mp4";
+import robotPoster from "./assets/brand/robot-poster.jpg";
 import {
   DEMO_GOAL,
   DEMO_LOAN,
@@ -49,6 +51,7 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
   const [goal, setGoal] = useState({ ...DEMO_GOAL, weeks: DEMO_GOAL.weeks });
   const [consent, setConsent] = useState(false);
   const [lang, setLang] = useState(() => readCoverLang(sessionStorage));
+  const robotRef = useRef(null);
   const copy = coverCopy(lang);
   const quote = previewLoan(loan);
   const sheet = goalSnapshot(goal);
@@ -64,6 +67,22 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
       else root.removeAttribute("lang");
     };
   }, [lang]);
+  useEffect(() => {
+    const video = robotRef.current;
+    if (!video) return undefined;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      if (motion.matches) {
+        video.pause();
+        return;
+      }
+      video.muted = true;
+      video.play().catch(() => {});
+    };
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
 
   return (
     <div className="public-home">
@@ -79,11 +98,26 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
           <button type="button" className="public-text" onClick={() => onEnter("login")}>{copy.login}</button>
         </div>
         <div className="public-hero-grid">
-          <div className="public-avatar" aria-hidden="true">
+          <div className="public-avatar">
             <span className="public-glow" />
             <span className="public-ring r1" />
             <span className="public-ring r2" />
-            <img src={avatar} alt="" width="400" height="637" />
+            <video
+              ref={robotRef}
+              className="public-robot"
+              autoPlay
+              muted
+              loop
+              playsInline
+              poster={robotPoster}
+              width="560"
+              height="610"
+              aria-label={copy.robotLabel}
+            >
+              <source src={robotWebm} type="video/webm" />
+              <source src={robotMp4} type="video/mp4" />
+            </video>
+            <img className="public-poster" src={robotPoster} alt={copy.robotLabel} width="560" height="610" />
           </div>
           <div className="public-copy">
             <ul className="public-features">
