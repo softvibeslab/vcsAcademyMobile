@@ -89,14 +89,15 @@ function CloseCalculator() {
 }
 
 function LoanCalculator() {
-  const [form, setForm] = useState({ price: "20000", down: "20", rate: "12", months: "48" });
+  const [form, setForm] = useState({ price: "20000", down: "20", closing: "0", rate: "12", months: "48" });
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
-  const result = estimate(loanPayment, [form.price, form.down, form.rate, form.months]);
+  const result = estimate(loanPayment, [form.price, form.down, form.rate, form.months, form.closing]);
   return (
     <Card>
       <div className="two-col">
         <Field label="Precio · USD" type="number" min="0.01" max="100000000" step="0.01" value={form.price} onChange={set("price")} />
         <Field label="Enganche · %" type="number" min="0" max="100" step="0.01" value={form.down} onChange={set("down")} />
+        <Field label="Costo de contrato · USD" type="number" min="0" max="100000000" step="0.01" value={form.closing} onChange={set("closing")} />
         <Field label="Tasa nominal anual · %" type="number" min="0" max="100" step="0.01" value={form.rate} onChange={set("rate")} />
         <Field label="Plazo · meses" type="number" min="1" max="600" step="1" value={form.months} onChange={set("months")} />
       </div>
@@ -110,11 +111,23 @@ function LoanCalculator() {
             <span>Mensualidad estimada</span>
             <strong>{money2(result.monthly)}</strong>
           </div>
+          <div className="metric-block">
+            <span>Enganche</span>
+            <strong>{money2(result.downPayment)}</strong>
+          </div>
+          <div className="metric-block">
+            <span>Costo de contrato</span>
+            <strong>{money2(result.closingCost)}</strong>
+          </div>
+          <div className="metric-block calc-due">
+            <span>Total a pagar al firmar</span>
+            <strong>{money2(result.dueAtSigning)}</strong>
+          </div>
         </div>
       ) : (
-        <p className="muted">Revisa los valores. El precio, el enganche, la tasa y el plazo tienen un rango permitido.</p>
+        <p className="muted">Revisa los valores. El precio, el enganche, el costo de contrato, la tasa y el plazo tienen un rango permitido.</p>
       )}
-      <p className="fine-print">Pagos iguales al final de cada mes. La tasa nominal anual se divide entre 12. Con tasa 0% la mensualidad es el saldo entre los meses. Sin comisiones ni seguros. Es una estimación, no una cotización.</p>
+      <p className="fine-print">Pagos iguales al final de cada mes. La tasa nominal anual se divide entre 12. Con tasa 0% la mensualidad es el saldo entre los meses. El costo de contrato se paga al firmar junto con el enganche y no se financia. Es una estimación, no una cotización.</p>
     </Card>
   );
 }
