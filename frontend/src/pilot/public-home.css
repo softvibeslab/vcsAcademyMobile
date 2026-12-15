@@ -124,6 +124,7 @@
 .public-cta { padding: 36px 0 20px; text-align: center; }
 .public-cta h2 em { font-style: normal; color: var(--home-mint-text); white-space: nowrap; }
 .public-cta .pilot-consent { width: min(100%, 420px); text-align: left; }
+.public-home .pilot-consent a { color: var(--home-mint-text); }
 [data-theme="light"] .public-home { --home-mint-text: #0a6b3c; --home-warm: #7a4e00; }
 .public-cta-box { display: grid; justify-items: center; gap: 8px; margin-top: 16px; }
 .public-cta .public-btn { margin-top: 4px; }
