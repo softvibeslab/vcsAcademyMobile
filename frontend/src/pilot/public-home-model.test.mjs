@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loanPayment } from "./calculators-model.mjs";
+import {
+  DEMO_GOAL,
+  DEMO_LOAN,
+  addExampleSale,
+  addExampleTour,
+  coverAuthEntry,
+  goalSnapshot,
+  previewLoan,
+  rememberPracticeIntent,
+  showPublicCover,
+  takePracticeIntent,
+} from "./public-home-model.mjs";
+
+function memory() {
+  const data = new Map();
+  return {
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => data.set(key, String(value)),
+    removeItem: (key) => data.delete(key),
+  };
+}
+
+test("la portada solo aparece sin sesión y fuera del acceso", () => {
+  assert.equal(showPublicCover({ token: "", route: "home", guest: false }), true);
+  assert.equal(showPublicCover({ token: "", route: "", guest: false }), true);
+  assert.equal(showPublicCover({ token: "abc", route: "home", guest: false }), false);
+  assert.equal(showPublicCover({ token: "", route: "coach", guest: true }), false);
+  assert.equal(showPublicCover({ token: "", route: "access/login", guest: false }), false);
+  assert.equal(showPublicCover({ token: "", route: "access/register", guest: false }), false);
+});
+
+test("practicar deja la intención y el login no la borra hasta consumirla", () => {
+  const store = memory();
+  assert.deepEqual(coverAuthEntry("practice", store), { view: "register", destination: "coach" });
+  assert.equal(store.getItem("sa.pilot.practiceIntent"), "coach");
+  assert.deepEqual(coverAuthEntry("login", store), { view: "login", destination: "home" });
+  assert.equal(takePracticeIntent(store), "coach");
+  assert.equal(takePracticeIntent(store), null);
+  rememberPracticeIntent(null);
+  assert.equal(takePracticeIntent(null), null);
+});
+
+test("la calculadora de la portada usa la misma fórmula que el préstamo real", () => {
+  const preview = previewLoan(DEMO_LOAN);
+  const real = loanPayment(DEMO_LOAN.price, DEMO_LOAN.down, DEMO_LOAN.rate, DEMO_LOAN.months, DEMO_LOAN.closing);
+  assert.deepEqual(preview, real);
+  assert.equal(preview.downPayment, 3600);
+  assert.equal(preview.closingCost, 495);
+  assert.equal(preview.dueAtSigning, 4095);
+  assert.equal(preview.principal, 14400);
+  assert.equal(preview.monthly, real.monthly);
+  assert.equal(previewLoan({ ...DEMO_LOAN, price: 0 }), null);
+});
+
+test("el goal sheet de ejemplo suma una venta o un tour sin tocar el resto", () => {
+  const start = goalSnapshot(DEMO_GOAL);
+  assert.equal(start.percent, 68);
+  assert.equal(start.commission, 2040);
+  assert.equal(start.closing, 32);
+  assert.equal(start.vpg, 1789);
+  const sold = addExampleSale(DEMO_GOAL, 18000);
+  assert.equal(sold.volume, 52000);
+  assert.equal(sold.sales, 7);
+  assert.equal(sold.tours, 19);
+  assert.equal(goalSnapshot(sold).percent, 100);
+  const toured = addExampleTour(DEMO_GOAL);
+  assert.equal(toured.tours, 20);
+  assert.equal(toured.sales, DEMO_GOAL.sales);
+  assert.equal(goalSnapshot({ ...DEMO_GOAL, tours: 0, sales: 0, volume: 0 }).closing, 0);
+});

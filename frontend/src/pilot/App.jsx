@@ -16,6 +16,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import Auth from "./Auth";
+import PublicHome from "./PublicHome";
 import GuestWorkspace from "./GuestWorkspace";
 import { UnlockSheet } from "./Access";
 import { InstallButton } from "./Install";
@@ -39,6 +40,7 @@ import { Coach, Feedback } from "./Coach";
 import { CourseCatalog, CoursePage } from "./Courses";
 import CourseCms from "./CourseCms";
 import { cmsPermissions } from "./course-model.mjs";
+import { showPublicCover, coverAuthEntry, takePracticeIntent } from "./public-home-model.mjs";
 import { TourDiary } from "./TourVisits";
 import { Team, Admin } from "./Management";
 import "./styles.css";
@@ -243,16 +245,23 @@ function App() {
     };
   }, [token, api, revision]);
   function login(value, destination = "home") {
+    const intent = takePracticeIntent(sessionStorage);
+    const target = intent || destination;
     currentToken.current = value;
     localStorage.setItem(SESSION, value);
     setToken(value);
     setGuest(false);
     location.hash =
       /^(home|roadmap|courses|cms|cms\/[a-zA-Z0-9_-]+|course\/[a-zA-Z0-9_-]+|coach|roleplay|roleplay\/[a-zA-Z0-9_-]+|vault|profile|goalsheet|notebook|diary|resources|resources\/(guides|scripts|audio)|calculators|team|admin|lesson\/[a-zA-Z0-9_-]+|resource\/[a-zA-Z0-9_-]+|(?:coach|agenda|diary)\/[0-9a-fA-F-]{36})$/.test(
-        destination,
+        target,
       )
-        ? destination
+        ? target
         : "home";
+  }
+  function enterCover(action) {
+    const entry = coverAuthEntry(action, sessionStorage);
+    setAuthEntry(entry);
+    location.hash = "access/" + entry.view;
   }
   async function logout() {
     try {
@@ -290,6 +299,14 @@ function App() {
           setAuthEntry({ view: "welcome", destination: "home" });
           location.hash = "access/welcome";
         }}
+      />
+    );
+  if (!token && showPublicCover({ token, route, guest }))
+    return (
+      <PublicHome
+        api={api}
+        onEnter={enterCover}
+        onGoogleSession={(session) => login(session.token, "home")}
       />
     );
   if (!token)
