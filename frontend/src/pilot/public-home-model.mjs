@@ -70,17 +70,20 @@ export const COVER_COPY = Object.freeze({
     practice: "Empezar a practicar",
     have: "¿Ya tienes cuenta?",
     signIn: "Inicia sesión",
-    scroll: "Mira lo que recibes al registrarte ↓",
+    scroll: "Mira a tu agente coach en acción ↓",
     by: "by AgenticOS",
+    heroStatus: "Tu agente coach está en línea",
+    back: "Volver",
+    backLabel: "Volver a la portada",
     robotLabel: "Robot animado del coach de ventas",
     features: Object.freeze([
       feature("Coach de ventas con IA", "Ensaya la respuesta cuando un cliente dice «Lo voy a pensar»."),
       feature("Presentación ganadora", "Recorre la presentación ganadora, paso a paso."),
       feature("Recursos y mucho más", "Guiones, agenda, calculadoras y tu hoja de metas."),
     ]),
-    eyebrow: "Así se ve por dentro",
-    demoTitle: "Tu Sales Academy, listo desde el primer día",
-    demoLead: "Un vistazo a lo que recibes al registrarte: tu panel, tus calculadoras y tu hoja de metas.",
+    eyebrow: "Así entrena tu agente coach",
+    demoTitle: "Entra al sistema: tu entrenamiento, en vivo",
+    demoLead: "Explora el demo sin registrarte: tu panel, tus calculadoras y tu hoja de metas, con datos de ejemplo.",
     example: "EJEMPLO",
     bannerTitle: "Home de ejemplo.",
     bannerBody: "Todos los nombres, tours y cifras de esta sección son datos demo, no reales. Al registrarte verás los tuyos.",
@@ -166,8 +169,8 @@ export const COVER_COPY = Object.freeze({
     scoreTitle: "Buena pregunta de descubrimiento.",
     scoreNote: "Siguiente nivel: ofrece una cita con tu pareja antes de que se vayan.",
     ctaBefore: "Crea tu cuenta y",
-    ctaEm: "empieza hoy",
-    ctaLead: "Tu panel, tus calculadoras, tu Goal Sheet y el Coach de IA te esperan con tus propios datos.",
+    ctaEm: "despierta tu siguiente nivel",
+    ctaLead: "Tu agente coach entrena contigo. Activa tu panel, tus calculadoras, tu Goal Sheet y el Coach de IA con tus propios datos.",
     privacyBefore: "Acepto el",
     privacyLink: "aviso de privacidad",
     privacyAfter: "para crear la cuenta con Google.",
@@ -175,7 +178,7 @@ export const COVER_COPY = Object.freeze({
     googleOff: "Marca el aviso de privacidad para crear tu cuenta con Google.",
     perks: Object.freeze(["Panel del vendedor", "Calculadoras", "Goal Sheet", "Agenda y Smart Diary", "Coach de IA"]),
     footPlace: "by AgenticOS · Riviera Maya, México",
-    footDemo: "Las cifras y nombres del home de ejemplo son datos demo.",
+    footDemo: "Los nombres y cifras del demo son datos de ejemplo.",
   }),
   en: Object.freeze({
     langLabel: "Language",
@@ -185,17 +188,20 @@ export const COVER_COPY = Object.freeze({
     practice: "Start practicing",
     have: "Already have an account?",
     signIn: "Log in",
-    scroll: "See what you get when you sign up ↓",
+    scroll: "Watch your AI coach agent in action ↓",
     by: "by AgenticOS",
+    heroStatus: "Your AI coach agent is online",
+    back: "Back",
+    backLabel: "Back to the home page",
     robotLabel: "Animated sales coach robot",
     features: Object.freeze([
       feature("AI Sales Coach", "Practice the reply when a client says “Let me think about it.”"),
       feature("Winning Roadmap", "Walk the winning roadmap, one step at a time."),
       feature("Resources and much more", "Scripts, calendar, calculators, and your goal sheet."),
     ]),
-    eyebrow: "See it from the inside",
-    demoTitle: "Your Sales Academy, ready from day one",
-    demoLead: "A look at what you get when you sign up: your panel, your calculators, and your goal sheet.",
+    eyebrow: "See how your coach agent trains",
+    demoTitle: "Enter the system: your training, live",
+    demoLead: "Explore the demo without signing up: your panel, your calculators, and your goal sheet, with sample data.",
     example: "SAMPLE",
     bannerTitle: "Sample home.",
     bannerBody: "Every name, tour, and figure in this section is demo data, not real. After you sign up, you will see your own.",
@@ -281,8 +287,8 @@ export const COVER_COPY = Object.freeze({
     scoreTitle: "Good discovery question.",
     scoreNote: "Next level: offer a meeting with your partner before they leave.",
     ctaBefore: "Create your account and",
-    ctaEm: "start today",
-    ctaLead: "Your panel, calculators, Goal Sheet, and AI Coach are waiting with your own data.",
+    ctaEm: "unlock your next level",
+    ctaLead: "Your AI coach agent trains with you. Turn on your panel, calculators, Goal Sheet, and AI Coach with your own data.",
     privacyBefore: "I accept the",
     privacyLink: "privacy notice",
     privacyAfter: "to create the account with Google.",
@@ -290,7 +296,7 @@ export const COVER_COPY = Object.freeze({
     googleOff: "Check the privacy notice to create your account with Google.",
     perks: Object.freeze(["Seller panel", "Calculators", "Goal Sheet", "Agenda and Smart Diary", "AI Coach"]),
     footPlace: "by AgenticOS · Riviera Maya, Mexico",
-    footDemo: "The figures and names in the sample home are demo data.",
+    footDemo: "The names and figures in the demo are sample data.",
   }),
 });
 
@@ -377,4 +383,11 @@ export function addExampleSale(state, price) {
 
 export function addExampleTour(state) {
   return { ...state, tours: state.tours + 1 };
+}
+
+/** Vista aparte del demo (#demo). #ejemplo se acepta por compatibilidad con enlaces viejos. */
+export const PUBLIC_DEMO_ROUTE = "demo";
+export function isPublicDemoRoute(route) {
+  const page = String(route || "").replace(/^\/+/, "").split("/")[0];
+  return page === "demo" || page === "ejemplo";
 }

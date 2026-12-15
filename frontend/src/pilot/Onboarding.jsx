@@ -1,12 +1,12 @@
 import React from 'react';
 import {ArrowLeft, Sun, Moon, Briefcase, Users, Building2, Check} from 'lucide-react';
-import welcomeRobot from './assets/coach-welcome.webp';
-import welcomeRobot360 from './assets/coach-welcome-360.webp';
-import introRobot from './assets/coach-intro.webp';
-import icon256 from './assets/coach-icon-256.webp';
-import icon128 from './assets/coach-icon-128.webp';
-import icon64 from './assets/coach-icon-64.webp';
-import icon40 from './assets/coach-icon-40.png';
+import welcomeRobot from './assets/robot-avatar-welcome.webp';
+import welcomeRobot360 from './assets/robot-avatar-welcome-360.webp';
+import introRobot from './assets/robot-avatar-intro.webp';
+import icon256 from './assets/robot-avatar-256.webp';
+import icon128 from './assets/robot-avatar-128.webp';
+import icon64 from './assets/robot-avatar-64.webp';
+import icon40 from './assets/robot-avatar-40.png';
 import { InstallButton } from "./Install";
 
 // Decorativo: no traduce la app. Pasar a true cuando el onboarding sea bilingüe.

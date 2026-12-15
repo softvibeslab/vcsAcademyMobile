@@ -110,3 +110,29 @@ test("el goal sheet de ejemplo suma una venta o un tour sin tocar el resto", () 
   assert.equal(toured.sales, DEMO_GOAL.sales);
   assert.equal(goalSnapshot({ ...DEMO_GOAL, tours: 0, sales: 0, volume: 0 }).closing, 0);
 });
+
+test("el demo vive en una vista aparte (#demo) y la portada no lo incluye", async () => {
+  const { isPublicDemoRoute, showPublicCover, PUBLIC_DEMO_ROUTE } = await import("./public-home-model.mjs");
+  assert.equal(PUBLIC_DEMO_ROUTE, "demo");
+  assert.equal(isPublicDemoRoute("demo"), true);
+  assert.equal(isPublicDemoRoute("/demo"), true);
+  assert.equal(isPublicDemoRoute("ejemplo"), true);
+  assert.equal(isPublicDemoRoute("home"), false);
+  assert.equal(isPublicDemoRoute(""), false);
+  assert.equal(isPublicDemoRoute("access/register"), false);
+  // #demo sigue mostrando la portada pública (sin sesión), pero en su vista de demo.
+  assert.equal(showPublicCover({ token: "", route: "demo", guest: false }), true);
+});
+
+test("los beneficios del hero conservan los títulos de 26adee6 y el copy nuevo existe en ES y EN", () => {
+  assert.deepEqual(COVER_COPY.es.features.map((item) => item.title), ["Coach de ventas con IA", "Presentación ganadora", "Recursos y mucho más"]);
+  assert.deepEqual(COVER_COPY.en.features.map((item) => item.title), ["AI Sales Coach", "Winning Roadmap", "Resources and much more"]);
+  for (const lang of ["es", "en"]) {
+    for (const key of ["heroStatus", "back", "backLabel", "scroll", "eyebrow", "demoTitle", "ctaEm", "footDemo"]) {
+      assert.equal(typeof COVER_COPY[lang][key], "string", lang + "." + key);
+      assert.ok(COVER_COPY[lang][key].length > 0);
+    }
+  }
+  assert.equal(COVER_COPY.es.ctaBefore, "Crea tu cuenta y");
+  assert.equal(COVER_COPY.en.ctaBefore, "Create your account and");
+});
