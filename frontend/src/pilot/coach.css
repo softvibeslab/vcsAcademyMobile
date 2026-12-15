@@ -43,6 +43,7 @@ html[data-theme="light"] .app-shell--coach { --coach-action: #276900; --coach-fo
 html[data-theme="light"] .app-shell--coach .bottom-nav a.active { color: var(--coach-action); }
 .coach-page { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; gap: 8px; }
 .coach-topline { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; min-height: 44px; }
+.coach-topline:not(:has(.coach-avatar)) { justify-content: flex-end; }
 .coach-topline .coach-avatar { display: flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; background: transparent; border: 1px solid var(--line); color: var(--coach-action); border-radius: 50%; overflow: hidden; padding: 0; }
 .coach-topline .coach-avatar .pilot-robot { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; border-radius: 0; }
 .coach-topline h1 { font-size: 19px; line-height: 1.2; margin: 0; letter-spacing: -.4px; }
@@ -59,22 +60,24 @@ html[data-theme="light"] .app-shell--coach .bottom-nav a.active { color: var(--c
 .coach-log .message p { margin: 5px 0 0; overflow-wrap: anywhere; }
 .coach-log .message.user { background: color-mix(in srgb, var(--coach-action) 9%, var(--panel)); border-color: color-mix(in srgb, var(--coach-action) 35%, var(--line)); color: var(--text); }
 .coach-log .message.user small { color: var(--text); }
-.coach-log .message.assistant { background: var(--bg); color: var(--text); }
-.coach-empty { padding: 2px 0 0; }
-.coach-empty h2 { margin: 0 0 12px; font-size: 17px; line-height: 1.4; letter-spacing: -.3px; }
-.coach-empty > p { color: var(--muted); font-size: 14px; margin: 0; }
-.coach-starters { display: flex; flex-wrap: wrap; gap: 6px; }
+.coach-log .message.assistant { display: flex; align-items: flex-start; gap: 8px; background: var(--bg); color: var(--text); }
+.coach-msg-avatar { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; object-fit: cover; }
+.coach-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 8px 4px 4px; }
+.coach-empty .coach-hero { width: min(220px, 56vw); height: auto; border-radius: 28px; }
+.coach-empty h1 { margin: 4px 0 0; font-size: 22px; line-height: 1.2; letter-spacing: -.4px; }
+.coach-empty > p { color: var(--muted); font-size: 14px; margin: 0 0 4px; }
+.coach-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .coach-starters button { min-height: 44px; border: 1px solid var(--line); padding: 8px 10px; border-radius: 10px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg); }
 .coach-starters button:hover { border-color: var(--coach-action); }
 .coach-thinking { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; min-height: 28px; flex: 0 0 auto; }
-.coach-composer { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: end; flex: 0 0 auto; gap: 8px; padding: 8px; border-top: 1px solid var(--line); background: var(--panel); }
-.coach-composer textarea { width: 100%; min-height: 44px; max-height: 120px; margin: 0; padding: 10px 12px; line-height: 24px; font-size: 16px; resize: none; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--text); overflow-y: auto; }
+.coach-composer { display: flex; align-items: flex-end; flex: 0 0 auto; flex-wrap: wrap; gap: 0; margin: 0; padding: 6px; border-top: 1px solid var(--line); background: var(--panel); }
+.coach-composer textarea { flex: 1; width: auto; min-width: 0; min-height: 24px; max-height: 120px; margin: 0; padding: 9px 8px 9px 14px; line-height: 22px; font-size: 16px; resize: none; border: 1px solid var(--line); border-right: 0; border-radius: 22px 0 0 22px; background: var(--bg); color: var(--text); overflow-y: auto; }
 .coach-composer textarea::placeholder { color: var(--muted); opacity: 1; }
-.coach-composer > button { width: 44px; height: 44px; border: 0; padding: 0; border-radius: 11px; background: var(--coach-action); color: #08150d; display: flex; align-items: center; justify-content: center; }
+.coach-composer > button { width: 40px; height: 40px; align-self: flex-end; border: 1px solid var(--line); border-left: 0; padding: 0; border-radius: 0 22px 22px 0; background: var(--coach-action); color: #08150d; display: flex; align-items: center; justify-content: center; }
 html[data-theme="light"] .coach-composer > button { color: #fff; }
 .coach-composer > button:disabled { opacity: 1; background: var(--raised); color: var(--muted); cursor: not-allowed; }
 html[data-theme="light"] .coach-composer > button:disabled { color: var(--muted); }
-.coach-character-count { grid-column: 1 / -1; font-size: 11px; color: var(--muted); text-align: right; }
+.coach-character-count { flex: 1 0 100%; font-size: 11px; color: var(--muted); text-align: right; }
 .coach-send-error { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 11px; padding: 8px 10px; font-size: 13px; flex: 0 0 auto; }
 .coach-send-error p { margin: 0; line-height: 1.5; }
 .coach-send-error button { display: inline-flex; align-items: center; min-height: 44px; border: 0; background: transparent; color: var(--coach-action); font: inherit; font-weight: 650; padding: 8px 4px; }
