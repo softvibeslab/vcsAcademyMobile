@@ -7,6 +7,7 @@ import {
   blankTour,
   buildCatchUpEntries,
   catchUpDates,
+  catchUpDayLabel,
   channelLabel,
   entryHasSale,
   formFrom,
@@ -20,10 +21,6 @@ const OUTCOMES = [
   ["not_qualified", "NQ · No calificado"],
   ["no_tour", "Sin tour"],
 ];
-
-function dayLabel(date) {
-  return new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00`));
-}
 
 export function GoalSheet({ api, data, refresh, initialDate, recordId, followupDate }) {
   const routeDate = /^\d{4}-\d{2}-\d{2}$/.test(initialDate || "") ? initialDate : localDate();
@@ -278,7 +275,7 @@ export function CatchUp({ api, data, refresh }) {
           return (
             <article className="gs-catch-day" key={date}>
               <header>
-                <h2>{dayLabel(date)}</h2>
+                <h2>{catchUpDayLabel(date)}</h2>
                 <small>{existing ? `${existing} ya ${existing === 1 ? "registrado" : "registrados"}` : "Sin registros"}</small>
               </header>
               {CHANNELS.map(([channel, label]) => {

@@ -89,6 +89,7 @@
 .sa-month-day.is-outside .sa-day-number { color: var(--sa-subtle); font-weight: 600; }
 .sa-day-events { display: flex; align-items: center; gap: 2px; min-width: 0; min-height: 14px; }
 .sa-event-chip { display: block; width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; padding: 2px 4px; border-radius: 4px; font-size: 9px; line-height: 9px; font-weight: 500; background: var(--sa-raised); color: var(--sa-muted); }
+.sa-event-tour-count { text-align: center; padding: 2px 1px; font-size: 10px; line-height: 13px; font-weight: 700; letter-spacing: -0.02em; color: var(--sa-text); background: var(--sa-raised); }
 .sa-event-sale { background: var(--sa-positive-bg); color: var(--sa-positive-text); border: 1px solid var(--sa-positive-border); font-weight: 700; }
 .sa-event-sale.selected { background: var(--sa-positive-strong); color: #fff; border-color: var(--sa-positive-strong); font-weight: 600; }
 .sa-event-no-sale { background: var(--sa-negative-bg); color: var(--sa-negative-text); border: 1px solid var(--sa-negative-border); font-weight: 600; }

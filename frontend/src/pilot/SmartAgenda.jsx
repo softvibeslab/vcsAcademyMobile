@@ -2,12 +2,26 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChartNoAxesColumnIncreasing, Clock3, GraduationCap, Plus, Search, Menu, ChevronLeft, X } from "lucide-react";
 import { MonthlyCalendar } from "../components/calendar/MonthlyCalendar";
 import { formatCalendarDate } from "../components/calendar/calendar-model.mjs";
-import { agendaEvents, followupOriginDate, summaryFor } from "./smart-agenda-model.mjs";
+import { agendaEvents, compactTourChip, followupOriginDate, summaryFor } from "./smart-agenda-model.mjs";
 import { TourVisitDetail, useTourVisit, useTourVisits } from "./TourVisits";
 import { cancunParts, shiftDate, TOUR_STATUS, visitEvents, visitLabel } from "./tour-model.mjs";
 import "./smart-agenda.css";
 
+const NARROW_CALENDAR = "(max-width: 599px)";
 const amount = (value, compact = false) => new Intl.NumberFormat("en-US", { notation: compact ? "compact" : "standard", maximumFractionDigits: compact ? 1 : 2 }).format(value).replace("K", "k");
+
+function useNarrowCalendar() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_CALENDAR).matches);
+  useEffect(() => {
+    const media = window.matchMedia(NARROW_CALENDAR);
+    const apply = () => setNarrow(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+  return narrow;
+}
+
 const dayTitle = (date) => `${formatCalendarDate(date, "es-MX", { weekday: "long" })}, ${Number(date.slice(-2))} ${formatCalendarDate(date, "es-MX", { month: "short" }).replace(/\.$/, "")}`;
 
 function EntryCard({ event, onOpenVisit }) {
@@ -65,6 +79,7 @@ export function SmartAgenda({ api, data, revision, refresh, visitId, onAddFollow
   useEffect(() => { setOpenVisitId(visitId || null); }, [visitId]);
   useEffect(() => { if (selectedVisit.visit) setSelectedDate(selectedVisit.visit.event_date); }, [selectedVisit.visit?.id, selectedVisit.visit?.event_date]);
   const scrollArea = useRef(null), monthTrigger = useRef(null), monthInput = useRef(null), searchInput = useRef(null), monthDialog = useRef(null);
+  const narrowCalendar = useNarrowCalendar();
   const events = useMemo(() => [...agendaEvents(data.entries, data.reminders), ...visitEvents(visitList.visits)], [data.entries, data.reminders, visitList.visits]);
   const filtered = events.filter((event) => (filter === "all" || (filter === "sales" && event.kind === "sale")) && `${event.title} ${event.note || ""}`.toLocaleLowerCase("es").includes(query.trim().toLocaleLowerCase("es")));
   const dayEvents = filtered.filter((event) => event.date === selectedDate);
@@ -104,7 +119,7 @@ export function SmartAgenda({ api, data, revision, refresh, visitId, onAddFollow
         <div className="sa-weekdays" aria-hidden="true">{["D", "L", "M", "M", "J", "V", "S"].map((letter, i) => <span key={i}>{letter}</span>)}</div>
       </header>
       <div className={"sa-month-scroll" + (listView ? " is-list-view" : "")} ref={scrollArea} data-purpose="calendar-month-grid">
-        {listView ? <div className="sa-history-list" aria-label="Historial del mes">{monthEvents.length ? monthEvents.map((event) => <button key={event.id} type="button" onClick={() => { selectDate(event.date); setListView(false); }}><time>{dayTitle(event.date)}</time>{renderChip(event, event.date === selectedDate)}</button>) : <p>No hay registros en este mes.</p>}</div> : <MonthlyCalendar maxVisibleEvents={1} selectedDate={selectedDate} today={today} events={filtered} onSelectDate={selectDate} renderEvent={renderChip} />}
+        {listView ? <div className="sa-history-list" aria-label="Historial del mes">{monthEvents.length ? monthEvents.map((event) => <button key={event.id} type="button" onClick={() => { selectDate(event.date); setListView(false); }}><time>{dayTitle(event.date)}</time>{renderChip(event, event.date === selectedDate)}</button>) : <p>No hay registros en este mes.</p>}</div> : <MonthlyCalendar maxVisibleEvents={1} selectedDate={selectedDate} today={today} events={filtered} onSelectDate={selectDate} renderEvent={renderChip} dayChipLabel={narrowCalendar ? compactTourChip : undefined} />}
       </div>
       <section className="sa-day-sheet" data-purpose="selected-day-preview-sheet" aria-label="Detalle del día">
         <button type="button" className="sa-sheet-handle" aria-label={collapsed ? "Expandir detalle del día" : "Contraer detalle del día"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}><span /></button>

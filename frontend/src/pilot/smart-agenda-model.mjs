@@ -62,6 +62,14 @@ export function summaryFor(entries, dateOrMonth) {
   return { tours: metrics.qualifiedTours, sales: metrics.salesCount, volume: metrics.volume, commission: null, spiffs: null, deposit: null };
 }
 
+const GOAL_SHEET_TOUR = new Set(["sale", "no-sale"]);
+
+/** Conteo legible para el chip del día. Vacío si hay menos de dos tours de Goal Sheet. */
+export function compactTourChip(events) {
+  const tours = (Array.isArray(events) ? events : []).filter((event) => GOAL_SHEET_TOUR.has(event?.kind)).length;
+  return tours >= 2 ? `${tours} tours` : "";
+}
+
 export function followupOriginDate(selectedDate, today) {
   if (!isDateKey(today)) return null;
   return isDateKey(selectedDate) && selectedDate <= today ? selectedDate : today;

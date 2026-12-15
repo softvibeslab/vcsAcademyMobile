@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agendaEvents, summaryFor, followupOriginDate } from "./smart-agenda-model.mjs";
+import { agendaEvents, compactTourChip, summaryFor, followupOriginDate } from "./smart-agenda-model.mjs";
 import { metricsFor } from "./model.mjs";
 
 const sale = Object.freeze({ id: "sale-1", date: "2026-11-06", tour_outcome: "qualified", sales_outcome: "sold", number_of_sales: 2, sales_volume: 8000, notes: "Enviar material aprobado." });
@@ -83,6 +83,21 @@ test("several tours on one day stay separate and a stored multi-sale still count
   assert.equal(summaryFor(entries, day).sales, 1);
   assert.equal(summaryFor(entries, day).volume, 4500);
   assert.equal(summaryFor(entries, day.slice(0, 7)).sales, 1);
+});
+
+test("two or more goal sheet tours use a compact count and other rows do not", () => {
+  const day = "2026-12-09";
+  const entries = [
+    { id: "a", date: day, tour_outcome: "qualified", sales_outcome: "sold", number_of_sales: 1, sales_volume: 4500 },
+    { id: "b", date: day, tour_outcome: "close_today", sales_outcome: "no_sale", number_of_sales: 0, sales_volume: 0 },
+    { id: "c", date: "2026-12-10", tour_outcome: "no_tour", sales_outcome: "no_sale", number_of_sales: 0, sales_volume: 0 },
+  ];
+  const events = agendaEvents(entries, [{ id: "f", follow_up_date: day, note: "Llamar" }]);
+  assert.equal(compactTourChip(events.filter((event) => event.date === day)), "2 tours");
+  assert.equal(compactTourChip(events.filter((event) => event.date === "2026-12-10")), "");
+  assert.equal(compactTourChip(events.filter((event) => event.kind === "sale")), "");
+  assert.equal(compactTourChip([{ kind: "visit-completed" }, { kind: "followup" }]), "");
+  assert.equal(compactTourChip(undefined), "");
 });
 
 test("a future follow-up selects today's origin form without changing the follow-up date or creating a record", () => {

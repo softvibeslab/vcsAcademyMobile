@@ -67,11 +67,10 @@ function Insights({ data }) {
   );
 }
 
-function Goals({ user, guide, setGuide, onSaved }) {
+function Goals({ user, onSaved }) {
   const month = localDate().slice(0, 7);
   const current = readGoal(user.id);
   const [amount, setAmount] = useState(current.month === month ? current.amount || "" : "");
-  const [weekly, setWeekly] = useState(guide.weeklyPractice || 3);
   const action = useAction();
   return (
     <form
@@ -80,16 +79,13 @@ function Goals({ user, guide, setGuide, onSaved }) {
         e.preventDefault();
         action.run(async () => {
           if (!(Number(amount) > 0)) throw Error("Escribe una meta mayor a cero.");
-          if (!(Number(weekly) >= 1 && Number(weekly) <= 21)) throw Error("Elige entre 1 y 21 prácticas por semana.");
           localStorage.setItem("sa.pilot.goal." + user.id, JSON.stringify({ month, amount: String(amount) }));
-          setGuide({ ...guide, weeklyPractice: Number(weekly) });
           onSaved();
         }, "Metas guardadas.");
       }}
     >
       <Field label="Meta de volumen de este mes (USD)" type="number" min={1} step="any" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
-      <Field label="Prácticas con el AI Coach por semana" type="number" min={1} max={21} required value={weekly} onChange={(e) => setWeekly(e.target.value)} />
-      <p className="fine-print">Puedes cambiarlas cuando quieras en Perfil. Se guardan en este dispositivo.</p>
+      <p className="fine-print">Puedes cambiarla cuando quieras en Perfil. Se guarda en este dispositivo.</p>
       <ActionStatus action={action} />
       <Button disabled={action.busy}><Target size={16} /> Guardar mis metas</Button>
     </form>
@@ -143,7 +139,7 @@ export function GuideSheet({ user, data, guide, setGuide, onClose }) {
         {page === 2 && (
           <>
             <h2 id="guide-title">Define tus metas</h2>
-            <Goals user={user} guide={guide} setGuide={setGuide} onSaved={() => setPage(3)} />
+            <Goals user={user} onSaved={() => setPage(3)} />
           </>
         )}
         {page === 3 && (

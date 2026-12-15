@@ -64,6 +64,20 @@ export function formFrom(entry) {
   };
 }
 
+function shortPart(date, option) {
+  return new Intl.DateTimeFormat("es-MX", option).format(date).replace(/\.$/, "");
+}
+
+/** "Lun 14 de dic": la inicial del día sigue el resto de la app; "de" y el mes van en minúscula. */
+export function catchUpDayLabel(date) {
+  const parsed = new Date(`${date}T12:00:00`);
+  const weekday = shortPart(parsed, { weekday: "short" });
+  const month = shortPart(parsed, { month: "short" }).toLocaleLowerCase("es-MX");
+  const day = Number(String(date).slice(-2));
+  const initial = weekday.slice(0, 1).toLocaleUpperCase("es-MX") + weekday.slice(1);
+  return `${initial} ${day} de ${month}`;
+}
+
 export function catchUpDates(today, days = 14) {
   const dates = [];
   const cursor = new Date(`${today}T12:00:00`);
