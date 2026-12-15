@@ -14,10 +14,11 @@ export function takePracticeIntent(storage) {
   return intent;
 }
 
-/** Sin sesión y fuera de #access y del modo invitado de cursos. */
+/** Sin sesión, fuera de #access y de #cms, y fuera del modo invitado de cursos. */
 export function showPublicCover({ token, route, guest }) {
   if (token || guest) return false;
-  return String(route || "home").split("/")[0] !== "access";
+  const page = String(route || "home").split("/")[0];
+  return page !== "access" && page !== "cms";
 }
 
 /** A dónde manda cada botón de la portada. Practicar deja la intención para después del acceso. */
@@ -31,9 +32,9 @@ export function coverAuthEntry(action, storage) {
 
 export const DEMO_PANEL = Object.freeze({
   name: "Vendedor Demo",
-  greeting: "Martes · hoy tienes 3 tours y 1 seguimiento.",
+  greeting: "Martes · hoy tienes 2 tours y 1 seguimiento.",
   kpis: Object.freeze([
-    ["Tours hoy", "3", "1 en curso"],
+    ["Tours hoy", "2", "1 pendiente"],
     ["Ventas del mes", "6", "↑ 2 vs. mes pasado"],
     ["Cierre", "32%", "meta 30%"],
     ["VPG", "$1,800", "por tour calificado"],

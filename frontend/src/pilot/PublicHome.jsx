@@ -29,14 +29,14 @@ const usd = (value, cents = false) =>
 function Brand({ compact = false }) {
   if (compact) {
     return (
-      <a className="public-logo" href="#home" aria-label="Sales Academy">
+      <a className="public-logo" href="#inicio" aria-label="Sales Academy">
         <img src={mark} alt="" width="28" height="28" />
         <span>Sales Academy</span>
       </a>
     );
   }
   return (
-    <a className="public-logo" href="#home" aria-label="Sales Academy">
+    <a className="public-logo" href="#inicio" aria-label="Sales Academy">
       <img className="public-lockup" src={lockup} alt="" width="168" height="39" />
       <span className="public-word"><img src={mark} alt="" width="28" height="28" />Sales Academy</span>
     </a>
@@ -50,6 +50,7 @@ function ExampleTag() {
 export default function PublicHome({ api, onEnter, onGoogleSession }) {
   const [loan, setLoan] = useState({ ...DEMO_LOAN });
   const [goal, setGoal] = useState({ ...DEMO_GOAL, weeks: DEMO_GOAL.weeks });
+  const [consent, setConsent] = useState(false);
   const quote = previewLoan(loan);
   const sheet = goalSnapshot(goal);
   const setLoanField = (key, value) => setLoan((current) => ({ ...current, [key]: value }));
@@ -100,7 +101,7 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
             </div>
             <div className="public-dash">
               <div>
-                <div className="public-card-h"><h3>Agenda de hoy <small>Hora de Cancún</small></h3><span className="public-pill">3 tours</span></div>
+                <div className="public-card-h"><h3>Agenda de hoy <small>Hora de Cancún</small></h3><span className="public-pill">2 tours</span></div>
                 <ul className="public-list">
                   {DEMO_PANEL.agenda.map(([time, title, detail, status]) => (
                     <li key={time}><time>{time}</time><div><b>{title}</b><small>{detail}</small></div><span className={status === "Listo" ? "public-pill" : "public-pill warm"}>{status}</span></li>
@@ -162,7 +163,7 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
                 <div><small>Actual</small><strong>{usd(sheet.volume)}</strong></div>
                 <div><small>Avance</small><strong className="public-mint">{sheet.percent}%</strong></div>
               </div>
-              <div className="public-progress" role="progressbar" aria-valuenow={sheet.percent} aria-valuemin={0} aria-valuemax={100}><span style={{ width: sheet.percent + "%" }} /></div>
+              <div className="public-progress" role="progressbar" aria-label="Avance de la meta mensual" aria-valuenow={sheet.percent} aria-valuemin={0} aria-valuemax={100}><span style={{ width: sheet.percent + "%" }} /></div>
               <p className="public-fine">Volumen en USD · Comisión estimada del mes: <b>{usd(sheet.commission)}</b> (6%)</p>
               <div className="public-kpis">
                 <div><small>Tours calificados</small><strong>{sheet.tours}</strong><span>meta 28</span></div>
@@ -171,8 +172,8 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
                 <div><small>VPG</small><strong>{usd(sheet.vpg)}</strong><span>volumen / tour</span></div>
               </div>
               <p className="public-weeks-label">Volumen por semana · USD (ejemplo)</p>
-              <div className="public-bars" aria-hidden="true">
-                {goal.weeks.map(([label, height]) => <div key={label}><span style={{ height: height + "%" }} />{label}</div>)}
+              <div className="public-bars" role="list" aria-label="Volumen por semana, ejemplo">
+                {goal.weeks.map(([label, height]) => <div key={label} role="listitem" aria-label={label}><span style={{ height: height + "%" }} aria-hidden="true" />{label}</div>)}
               </div>
               <div className="public-actions">
                 <button type="button" onClick={() => setGoal((current) => addExampleSale(current, loan.price))}>+ Venta de ejemplo</button>
@@ -205,7 +206,11 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
             <p>Tu panel, tus calculadoras, tu Goal Sheet y el Coach de IA te esperan con tus propios datos.</p>
             <div className="public-cta-box">
               <button type="button" className="public-btn" onClick={() => onEnter("practice")}>Empezar a practicar <span aria-hidden="true">→</span></button>
-              <GoogleButton api={api} onSession={onGoogleSession} acceptPrivacy text="signup_with" note="Al continuar aceptas crear tu cuenta si el correo aún no existe." />
+              <label className="pilot-consent">
+                <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+                <span>Acepto el <a href="/privacidad/" target="_blank" rel="noopener">aviso de privacidad</a> para crear la cuenta con Google.</span>
+              </label>
+              <GoogleButton api={api} onSession={onGoogleSession} acceptPrivacy={consent} text="signup_with" note={consent ? "Usaremos tu nombre y correo de Google para tu cuenta." : "Marca el aviso de privacidad para crear tu cuenta con Google."} />
               <p className="public-have">¿Ya tienes cuenta? <button type="button" onClick={() => onEnter("login")}>Inicia sesión</button></p>
             </div>
             <ul className="public-perks"><li>Panel del vendedor</li><li>Calculadoras</li><li>Goal Sheet</li><li>Agenda y Smart Diary</li><li>Coach de IA</li></ul>

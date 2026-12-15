@@ -2,6 +2,8 @@
    El verde del glow y de los botones es el del logo temporal (#00e676). */
 .public-home {
   --home-mint: #00e676;
+  --home-mint-text: #00e676;
+  --home-warm: #f6d27a;
   --home-ink: #08150d;
   min-height: 100dvh;
   background:
@@ -40,10 +42,10 @@
   50% { opacity: 1; transform: scale(1.05); }
 }
 .public-copy { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.public-chip { display: inline-flex; align-items: center; gap: 8px; color: var(--home-mint); font-weight: 650; font-size: 14px; }
+.public-chip { display: inline-flex; align-items: center; gap: 8px; color: var(--home-mint-text); font-weight: 650; font-size: 14px; }
 .public-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--home-mint); box-shadow: 0 0 10px var(--home-mint); }
 .public-copy h1 { font-size: clamp(32px, 9vw, 56px); line-height: 1.05; letter-spacing: -.03em; max-width: 16ch; }
-.public-copy h1 em { display: block; font-style: normal; color: var(--home-mint); }
+.public-copy h1 em { display: block; font-style: normal; color: var(--home-mint-text); }
 .public-sub { color: var(--muted); font-size: 16px; line-height: 1.45; max-width: 34ch; }
 .public-home .public-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -51,16 +53,16 @@
   background: var(--home-mint); color: var(--home-ink); font-weight: 750; font-size: 17px; text-decoration: none;
 }
 .public-have { color: var(--muted); font-size: 15px; }
-.public-have button { border: 0; background: none; color: var(--home-mint); font-weight: 750; min-height: 44px; padding: 8px; }
+.public-have button { border: 0; background: none; color: var(--home-mint-text); font-weight: 750; min-height: 44px; padding: 8px; }
 .public-scroll, .public-by { color: var(--muted); font-size: 13px; text-decoration: none; }
 .public-demo { padding: 12px 0 8px; }
 .public-demo-head { display: grid; gap: 10px; margin-bottom: 22px; }
-.public-eyebrow { letter-spacing: .14em; font-size: 12px; font-weight: 700; color: var(--home-mint); }
+.public-eyebrow { letter-spacing: .14em; font-size: 12px; font-weight: 700; color: var(--home-mint-text); }
 .public-demo-head h2, .public-cta h2 { font-size: clamp(28px, 6vw, 44px); line-height: 1.1; letter-spacing: -.03em; }
 .public-demo-head > p, .public-cta > .public-wrap > p { color: var(--muted); line-height: 1.5; }
 .public-banner, .public-card { border: 1px solid var(--line); background: var(--panel); border-radius: 18px; }
 .public-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px; margin-top: 8px; }
-.public-tag { flex: none; border: 1px solid var(--home-mint); color: var(--home-mint); border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 750; letter-spacing: .04em; }
+.public-tag { flex: none; border: 1px solid var(--home-mint-text); color: var(--home-mint-text); border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 750; letter-spacing: .04em; }
 .public-sec { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; }
 .public-sec span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--home-mint); color: var(--home-ink); font-size: 12px; }
 .public-card { padding: 14px; }
@@ -80,11 +82,11 @@
 .public-dash, .public-two, .public-coach { display: grid; gap: 16px; margin-top: 14px; }
 .public-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .public-list li { align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.public-list time { color: var(--home-mint); font-weight: 700; min-width: 48px; }
+.public-list time { color: var(--home-mint-text); font-weight: 700; min-width: 48px; }
 .public-list b, .public-list small { display: block; }
 .public-pill { border-radius: 999px; padding: 4px 8px; background: var(--bg); border: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
-.public-pill.warm { color: #f6d27a; border-color: #f6d27a55; }
-.public-mint { color: var(--home-mint); }
+.public-pill.warm { color: var(--home-warm); border-color: color-mix(in srgb, var(--home-warm) 40%, transparent); }
+.public-mint { color: var(--home-mint-text); }
 .public-progress { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; margin: 8px 0; }
 .public-progress span { display: block; height: 100%; background: var(--home-mint); }
 .public-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
@@ -118,9 +120,11 @@
 .public-chat p { margin-top: 4px; line-height: 1.45; }
 .public-score { display: grid; gap: 12px; }
 .public-score > div { display: flex; gap: 12px; align-items: flex-start; }
-.public-score > div > b { font-size: 28px; color: var(--home-mint); line-height: 1; }
+.public-score > div > b { font-size: 28px; color: var(--home-mint-text); line-height: 1; }
 .public-cta { padding: 36px 0 20px; text-align: center; }
-.public-cta h2 em { font-style: normal; color: var(--home-mint); white-space: nowrap; }
+.public-cta h2 em { font-style: normal; color: var(--home-mint-text); white-space: nowrap; }
+.public-cta .pilot-consent { width: min(100%, 420px); text-align: left; }
+[data-theme="light"] .public-home { --home-mint-text: #0a6b3c; --home-warm: #7a4e00; }
 .public-cta-box { display: grid; justify-items: center; gap: 8px; margin-top: 16px; }
 .public-cta .public-btn { margin-top: 4px; }
 .public-perks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; padding: 16px 0 0; margin: 0; color: var(--muted); }

@@ -30,6 +30,8 @@ test("la portada solo aparece sin sesión y fuera del acceso", () => {
   assert.equal(showPublicCover({ token: "", route: "coach", guest: true }), false);
   assert.equal(showPublicCover({ token: "", route: "access/login", guest: false }), false);
   assert.equal(showPublicCover({ token: "", route: "access/register", guest: false }), false);
+  assert.equal(showPublicCover({ token: "", route: "cms", guest: false }), false);
+  assert.equal(showPublicCover({ token: "", route: "cms/curso-1", guest: false }), false);
 });
 
 test("practicar deja la intención y el login no la borra hasta consumirla", () => {
