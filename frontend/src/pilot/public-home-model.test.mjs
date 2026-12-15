@@ -1,17 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loanPayment } from "./calculators-model.mjs";
+import * as publicHome from "./public-home-model.mjs";
 import {
   COVER_COPY,
-  DEMO_GOAL,
-  DEMO_LOAN,
-  addExampleSale,
-  addExampleTour,
   copyKeyPaths,
   coverAuthEntry,
   coverCopy,
-  goalSnapshot,
-  previewLoan,
+  isLegacyDemoRoute,
   readCoverLang,
   rememberCoverLang,
   rememberPracticeIntent,
@@ -50,18 +45,6 @@ test("practicar deja la intención y el login no la borra hasta consumirla", () 
   assert.equal(takePracticeIntent(null), null);
 });
 
-test("la calculadora de la portada usa la misma fórmula que el préstamo real", () => {
-  const preview = previewLoan(DEMO_LOAN);
-  const real = loanPayment(DEMO_LOAN.price, DEMO_LOAN.down, DEMO_LOAN.rate, DEMO_LOAN.months, DEMO_LOAN.closing);
-  assert.deepEqual(preview, real);
-  assert.equal(preview.downPayment, 3600);
-  assert.equal(preview.closingCost, 495);
-  assert.equal(preview.dueAtSigning, 4095);
-  assert.equal(preview.principal, 14400);
-  assert.equal(preview.monthly, real.monthly);
-  assert.equal(previewLoan({ ...DEMO_LOAN, price: 0 }), null);
-});
-
 test("español e inglés tienen las mismas llaves y los títulos que pidió Roger", () => {
   assert.deepEqual(copyKeyPaths(COVER_COPY.es), copyKeyPaths(COVER_COPY.en));
   assert.deepEqual(COVER_COPY.es.features.map((item) => item.title), [
@@ -94,49 +77,54 @@ test("el selector guarda ES o EN en la sesión y descarta otro valor", () => {
   assert.equal(rememberCoverLang(null, "en"), "en");
 });
 
-test("el goal sheet de ejemplo suma una venta o un tour sin tocar el resto", () => {
-  const start = goalSnapshot(DEMO_GOAL);
-  assert.equal(start.percent, 68);
-  assert.equal(start.commission, 2040);
-  assert.equal(start.closing, 32);
-  assert.equal(start.vpg, 1789);
-  const sold = addExampleSale(DEMO_GOAL, 18000);
-  assert.equal(sold.volume, 52000);
-  assert.equal(sold.sales, 7);
-  assert.equal(sold.tours, 19);
-  assert.equal(goalSnapshot(sold).percent, 100);
-  const toured = addExampleTour(DEMO_GOAL);
-  assert.equal(toured.tours, 20);
-  assert.equal(toured.sales, DEMO_GOAL.sales);
-  assert.equal(goalSnapshot({ ...DEMO_GOAL, tours: 0, sales: 0, volume: 0 }).closing, 0);
-});
-
-test("el demo vive en una vista aparte (#demo) y la portada no lo incluye", async () => {
-  const { isPublicDemoRoute, showPublicCover, PUBLIC_DEMO_ROUTE } = await import("./public-home-model.mjs");
-  assert.equal(PUBLIC_DEMO_ROUTE, "demo");
-  assert.equal(isPublicDemoRoute("demo"), true);
-  assert.equal(isPublicDemoRoute("/demo"), true);
-  assert.equal(isPublicDemoRoute("ejemplo"), true);
-  assert.equal(isPublicDemoRoute("home"), false);
-  assert.equal(isPublicDemoRoute(""), false);
-  assert.equal(isPublicDemoRoute("access/register"), false);
-  // #demo sigue mostrando la portada pública (sin sesión), pero en su vista de demo.
+test("la demo pública ya no existe: #demo y #ejemplo solo caen en la portada", () => {
+  for (const name of ["DEMO_GOAL", "DEMO_LOAN", "DEMO_PANEL", "LOAN_TERMS", "previewLoan", "goalSnapshot", "addExampleSale", "addExampleTour", "isPublicDemoRoute", "PUBLIC_DEMO_ROUTE"]) {
+    assert.equal(publicHome[name], undefined, name);
+  }
+  assert.equal(isLegacyDemoRoute("demo"), true);
+  assert.equal(isLegacyDemoRoute("/demo"), true);
+  assert.equal(isLegacyDemoRoute("ejemplo"), true);
+  assert.equal(isLegacyDemoRoute("home"), false);
+  assert.equal(isLegacyDemoRoute(""), false);
+  assert.equal(isLegacyDemoRoute("access/register"), false);
+  // Sin sesión, esas rutas muestran la portada pública.
   assert.equal(showPublicCover({ token: "", route: "demo", guest: false }), true);
+  assert.equal(showPublicCover({ token: "", route: "ejemplo", guest: false }), true);
 });
 
 test("los beneficios del hero conservan los títulos de 26adee6 y el copy nuevo existe en ES y EN", () => {
   assert.deepEqual(COVER_COPY.es.features.map((item) => item.title), ["Coach de ventas con IA", "Presentación ganadora", "Recursos y mucho más"]);
   assert.deepEqual(COVER_COPY.en.features.map((item) => item.title), ["AI Sales Coach", "Winning Roadmap", "Resources and much more"]);
   for (const lang of ["es", "en"]) {
-    for (const key of ["heroStatus", "back", "backLabel", "scroll", "eyebrow", "demoTitle", "ctaEm"]) {
+    for (const key of ["heroStatus", "practice", "have", "signIn", "ctaEm", "ctaLead"]) {
       assert.equal(typeof COVER_COPY[lang][key], "string", lang + "." + key);
       assert.ok(COVER_COPY[lang][key].length > 0);
     }
   }
   for (const lang of ["es", "en"]) {
-    for (const key of ["example", "bannerTitle", "bannerBody", "footDemo"]) assert.equal(COVER_COPY[lang][key], undefined, lang + "." + key);
-    assert.doesNotMatch(JSON.stringify(COVER_COPY[lang]), /ejemplo|sample|example/i, lang + " sin textos de ejemplo");
+    for (const key of ["example", "bannerTitle", "bannerBody", "footDemo", "scroll", "demoTitle", "demoLead", "seller", "kpis", "chat"]) assert.equal(COVER_COPY[lang][key], undefined, lang + "." + key);
+    assert.doesNotMatch(JSON.stringify(COVER_COPY[lang]), /ejemplo|sample|example|demo|demostraci/i, lang + " sin textos de demo ni de ejemplo");
   }
   assert.equal(COVER_COPY.es.ctaBefore, "Crea tu cuenta y");
   assert.equal(COVER_COPY.en.ctaBefore, "Create your account and");
 });
+
+async function source(name) {
+  const { readFile } = await import("node:fs/promises");
+  return readFile(new URL("./" + name, import.meta.url), "utf8");
+}
+
+test("el CTA «Empezar a practicar» lleva al registro y la portada no conserva código de demo", async () => {
+  const home = await source("PublicHome.jsx");
+  assert.doesNotMatch(home, /openDemo|public-demo|isPublicDemoRoute|PUBLIC_DEMO_ROUTE|copy\.example|copy\.banner|Vendedor Demo/);
+  assert.equal((home.match(/onEnter\("practice"\)/g) || []).length, 2);
+  assert.deepEqual(coverAuthEntry("practice", memory()), { view: "register", destination: "coach" });
+});
+
+test("el acceso no ofrece cuentas de demostración ni textos de entorno demo al público", async () => {
+  const auth = await source("Auth.jsx");
+  assert.doesNotMatch(auth, /demo-users|demo-options|Explorar con una cuenta de demostración|entorno de demostración/);
+  const model = await source("public-home-model.mjs");
+  assert.doesNotMatch(model, /Vendedor Demo|Demo Seller|DEMO_/);
+});
+

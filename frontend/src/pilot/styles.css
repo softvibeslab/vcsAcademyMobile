@@ -1119,21 +1119,9 @@ input[type="checkbox"] {
   margin-left: auto;
   font-size: 11px;
 }
-.demo-options {
-  font-size: 11px;
-  margin-top: 25px;
-  color: var(--muted);
-  border-top: 1px solid var(--line);
-  padding-top: 20px;
-}
-.demo-options summary,
 details summary {
   cursor: pointer;
   line-height: 1.6;
-}
-.demo-options p {
-  font-size: 11px;
-  margin: 12px 0;
 }
 .choice {
   display: flex;

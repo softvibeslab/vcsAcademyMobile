@@ -69,7 +69,6 @@ export default function Auth({
     [password, setPassword] = useState(""),
     [confirmPassword, setConfirmPassword] = useState(""),
     [show, setShow] = useState(false),
-    [demos, setDemos] = useState([]),
     [reset, setReset] = useState(""),
     [question, setQuestion] = useState(""),
     [answer, setAnswer] = useState(""),
@@ -96,17 +95,6 @@ export default function Auth({
     addEventListener("hashchange", change);
     return () => removeEventListener("hashchange", change);
   }, [initialView]);
-  useEffect(() => {
-    let live = true;
-    api("/api/auth/demo-users")
-      .then((d) => {
-        if (live) setDemos(d.users || []);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [api]);
   async function submit(e) {
     e.preventDefault();
     await action.run(
@@ -624,33 +612,6 @@ export default function Auth({
                   >
                     Crear cuenta gratis
                   </button>
-                  {demos.length > 0 && (
-                    <details className="demo-options">
-                      <summary>Explorar con una cuenta de demostración</summary>
-                      <p>Datos sintéticos del entorno de demostración.</p>
-                      <div className="segmented">
-                        {[
-                          ["sales_rep", "Rep"],
-                          ["manager", "Gerente"],
-                          ["admin", "Admin"],
-                        ].map(([r, l]) => (
-                          <button
-                            type="button"
-                            key={r}
-                            onClick={() => {
-                              const d = demos.find((x) => x.primary_role === r);
-                              if (d) {
-                                setEmail(d.email);
-                                setPassword(d.password);
-                              }
-                            }}
-                          >
-                            {l}
-                          </button>
-                        ))}
-                      </div>
-                    </details>
-                  )}
                 </>
               )}
             </>
@@ -666,7 +627,6 @@ export default function Auth({
                 el acceso.
               </p>
               <div className="notice">
-                Este entorno de demostración no envía correo.{" "}
                 {reset
                   ? "Puedes usar el enlace local de recuperación."
                   : "Comprueba el correo indicado o vuelve al acceso."}

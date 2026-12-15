@@ -14,7 +14,7 @@ Abre `http://127.0.0.1:5174/pilot.html`. El script usa una base SQLite de demost
 
 Para usar una base existente, especifica conscientemente `VCSA_DB_PATH=/ruta/a/la/base.sqlite3`. Todas las escrituras de la UI usarán esa base.
 
-Acceso: «Ya tengo una cuenta» → «Explorar con una cuenta de demostración» → Rep, Gerente o Admin → «Iniciar sesión». El catálogo y las credenciales demo provienen del backend local.
+Acceso: «Ya tengo una cuenta» → «Iniciar sesión» con una cuenta del seed local. La pantalla pública ya no ofrece cuentas de demostración ni vista demo (#demo).
 
 ## Funciones
 
