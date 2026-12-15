@@ -2,13 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loanPayment } from "./calculators-model.mjs";
 import {
+  COVER_COPY,
   DEMO_GOAL,
   DEMO_LOAN,
   addExampleSale,
   addExampleTour,
+  copyKeyPaths,
   coverAuthEntry,
+  coverCopy,
   goalSnapshot,
   previewLoan,
+  readCoverLang,
+  rememberCoverLang,
   rememberPracticeIntent,
   showPublicCover,
   takePracticeIntent,
@@ -55,6 +60,36 @@ test("la calculadora de la portada usa la misma fórmula que el préstamo real",
   assert.equal(preview.principal, 14400);
   assert.equal(preview.monthly, real.monthly);
   assert.equal(previewLoan({ ...DEMO_LOAN, price: 0 }), null);
+});
+
+test("español e inglés tienen las mismas llaves y los títulos que pidió Roger", () => {
+  assert.deepEqual(copyKeyPaths(COVER_COPY.es), copyKeyPaths(COVER_COPY.en));
+  assert.deepEqual(COVER_COPY.es.features.map((item) => item.title), [
+    "Coach de ventas con IA",
+    "Presentación ganadora",
+    "Recursos y mucho más",
+  ]);
+  assert.deepEqual(COVER_COPY.en.features.map((item) => item.title), [
+    "AI Sales Coach",
+    "Winning Roadmap",
+    "Resources and much more",
+  ]);
+  assert.match(COVER_COPY.es.features[1].line, /presentación ganadora/i);
+  assert.equal(coverCopy("es"), COVER_COPY.es);
+  assert.equal(coverCopy("xx"), COVER_COPY.es);
+  assert.equal(coverCopy("en"), COVER_COPY.en);
+});
+
+test("el selector guarda ES o EN en la sesión y descarta otro valor", () => {
+  const store = memory();
+  assert.equal(readCoverLang(store), "es");
+  assert.equal(rememberCoverLang(store, "en"), "en");
+  assert.equal(store.getItem("sa.pilot.coverLang"), "en");
+  assert.equal(readCoverLang(store), "en");
+  assert.equal(rememberCoverLang(store, "fr"), "es");
+  assert.equal(readCoverLang(store), "es");
+  assert.equal(readCoverLang(null), "es");
+  assert.equal(rememberCoverLang(null, "en"), "en");
 });
 
 test("el goal sheet de ejemplo suma una venta o un tour sin tocar el resto", () => {
