@@ -281,7 +281,7 @@ export function Notebook({ user, diary, onCopyNote }) {
                 <small>{n.date}</small>
                 <h2>{n.title}</h2>
                 <p className="preserve">{n.body}</p>
-                {onCopyNote && <Button secondary onClick={() => onCopyNote(`${n.title}\n\n${n.body}`)}>Usar en registro de visita</Button>}
+                {onCopyNote && <Button secondary onClick={() => onCopyNote(`${n.title}\n\n${n.body}`)}>Usar en Smart Diary</Button>}
                 <Button
                   secondary
                   onClick={() => {

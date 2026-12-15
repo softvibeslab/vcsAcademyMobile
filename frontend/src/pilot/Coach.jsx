@@ -203,7 +203,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
         <span className="coach-avatar" aria-hidden="true"><CoachIllustration icon alt="" sizes="36px" /></span>
         <div><h1>AI Coach</h1><p>Tu siguiente paso, más claro.</p></div>
         <a href="#feedback">Evaluaciones</a>
-        <button type="button" className="coach-register-button" aria-label="Registrar visita" title="Registrar visita" onClick={() => { if (data?.goalsheetLocked) { onLocked?.("premium"); return; } dismissedTour.current = false; changeTab("chat"); setRegistration({ context: tourId ? "" : turns.at(-1)?.question || "" }); latest(); }}><Plus size={16} />Visita</button>
+        <button type="button" className="coach-register-button" aria-label="Abrir Smart Diary" title="Smart Diary" onClick={() => { if (data?.goalsheetLocked) { onLocked?.("premium"); return; } dismissedTour.current = false; changeTab("chat"); setRegistration({ context: tourId ? "" : turns.at(-1)?.question || "" }); latest(); }}><Plus size={16} />Smart Diary</button>
       </header>
       <div className="coach-tabs" role="group" aria-label="Modo de entrenamiento">
         <button type="button" aria-pressed={tab === "chat"} onClick={() => changeTab("chat")}>Conversar</button>
