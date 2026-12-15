@@ -23,8 +23,31 @@ test('GoalSheet metrics avoid division by zero', () => {
     salesCount: 0,
     volume: 0,
     closingPercent: 0,
-    vpg: 0
+    vpg: 0,
+    records: 0,
+    channels: {
+      agency: { qualifiedTours: 0, salesCount: 0, volume: 0 },
+      partners: { qualifiedTours: 0, salesCount: 0, volume: 0 }
+    }
   });
+});
+
+test('a not-qualified tour with a sale counts once, and an old multi-sale record stays one sale', () => {
+  const metrics = calculateGoalSheetMetrics([
+    { tourOutcome: 'qualified', salesOutcome: 'sold', salesVolume: 4500, numberOfSales: 3, channel: 'agency' },
+    { tourOutcome: 'not_qualified', salesOutcome: 'sold', salesVolume: 800, numberOfSales: 1 },
+    { tourOutcome: 'not_qualified', salesOutcome: 'no_sale', salesVolume: 0, numberOfSales: 0, channel: 'partners' },
+    { tourOutcome: 'no_tour', salesOutcome: 'no_sale', salesVolume: 0, numberOfSales: 0 }
+  ]);
+  assert.equal(metrics.qualifiedTours, 2);
+  assert.equal(metrics.salesCount, 2);
+  assert.equal(metrics.volume, 5300);
+  assert.equal(metrics.records, 4);
+  assert.equal(metrics.channels.agency.salesCount, 1);
+  assert.equal(metrics.channels.agency.volume, 4500);
+  assert.equal(metrics.channels.partners.qualifiedTours, 0);
+  assert.equal(metrics.channels.unassigned.volume, 800);
+  assert.equal(metrics.channels.unassigned.salesCount, 1);
 });
 
 test('GoalSheet validation catches inconsistent sales outcome', () => {

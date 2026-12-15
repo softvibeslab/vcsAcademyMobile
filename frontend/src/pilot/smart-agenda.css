@@ -94,7 +94,7 @@
 .sa-event-no-sale { background: var(--sa-negative-bg); color: var(--sa-negative-text); border: 1px solid var(--sa-negative-border); font-weight: 600; }
 .sa-event-followup { background: var(--sa-followup-bg); color: var(--sa-followup-text); border: 1px solid var(--sa-followup-border); }
 .sa-day-more { flex-shrink: 0; font-size: 9px; line-height: 14px; color: var(--sa-muted); font-weight: 700; }
-.sa-day-sheet { position: relative; flex: 0 1 auto; min-height: 0; background: var(--sa-sheet); backdrop-filter: blur(12px); border-top: 1px solid var(--sa-border); border-radius: 24px 24px 0 0; box-shadow: 0 -4px 16px #0000000f; z-index: 30; max-height: min(50dvh, 360px); display: flex; flex-direction: column; }
+.sa-day-sheet { position: relative; flex: 0 1 auto; min-height: 0; background: var(--sa-sheet); backdrop-filter: blur(12px); border-top: 1px solid var(--sa-border); border-radius: 24px 24px 0 0; box-shadow: 0 -4px 16px #0000000f; z-index: 30; max-height: min(64dvh, 520px); display: flex; flex-direction: column; }
 .smart-agenda-route .sa-sheet-handle { display: flex; width: 100%; justify-content: center; align-items: center; padding: 5px 0; border: 0; background: none; min-height: 16px; flex-shrink: 0; }
 .sa-sheet-handle span { width: 40px; height: 6px; border-radius: 999px; background: var(--sa-handle); }
 .sa-sheet-content { display: flex; flex-direction: column; flex: 1; padding: 2px var(--sa-gutter) 8px; min-height: 0; overflow: hidden; }
@@ -120,7 +120,10 @@
 .sa-detail-fields span { display: block; font-size: 11px; line-height: 16.5px; color: var(--sa-subtle); }
 .sa-detail-fields strong { font-weight: 500; color: var(--sa-detail-text); }
 .sa-detail-fields .sa-spiff { color: var(--sa-spiff); font-weight: 700; }
-.sa-detail-note { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px dashed var(--sa-card-line); margin-top: 6px; font-size: 11px; line-height: 16.5px; color: var(--sa-secondary); }
+.sa-detail-note { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 4px; border-top: 1px dashed var(--sa-card-line); margin-top: 6px; font-size: 11px; line-height: 16.5px; color: var(--sa-secondary); }
+.sa-tour-meta { margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--sa-muted); }
+.sa-tour-edit { font-weight: 700; color: var(--sa-positive-strong); white-space: nowrap; min-height: 32px; display: inline-flex; align-items: center; padding: 4px 0; }
+.sa-catchup-link { display: inline-flex; align-items: center; min-height: 32px; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--sa-action); }
 .sa-detail-note > span { min-width: 0; overflow-wrap: anywhere; }
 .sa-detail-note time { font-size: 10px; line-height: 15px; color: var(--sa-subtle); white-space: nowrap; }
 .sa-empty-day { padding: 20px 14px; font-size: 12px; color: var(--sa-muted); text-align: center; }
