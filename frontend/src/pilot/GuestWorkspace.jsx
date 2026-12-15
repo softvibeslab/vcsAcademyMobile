@@ -214,8 +214,8 @@ export default function GuestWorkspace({
             confirma que lo entendiste antes de presentar una solución.
           </p>
           <p className="fine-print">
-            Ejemplo ilustrativo. Inicia sesión para consultar la biblioteca de
-            tu academia y sus materiales autorizados.
+            Inicia sesión para consultar la biblioteca de tu academia y sus
+            materiales autorizados.
           </p>
           <Button onClick={() => access()}>Abrir mi biblioteca</Button>
         </Card>

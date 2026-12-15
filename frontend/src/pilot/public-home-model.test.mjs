@@ -128,10 +128,14 @@ test("los beneficios del hero conservan los títulos de 26adee6 y el copy nuevo 
   assert.deepEqual(COVER_COPY.es.features.map((item) => item.title), ["Coach de ventas con IA", "Presentación ganadora", "Recursos y mucho más"]);
   assert.deepEqual(COVER_COPY.en.features.map((item) => item.title), ["AI Sales Coach", "Winning Roadmap", "Resources and much more"]);
   for (const lang of ["es", "en"]) {
-    for (const key of ["heroStatus", "back", "backLabel", "scroll", "eyebrow", "demoTitle", "ctaEm", "footDemo"]) {
+    for (const key of ["heroStatus", "back", "backLabel", "scroll", "eyebrow", "demoTitle", "ctaEm"]) {
       assert.equal(typeof COVER_COPY[lang][key], "string", lang + "." + key);
       assert.ok(COVER_COPY[lang][key].length > 0);
     }
+  }
+  for (const lang of ["es", "en"]) {
+    for (const key of ["example", "bannerTitle", "bannerBody", "footDemo"]) assert.equal(COVER_COPY[lang][key], undefined, lang + "." + key);
+    assert.doesNotMatch(JSON.stringify(COVER_COPY[lang]), /ejemplo|sample|example/i, lang + " sin textos de ejemplo");
   }
   assert.equal(COVER_COPY.es.ctaBefore, "Crea tu cuenta y");
   assert.equal(COVER_COPY.en.ctaBefore, "Create your account and");

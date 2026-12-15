@@ -163,12 +163,11 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
             <p className="public-kicker"><span aria-hidden="true">// </span>{copy.eyebrow}</p>
             <h2>{copy.demoTitle}</h2>
             <p>{copy.demoLead}</p>
-            <div className="public-banner" role="note"><span className="public-tag">{copy.example}</span><div><b>{copy.bannerTitle}</b> {copy.bannerBody}</div></div>
           </div>
 
           <p className="public-sec"><span>1</span>{copy.secPanel}</p>
           <section className="public-card" aria-label={copy.panelLabel}>
-            <div className="public-appbar"><i /><i /><i /><span>{copy.appbar}</span><span className="public-tag">{copy.example}</span></div>
+            <div className="public-appbar"><i /><i /><i /><span>{copy.appbar}</span></div>
             <div className="public-hello"><h3>{copy.hello} {copy.seller}</h3><p>{copy.greeting}</p></div>
             <div className="public-kpis">
               {copy.kpis.map(([label, value, note]) => (
@@ -197,7 +196,7 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
           <div className="public-two">
             <section className="public-card" aria-label={copy.calcLabel}>
               <p className="public-sec"><span>2</span>{copy.secCalc}</p>
-              <div className="public-card-h"><h3>{copy.calcTitle} <small>{copy.calcHint}</small></h3><span className="public-tag">{copy.example}</span></div>
+              <div className="public-card-h"><h3>{copy.calcTitle} <small>{copy.calcHint}</small></h3></div>
               <label className="public-field">{copy.price}
                 <input type="number" min="0.01" max="100000000" step="0.01" value={loan.price} onChange={(event) => setLoanField("price", event.target.value)} />
               </label>
@@ -233,7 +232,7 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
 
             <section className="public-card" aria-label={copy.goalLabel}>
               <p className="public-sec"><span>3</span>{copy.secGoal}</p>
-              <div className="public-card-h"><h3>{copy.goalTitle} <small>{copy.goalHint}</small></h3><span className="public-tag">{copy.example}</span></div>
+              <div className="public-card-h"><h3>{copy.goalTitle} <small>{copy.goalHint}</small></h3></div>
               <div className="public-gvals">
                 <div><small>{copy.goalMeta}</small><strong>{usd(goal.meta)}</strong></div>
                 <div><small>{copy.goalNow}</small><strong>{usd(sheet.volume)}</strong></div>
@@ -261,7 +260,7 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
 
           <section className="public-card" aria-label={copy.coachLabel}>
             <p className="public-sec"><span>4</span>{copy.secCoach}</p>
-            <div className="public-card-h"><img className="public-coach-avatar" src={robotAvatar} alt="" width="44" height="44" /><h3>{copy.coachTitle} <small>{copy.coachHint}</small></h3><span className="public-tag">{copy.example}</span></div>
+            <div className="public-card-h"><img className="public-coach-avatar" src={robotAvatar} alt="" width="44" height="44" /><h3>{copy.coachTitle} <small>{copy.coachHint}</small></h3></div>
             <div className="public-coach">
               <div className="public-chat">
                 {copy.chat.map((item) => (
@@ -300,7 +299,6 @@ export default function PublicHome({ api, onEnter, onGoogleSession }) {
       <footer className="public-foot">
         <Brand compact />
         <p>{copy.footPlace}</p>
-        <p>{copy.footDemo}</p>
       </footer>
     </div>
   );
