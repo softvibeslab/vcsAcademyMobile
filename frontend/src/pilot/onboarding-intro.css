@@ -1,0 +1,47 @@
+/* Presentación del AI Coach (#access/intro): el robot de cuerpo completo, de pie dentro de la pantalla.
+   El fondo oscuro de la imagen se funde con el de la página (lighten + máscara) y no deja rectángulo. */
+.pilot-onboarding .pilot-intro-content.pilot-intro-full{
+  flex:1 1 auto;min-height:0;width:100%;justify-content:flex-start;align-items:center;
+  gap:12px;padding:6px 0 0;overflow:visible;
+}
+.pilot-intro-full .pilot-speech{flex:0 0 auto;width:100%;margin:0;text-align:center;padding:12px 14px}
+.pilot-intro-full .pilot-speech h1{font-size:18px;margin:0 0 4px}
+.pilot-intro-full .pilot-speech p{font-size:14px;line-height:1.4}
+.pilot-robot-stage{position:relative;flex:1 1 0;min-height:300px;width:100%;margin-bottom:-6px}
+.pilot-robot-aura{
+  position:absolute;left:50%;top:48%;width:92%;height:78%;transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse at center,rgba(0,230,118,.16) 0%,rgba(0,230,118,.05) 45%,transparent 70%);
+  pointer-events:none;
+}
+.pilot-robot-floor{
+  position:absolute;left:50%;bottom:1.5%;width:68%;height:7%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at center,rgba(0,230,118,.55) 0%,rgba(0,230,118,.2) 40%,transparent 72%);
+  filter:blur(5px);pointer-events:none;animation:pilot-floor-pulse 4.6s ease-in-out infinite;
+}
+.pilot-robot-full{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+  mix-blend-mode:lighten;
+  -webkit-mask-image:radial-gradient(ellipse 74% 60% at 50% 53%,#000 84%,transparent 100%);
+  mask-image:radial-gradient(ellipse 74% 60% at 50% 53%,#000 84%,transparent 100%);
+  animation:pilot-robot-breathe 4.6s ease-in-out infinite;transform-origin:50% 92%;will-change:transform;
+}
+@keyframes pilot-robot-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.012)}}
+@keyframes pilot-floor-pulse{0%,100%{opacity:.85;transform:translateX(-50%) scaleX(1)}50%{opacity:.55;transform:translateX(-50%) scaleX(.9)}}
+/* Tema claro: el robot se queda en un escenario oscuro con las esquinas redondeadas. */
+html[data-theme="light"] .pilot-robot-stage{background:#070b0b;border-radius:26px;overflow:hidden}
+html[data-theme="light"] .pilot-intro-full .pilot-robot-full{-webkit-mask-image:none;mask-image:none}
+.onboarding-intro .pilot-onboarding-actions{padding-top:10px}
+@media (prefers-reduced-motion:reduce){
+  .pilot-robot-full,.pilot-robot-floor{animation:none}
+}
+@media (min-width:900px){
+  .pilot-onboarding.onboarding-intro{max-width:1000px;min-height:100vh;min-height:100dvh;border:0;padding:20px 56px 20px;background:var(--bg)}
+  .onboarding-intro .pilot-controls,.onboarding-intro .pilot-onboarding-brand{max-width:1000px}
+  .pilot-onboarding .pilot-intro-content.pilot-intro-full{flex-direction:row;align-items:center;justify-content:center;gap:48px;padding:0}
+  .pilot-intro-full .pilot-speech{width:340px;flex:0 0 340px;text-align:left;padding:18px 20px}
+  .pilot-intro-full .pilot-speech h1{font-size:24px}
+  .pilot-intro-full .pilot-speech p{font-size:16px;line-height:1.55}
+  .pilot-onboarding .pilot-intro-content.pilot-intro-full .pilot-speech:after{bottom:auto;left:auto;right:-9px;top:calc(50% - 9px);transform:rotate(-45deg)}
+  .pilot-robot-stage{flex:0 0 400px;width:400px;height:auto;min-height:min(640px,calc(100dvh - 238px));align-self:stretch;margin:0}
+  .onboarding-intro .pilot-onboarding-actions{width:360px;margin:0 auto;padding-top:12px}
+}

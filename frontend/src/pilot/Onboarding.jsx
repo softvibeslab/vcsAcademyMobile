@@ -3,6 +3,9 @@ import {ArrowLeft, Sun, Moon} from 'lucide-react';
 import welcomeRobot from './assets/robot-avatar-welcome.webp';
 import welcomeRobot360 from './assets/robot-avatar-welcome-360.webp';
 import introRobot from './assets/robot-avatar-intro.webp';
+import fullRobot from './assets/robot-coach-full.webp';
+import fullRobot360 from './assets/robot-coach-full-360.webp';
+import './onboarding-intro.css';
 import icon256 from './assets/robot-avatar-256.webp';
 import icon128 from './assets/robot-avatar-128.webp';
 import icon64 from './assets/robot-avatar-64.webp';
@@ -30,12 +33,16 @@ export function CoachIllustration({intro=false, icon=false, className='', alt, s
   }
   return <img className={classNames} src={welcomeRobot} srcSet={`${welcomeRobot360} 360w, ${welcomeRobot} 720w`} sizes={sizes || '(max-width: 600px) 160px, 210px'} width={720} height={744} alt={label}/>;
 }
+// Presentación del AI Coach: robot de cuerpo completo, de pie dentro de la pantalla.
+export function CoachFullBody() {
+  return <div className="pilot-robot-stage"><span className="pilot-robot-aura" aria-hidden="true"/><span className="pilot-robot-floor" aria-hidden="true"/><img className="pilot-robot-full" src={fullRobot} srcSet={fullRobot360+' 360w, '+fullRobot+' 720w'} sizes="(max-width: 600px) 260px, 400px" width={720} height={1280} alt="AI Sales Coach, un robot de cuerpo completo que te saluda"/></div>;
+}
 export default function Onboarding({view,setView,loginFrom,goHome,theme,toggleTheme}) {
  return <main className={'pilot-onboarding onboarding-'+view}>
   <div className="pilot-controls">{SHOW_ONBOARDING_LANGUAGE_SWITCH && <span className="pilot-languages"><b>ES</b><span title="La app está disponible en español">EN</span></span>}<div className="pilot-themes"><button aria-label="Tema claro" aria-pressed={theme==='light'} onClick={()=>theme!=='light'&&toggleTheme()}><Sun size={14}/></button><button aria-label="Tema oscuro" aria-pressed={theme==='dark'} onClick={()=>theme!=='dark'&&toggleTheme()}><Moon size={14}/></button></div></div>
   <header className="pilot-onboarding-brand">{view!=='welcome'&&<button className="pilot-back" aria-label="Volver" onClick={goHome}><ArrowLeft size={20}/></button>}<strong>Sales Academy</strong></header>
   {view==='welcome'?<><div className="pilot-coach-pill"><i/>AI Sales Coach</div><div className="pilot-welcome-art"><CoachIllustration/></div><section className="pilot-welcome-copy"><h1>Practica tus ventas.<br/>Gana confianza.</h1><p>Entrena objeciones y prepara tu próxima presentación.</p></section><div className="pilot-onboarding-actions"><button className="button" onClick={()=>setView('intro')}>Comenzar</button><button className="button secondary" onClick={()=>loginFrom('welcome','home')}>Ya tengo una cuenta</button><button className="text-button" onClick={()=>setView('register')}>Crear cuenta gratis</button><InstallButton className="onboarding"/></div></>:<>
-   {view==='intro'&&<><section className="pilot-intro-content"><div className="pilot-speech"><h1>Conoce a tu coach.</h1><p>¡Hola! Soy tu AI Sales Coach.<br/>Vamos a crear tu cuenta para empezar.</p></div><CoachIllustration intro/></section><div className="pilot-onboarding-actions"><button className="button" onClick={()=>setView('register')}>Continuar</button></div></>}
+   {view==='intro'&&<><section className="pilot-intro-content pilot-intro-full"><div className="pilot-speech"><h1>Conoce a tu coach.</h1><p>¡Hola! Soy tu AI Sales Coach.<br/>Vamos a crear tu cuenta para empezar.</p></div><CoachFullBody/></section><div className="pilot-onboarding-actions"><button className="button" onClick={()=>setView('register')}>Continuar</button></div></>}
   </>}
   <footer className="pilot-attribution">by AgenticOS</footer>
  </main>

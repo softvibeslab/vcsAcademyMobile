@@ -130,6 +130,8 @@ test("el acceso no ofrece cuentas de demostración ni textos de entorno demo al 
   const onboarding = await source("Onboarding.jsx");
   assert.doesNotMatch(onboarding, /onGuest|Continuar al módulo|Prueba sin cuenta|view==='profile'|view==='start'/);
   assert.match(onboarding, /view==='intro'/);
+  assert.match(onboarding, /CoachFullBody/);
+  assert.match(onboarding, /robot-coach-full\.webp/);
   assert.match(onboarding, /setView\('register'\)/);
   const model = await source("public-home-model.mjs");
   assert.doesNotMatch(model, /Vendedor Demo|Demo Seller|DEMO_/);
