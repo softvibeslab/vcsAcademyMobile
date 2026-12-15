@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasActiveLicense, isLocked, licenseCopy, licenseLang, LICENSE_LOCKS } from "./license-model.mjs";
+import { hasActiveLicense, isLocked, licenseCopy, licenseLang, LICENSE_LOCKS, LICENSE_PURCHASE_URL, purchaseUrl } from "./license-model.mjs";
 
 test("tier del servidor manda", () => {
   assert.equal(hasActiveLicense({ tier: "gratis" }), false);
@@ -21,7 +21,18 @@ test("bloqueos por función", () => {
   assert.equal(isLocked({ tier: "gratis" }, "goalsheet"), true);
   assert.equal(isLocked({ tier: "premium" }, "goalsheet"), false);
   assert.equal(isLocked({ tier: "gratis" }, "calculators"), false);
-  assert.equal(isLocked({ tier: "gratis" }, "coach", { ...LICENSE_LOCKS, coach: false }), false);
+  assert.equal(isLocked({ tier: "gratis" }, "coach"), false);
+  assert.equal(isLocked({ tier: "gratis" }, "roleplay"), true);
+  assert.equal(isLocked({ tier: "gratis" }, "coach", { ...LICENSE_LOCKS, coach: true }), true);
+});
+
+test("URL de compra", () => {
+  assert.equal(LICENSE_PURCHASE_URL, "");
+  assert.equal(purchaseUrl(), "");
+  assert.equal(purchaseUrl("https://pagos.example.com/licencia"), "https://pagos.example.com/licencia");
+  assert.equal(purchaseUrl("http://pagos.example.com"), "");
+  assert.equal(purchaseUrl("javascript:alert(1)"), "");
+  assert.equal(purchaseUrl("no es url"), "");
 });
 
 test("textos ES y EN", () => {

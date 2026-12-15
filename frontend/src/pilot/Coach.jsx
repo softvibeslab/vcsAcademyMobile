@@ -135,7 +135,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
     inputRef.current?.focus();
   }
   async function submitText(text, mode, retryTurn = null) {
-    if (needsLicense(mode === "chat" ? "coach" : "roleplay")) return;
+    if (mode !== "chat" && needsLicense("roleplay")) return;
     text = text.trim();
     if (!text || text.length > 1200 || requestRef.current || action.busy || (mode === "chat" && contextUnavailable)) return;
     if (mode === "practice" && session?.status !== "active") return;
@@ -260,7 +260,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
             {busyMode === tab && <div className="coach-thinking" role="status"><LoaderCircle size={16} className="spin" aria-hidden="true" />{tab === "chat" ? "Coach está respondiendo…" : "Preparando respuesta…"}</div>}
           </div>
           {hasLatest && <button type="button" className="coach-latest" onClick={latest}><ArrowDown size={16} />Ir al último mensaje</button>}
-          {(tab === "chat" || session.status === "active") && lockOf?.(tab === "chat" ? "coach" : "roleplay") ? <LicenseBanner compact onActivate={onLicense} /> : (tab === "chat" || session.status === "active") && <form className="coach-composer" onSubmit={send}>
+          {tab !== "chat" && session.status === "active" && lockOf?.("roleplay") ? <LicenseBanner compact onActivate={onLicense} /> : (tab === "chat" || session.status === "active") && <form className="coach-composer" onSubmit={send}>
             <label className="coach-visually-hidden" htmlFor="coach-message">Tu mensaje</label>
             <textarea id="coach-message" ref={inputRef} rows={1} maxLength={1200} value={message} onChange={event => setDrafts(previous => ({ ...previous, [tab]: event.target.value }))} placeholder="Escribe tu mensaje…" enterKeyHint="send" onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(event); }

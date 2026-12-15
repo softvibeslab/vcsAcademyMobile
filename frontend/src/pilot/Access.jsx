@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { Lock, Sparkles, X, Copy, ShieldCheck, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button, Card, Field, Loading, ErrorBox, Empty, useAction, ActionStatus, useRemote } from "./ui";
 import { LEVEL_LABEL, tierLabel, planSummary } from "./access-model.mjs";
+import { purchaseUrl } from "./license-model.mjs";
 import GoogleButton from "./GoogleButton";
 
 export function LevelTag({ level, allowed = true }) {
@@ -105,6 +106,8 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
   const [code, setCode] = useState("");
   const action = useAction();
   const needsAccount = !signedIn;
+  const buyUrl = purchaseUrl();
+  const [showCode, setShowCode] = useState(!buyUrl);
   return (
     <div className="pilot-sheet-backdrop" role="presentation" onClick={onClose}>
       <section className="pilot-sheet" role="dialog" aria-modal="true" aria-labelledby="unlock-title" onClick={(e) => e.stopPropagation()}>
@@ -132,7 +135,17 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
               <strong>Licencia Sales Academy</strong>
               <small>Guarda tu Goal Sheet, Smart Diary y notas, conversa con el AI Coach y abre los 11 pasos, roleplays y la biblioteca completa.</small>
             </div>
-            <form
+            {buyUrl && (
+              <a className="button" href={buyUrl} target="_blank" rel="noopener noreferrer">
+                Activar licencia
+              </a>
+            )}
+            {buyUrl && !showCode && (
+              <button type="button" className="text-button" onClick={() => setShowCode(true)}>
+                Ya tengo un código
+              </button>
+            )}
+            {showCode && <form
               onSubmit={(e) => {
                 e.preventDefault();
                 action.run(async () => {
@@ -144,7 +157,7 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
               <Field label="Código de licencia" required autoComplete="off" placeholder="SA-XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} />
               <ActionStatus action={action} />
               <Button disabled={action.busy || code.trim().length < 4}>{action.busy ? "Verificando…" : "Activar licencia"}</Button>
-            </form>
+            </form>}
           </>
         )}
         <button className="text-button" onClick={onClose}>

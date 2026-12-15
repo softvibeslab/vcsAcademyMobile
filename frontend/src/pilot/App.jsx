@@ -23,7 +23,7 @@ import { InstallButton } from "./Install";
 import { GuideSheet, GuideCard, GuideProfileCard } from "./Guide";
 import { guideKey, emptyGuide, shouldAutoOpen, markGuide, routeEvent } from "./guide-model.mjs";
 import { planError, itemAccess } from "./access-model.mjs";
-import { hasActiveLicense, isLocked } from "./license-model.mjs";
+import { hasActiveLicense, isLocked, purchaseUrl } from "./license-model.mjs";
 import { LicenseBanner } from "./License";
 import { Header, Loading, ErrorBox, Button } from "./ui";
 import { canManage, localDate, roleLabel } from "./model.mjs";
@@ -369,7 +369,12 @@ function App() {
     onLocked: (level) => setUnlock({ level }),
     viewOnly: !hasActiveLicense(user),
     lockOf: (feature) => isLocked(user, feature),
-    onLicense: () => setUnlock({ level: "premium" }),
+    onLicense: () => {
+      // Con página de compra: se abre en otra pestaña y la hoja queda detrás con «Ya tengo un código».
+      const url = purchaseUrl();
+      if (url) window.open(url, "_blank", "noopener");
+      setUnlock({ level: "premium" });
+    },
     onGuideEvent: (event) => guide && setGuide(markGuide(guide, event)),
   };
   // Funciones que viven solo en el navegador: su nivel se aplica aquí con el catálogo del servidor.
@@ -444,7 +449,7 @@ function App() {
         <Profile
           {...props}
           logout={logout}
-          onUnlock={() => setUnlock({ level: "premium" })}
+          onUnlock={() => props.onLicense()}
           guideSlot={<GuideProfileCard user={user} data={data} guide={guide} setGuide={setGuide} onOpen={() => setGuideOpen(true)} />}
         />
       );

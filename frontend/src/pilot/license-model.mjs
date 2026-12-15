@@ -10,7 +10,7 @@ export const LICENSE_LOCKS = Object.freeze({
   agenda: true, // seguimientos de la agenda (se capturan en Goal Sheet)
   notebook: true, // Notebook y diario de aprendizaje
   goal: true, // meta del mes en Perfil
-  coach: true, // conversar con el AI Coach
+  coach: false, // conversar con el AI Coach: libre sin licencia (decisión de Roger, 15-dic-2026)
   roleplay: true, // iniciar y enviar roleplays
 });
 
@@ -20,6 +20,19 @@ export function hasActiveLicense(user, today = new Date().toISOString().slice(0,
   if ((user.roles || []).some((role) => STAFF.includes(role))) return true;
   if (user.plan !== "premium") return false;
   return !user.plan_expires_at || String(user.plan_expires_at).slice(0, 10) >= today;
+}
+
+/** Página de compra de licencia. Vacía = «Activar licencia» abre el canje de código como siempre. */
+export const LICENSE_PURCHASE_URL = "";
+
+/** URL de compra válida (solo https) o "" si no hay. */
+export function purchaseUrl(url = LICENSE_PURCHASE_URL) {
+  try {
+    const parsed = new URL(String(url || "").trim());
+    return parsed.protocol === "https:" ? parsed.href : "";
+  } catch {
+    return "";
+  }
 }
 
 export function isLocked(user, feature, locks = LICENSE_LOCKS) {
