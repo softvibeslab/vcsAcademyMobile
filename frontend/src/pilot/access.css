@@ -49,3 +49,11 @@ button.roadmap-step{width:100%;text-align:left;font:inherit;color:inherit;cursor
 .roadmap-step.lock-progress:hover{border-color:var(--line)}
 .pilot-register-links{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
 .pilot-expiry{display:flex;gap:6px;align-items:center}.pilot-expiry input{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:0 6px}
+
+/* Acceso con Google (GIS) */
+.pilot-google{margin:14px 0 6px}
+.pilot-google-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:4px 0 14px}
+.pilot-google-divider::before,.pilot-google-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.pilot-google-button{display:flex;justify-content:center;min-height:44px}
+.pilot-google-note{font-size:12px;color:var(--muted);text-align:center;line-height:1.45;margin:8px 0 0}
+.pilot-google-note a,.pilot-consent a{color:var(--accent)}

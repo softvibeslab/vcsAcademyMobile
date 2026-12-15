@@ -239,11 +239,37 @@ def init_db() -> None:
             );
 
             CREATE INDEX IF NOT EXISTS idx_goalsheet_user_date ON goalsheet_entries(user_id, entry_date);
+
+            CREATE TABLE IF NOT EXISTS goalsheet_records (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                entry_date TEXT NOT NULL,
+                seq INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                request_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                deleted_at TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_gsr_user_date ON goalsheet_records(user_id, entry_date, seq);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_gsr_request ON goalsheet_records(user_id, request_id) WHERE request_id IS NOT NULL;
+
+            CREATE TABLE IF NOT EXISTS goalsheet_batches (
+                user_id TEXT NOT NULL,
+                request_id TEXT NOT NULL,
+                fingerprint TEXT NOT NULL,
+                record_ids_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, request_id)
+            );
             CREATE INDEX IF NOT EXISTS idx_audit_actor_created ON audit_events(actor_user_id, created_at);
             CREATE INDEX IF NOT EXISTS idx_certification_user_created ON certification_decisions(user_id, created_at);
             CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id, expires_at);
             """
         )
+    from backend.app.goalsheet_records import migrate_goalsheet_records
+
+    migrate_goalsheet_records()
     seed_demo_data()
 
 
@@ -608,49 +634,29 @@ def complete_step(user_id: str, step_id: str) -> None:
 
 
 def upsert_goalsheet(user_id: str, entry_date: str, payload: dict[str, Any]) -> dict[str, Any]:
-    now = datetime.utcnow().isoformat()
-    entry_id = f"gs_{user_id}_{entry_date}"
-    payload = {**payload, "id": entry_id, "user_id": user_id, "updated_at": now}
-    with connect() as db:
-        created = db.execute(
-            "SELECT created_at FROM goalsheet_entries WHERE user_id = ? AND entry_date = ?",
-            (user_id, entry_date),
-        ).fetchone()
-        db.execute(
-            """
-            INSERT INTO goalsheet_entries (id, user_id, entry_date, payload_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(user_id, entry_date) DO UPDATE SET
-                payload_json = excluded.payload_json,
-                updated_at = excluded.updated_at
-            """,
-            (entry_id, user_id, entry_date, json_dumps(payload), created["created_at"] if created else now, now),
-        )
-    return payload
+    """Compatibilidad: un POST sin id sigue reemplazando el único registro del día."""
+    from backend.app.goalsheet_records import legacy_save
+
+    saved, _legacy = legacy_save(user_id, {**payload, "date": payload.get("date") or entry_date})
+    return saved
 
 
 def get_goalsheet(user_id: str, entry_date: str) -> dict[str, Any] | None:
-    with connect() as db:
-        row = db.execute(
-            "SELECT payload_json FROM goalsheet_entries WHERE user_id = ? AND entry_date = ?",
-            (user_id, entry_date),
-        ).fetchone()
-        return json_loads(row["payload_json"], None) if row else None
+    from backend.app.goalsheet_records import first_of_day
+
+    return first_of_day(user_id, entry_date)
 
 
 def list_goalsheets(user_id: str) -> list[dict[str, Any]]:
-    with connect() as db:
-        rows = db.execute(
-            "SELECT payload_json FROM goalsheet_entries WHERE user_id = ? ORDER BY entry_date DESC",
-            (user_id,),
-        ).fetchall()
-        return [json_loads(row["payload_json"], {}) for row in rows]
+    from backend.app.goalsheet_records import list_records
+
+    return list_records(user_id)
 
 
 def list_all_goalsheets() -> list[dict[str, Any]]:
-    with connect() as db:
-        rows = db.execute("SELECT payload_json FROM goalsheet_entries ORDER BY entry_date DESC").fetchall()
-        return [json_loads(row["payload_json"], {}) for row in rows]
+    from backend.app.goalsheet_records import list_all_records
+
+    return list_all_records()
 
 
 def save_roleplay_session(session: dict[str, Any]) -> dict[str, Any]:

@@ -25,7 +25,7 @@ import { planError, itemAccess } from "./access-model.mjs";
 import { Header, Loading, ErrorBox, Button } from "./ui";
 import { canManage, localDate, roleLabel } from "./model.mjs";
 import { followupOriginDate } from "./smart-agenda-model.mjs";
-import { HomeView, GoalSheet, Agenda, Profile, Calculators } from "./Workspace";
+import { HomeView, GoalSheet, CatchUp, Agenda, Profile, Calculators } from "./Workspace";
 import {
   Roadmap,
   Lesson,
@@ -325,7 +325,10 @@ function App() {
         )}
       </div>
     );
-  const [page, id] = route.split("/");
+  const routeParts = route.split("/");
+  const page = routeParts[0];
+  const id = routeParts[1];
+  const recordId = routeParts[2];
   const group = ["lesson", "courses", "course"].includes(page)
     ? "roadmap"
     : [
@@ -350,7 +353,7 @@ function App() {
     followupDate,
     onAddFollowup: (date) => {
       setFollowupDate(date);
-      location.hash = "goalsheet/" + followupOriginDate(date, localDate());
+      location.hash = "goalsheet/" + followupOriginDate(date, localDate()) + "/nuevo";
     },
     onLocked: (level) => setUnlock({ level }),
     onGuideEvent: (event) => guide && setGuide(markGuide(guide, event)),
@@ -410,7 +413,7 @@ function App() {
       content = data.goalsheetLocked ? (
         <LockedPanel level="premium" onLocked={props.onLocked} back="vault" backLabel="Bóveda" />
       ) : (
-        <GoalSheet key={id || "today"} {...props} initialDate={id} />
+        id === "ponerse-al-dia" ? <CatchUp {...props} /> : <GoalSheet key={id || "today"} {...props} initialDate={id} recordId={recordId} />
       );
       break;
     case "agenda":

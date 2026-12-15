@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button, Field, useAction, ActionStatus } from "./ui";
 import { RegisterForm } from "./Access";
+import GoogleButton from "./GoogleButton";
 const views = [
   "welcome",
   "intro",
@@ -584,6 +585,20 @@ export default function Auth({
                   <ArrowRight size={17} />
                 </Button>
               </form>
+              {view === "login" && (
+                <GoogleButton
+                  api={api}
+                  acceptPrivacy
+                  onSession={(d) => onLogin(d.token, destination)}
+                  note={
+                    <>
+                      Si aún no tienes cuenta, la creamos con tu correo de Google
+                      y aceptas el <a href="/privacidad/">aviso de privacidad</a>{" "}
+                      y los <a href="/terminos/">términos</a>.
+                    </>
+                  }
+                />
+              )}
               {view === "reset" && (
                 <button
                   className="text-button"

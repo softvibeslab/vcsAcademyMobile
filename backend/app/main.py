@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend.app import access, persistence, tour_visits, coach_hermes, course_cms
+from backend.app import access, persistence, tour_visits, coach_hermes, course_cms, google_auth, goalsheet_records
 from backend.app.smart_agent import get_provider
 from backend.app.coach_hermes import CoachUnavailable, normalize_history
 
@@ -153,7 +153,7 @@ class UserIn(BaseModel):
 
 
 class GoalSheetEntryIn(BaseModel):
-    date: str = Field(default_factory=lambda: date.today().isoformat())
+    date: str = Field(default_factory=lambda: goalsheet_records.cancun_today().isoformat())
     tour_outcome: Literal["qualified", "close_today", "not_qualified", "no_tour"]
     sales_outcome: Literal["sold", "no_sale"]
     sales_volume: float = 0
@@ -162,6 +162,21 @@ class GoalSheetEntryIn(BaseModel):
     no_sale_reason: str | None = None
     follow_ups: list[dict[str, str]] = []
     notes: str | None = None
+    channel: Literal["agency", "partners"] | None = None
+    id: str | None = None
+    request_id: str | None = None
+
+    @field_validator("channel", mode="before")
+    @classmethod
+    def blank_channel(cls, value):
+        if value is None or value == "":
+            return None
+        return value
+
+
+class GoalSheetBatchIn(BaseModel):
+    request_id: str = Field(min_length=8, max_length=80)
+    entries: list[GoalSheetEntryIn] = Field(min_length=1, max_length=100)
 
 
 class ChatIn(BaseModel):
@@ -262,12 +277,15 @@ def startup() -> None:
     access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
     tour_visits.init_schema()
     course_cms.init_schema(BLUEPRINT_STEPS)
+    google_auth.init_schema()
 
 
 persistence.init_db()
 access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
 tour_visits.init_schema()
 course_cms.init_schema(BLUEPRINT_STEPS)
+google_auth.init_schema()
+app.include_router(google_auth.router)
 
 
 def envelope(data: Any = None, message: str | None = None) -> dict[str, Any]:
@@ -475,16 +493,7 @@ def smart_agent_knowledge(user: dict[str, Any] | None) -> list[dict[str, Any]]:
 
 
 def calculate_metrics(entries: list[dict[str, Any]]) -> dict[str, Any]:
-    qualified_tours = len([entry for entry in entries if entry["tour_outcome"] in {"qualified", "close_today"}])
-    sales_count = sum(int(entry.get("number_of_sales", 0)) for entry in entries)
-    volume = sum(float(entry.get("sales_volume", 0)) for entry in entries)
-    return {
-        "qualified_tours": qualified_tours,
-        "sales_count": sales_count,
-        "volume": volume,
-        "closing_percent": 0 if qualified_tours == 0 else round((sales_count / qualified_tours) * 100),
-        "vpg": 0 if qualified_tours == 0 else round(volume / qualified_tours),
-    }
+    return goalsheet_records.calculate_metrics(entries)
 
 
 def user_summary(user_id: str) -> dict[str, Any]:
@@ -525,6 +534,7 @@ def upcoming_followups(user_id: str) -> list[dict[str, Any]]:
             reminders.append(
                 {
                     "id": f"{entry['id']}_followup_{index + 1}",
+                    "entry_id": entry.get("id"),
                     "source": "goalsheet",
                     "entry_date": entry.get("date"),
                     "follow_up_date": follow_up.get("follow_up_date") or follow_up.get("date"),
@@ -794,42 +804,100 @@ def complete_blueprint_step(step_id: str, user: dict[str, Any] = Depends(require
     return envelope({"step_id": step_id, "status": "completed"})
 
 
+def _goalsheet_payload(entry: GoalSheetEntryIn) -> dict[str, Any]:
+    data = goalsheet_records.prepare_entry(entry.model_dump())
+    data["smart_agent_insight"] = create_goalsheet_insight(data)
+    return data
+
+
 @app.get("/api/goalsheet/today")
 def goalsheet_today(user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
-    today = date.today().isoformat()
-    existing = persistence.get_goalsheet(user["id"], today)
+    today = goalsheet_records.cancun_today().isoformat()
+    entries = goalsheet_records.list_day(user["id"], today)
     return envelope(
         {
-            "entry": existing
-            or {
+            "entry": entries[0]
+            if entries
+            else {
                 "date": today,
                 "tour_outcome": "qualified",
                 "sales_outcome": "no_sale",
                 "sales_volume": 0,
                 "number_of_sales": 0,
+                "channel": None,
                 "follow_ups": [],
                 "notes": "",
-            }
+            },
+            "entries": entries,
         }
     )
 
 
 @app.post("/api/goalsheet")
 def save_goalsheet(entry: GoalSheetEntryIn, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
-    if entry.sales_volume < 0 or entry.number_of_sales < 0:
-        raise HTTPException(status_code=400, detail="Sales volume and sales count must be non-negative")
-    if entry.number_of_sales > 0 and entry.sales_outcome != "sold":
-        raise HTTPException(status_code=400, detail="sales_outcome must be sold when number_of_sales is greater than zero")
-    data = entry.model_dump()
-    data["smart_agent_insight"] = create_goalsheet_insight(data)
-    saved = persistence.upsert_goalsheet(user["id"], data["date"], data)
+    data = _goalsheet_payload(entry)
+    record_id = (entry.id or "").strip()
+    if record_id:
+        saved = goalsheet_records.update_record(user["id"], record_id, data)
+        audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success")
+        return envelope({"entry": saved})
+    if entry.request_id:
+        saved, created = goalsheet_records.create_record(user["id"], data, entry.request_id)
+        if created:
+            audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success")
+        return envelope({"entry": saved})
+    saved, legacy = goalsheet_records.legacy_save(user["id"], data)
+    audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success", {"legacy": legacy})
+    body: dict[str, Any] = {"entry": saved}
+    if legacy:
+        body["legacy"] = True
+    return envelope(body)
+
+
+@app.patch("/api/goalsheet/{record_id}")
+def patch_goalsheet(record_id: str, entry: GoalSheetEntryIn, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    saved = goalsheet_records.update_record(user["id"], record_id, _goalsheet_payload(entry))
     audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success")
     return envelope({"entry": saved})
 
 
+@app.delete("/api/goalsheet/{record_id}")
+def delete_goalsheet(record_id: str, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    saved = goalsheet_records.delete_record(user["id"], record_id)
+    audit(user, "goalsheet_deleted", "goalsheet_entry", record_id, "success", {"entry_date": saved.get("date")})
+    return envelope({"deleted": True, "id": record_id})
+
+
+@app.get("/api/goalsheet/day/{entry_date}")
+def goalsheet_day(entry_date: str, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    parsed = goalsheet_records.parse_entry_date(entry_date, reject_future=False)
+    return envelope({"entries": goalsheet_records.list_day(user["id"], parsed)})
+
+
+@app.post("/api/goalsheet/batch")
+def goalsheet_batch(payload: GoalSheetBatchIn, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    entries, replay = goalsheet_records.create_batch(
+        user["id"], payload.request_id, [_goalsheet_payload(item) for item in payload.entries]
+    )
+    if not replay:
+        for saved in entries:
+            audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success", {"batch": True})
+    return envelope({"entries": entries, "replay": replay})
+
+
 @app.get("/api/goalsheet/history")
-def goalsheet_history(user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
-    return envelope({"entries": persistence.list_goalsheets(user["id"])})
+def goalsheet_history(
+    user: dict[str, Any] = Depends(require_item("function:goalsheet")),
+    start: str | None = Query(default=None, alias="from"),
+    end: str | None = Query(default=None, alias="to"),
+) -> dict[str, Any]:
+    if start:
+        start = goalsheet_records.parse_entry_date(start, reject_future=False)
+    if end:
+        end = goalsheet_records.parse_entry_date(end, reject_future=False)
+    if start and end and start > end:
+        raise HTTPException(status_code=400, detail="El rango de fechas no es válido.")
+    return envelope({"entries": goalsheet_records.list_records(user["id"], start, end)})
 
 
 @app.get("/api/goalsheet/metrics")

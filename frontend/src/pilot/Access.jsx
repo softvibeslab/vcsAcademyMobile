@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { Lock, Sparkles, X, Copy, ShieldCheck, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button, Card, Field, Loading, ErrorBox, Empty, useAction, ActionStatus, useRemote } from "./ui";
 import { LEVEL_LABEL, tierLabel, planSummary } from "./access-model.mjs";
+import GoogleButton from "./GoogleButton";
 
 export function LevelTag({ level, allowed = true }) {
   if (!level) return null;
@@ -63,13 +64,20 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
         <p className="fine-print">Mínimo 8 caracteres.</p>
         <label className="pilot-consent">
           <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>Acepto el aviso de privacidad: usamos tu nombre y correo solo para tu cuenta de práctica.</span>
+          <span>Acepto el <a href="/privacidad/" target="_blank" rel="noopener">aviso de privacidad</a>: usamos tu nombre y correo solo para tu cuenta de práctica.</span>
         </label>
         <ActionStatus action={action} />
         <Button disabled={action.busy || !consent}>
           {action.busy ? "Creando tu cuenta…" : "Crear cuenta gratis"} <ArrowRight size={17} />
         </Button>
       </form>
+      <GoogleButton
+        api={api}
+        text="signup_with"
+        acceptPrivacy={consent}
+        onSession={(d) => onLogin(d.token, destination)}
+        note={consent ? "Usaremos tu nombre y correo de Google para tu cuenta." : "Marca el aviso de privacidad para crear tu cuenta con Google."}
+      />
       <div className="pilot-register-links">
         {onSignIn && (
           <button className="text-button" onClick={onSignIn}>

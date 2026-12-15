@@ -311,6 +311,38 @@ class TourVisitsContract(unittest.TestCase):
         self.assertEqual(sorted(response.status_code for response in results), [200, 201])
         self.assertEqual(len({response.json()["data"]["visit"]["id"] for response in results}), 1)
 
+    def test_smart_diary_saves_outcome_and_prompt_without_requiring_a_time(self):
+        from zoneinfo import ZoneInfo
+        today = datetime.now(timezone.utc).astimezone(ZoneInfo("America/Cancun")).date().isoformat()
+        sold = {"request_id": rid(), "intent": "reflect", "diary": {"event_date": today, "client_last_name": "López", "sold": True}}
+        created = self.client.post("/api/tour-visits", headers=self.rep, json=sold)
+        self.assertEqual(created.status_code, 201, created.text)
+        visit = created.json()["data"]["visit"]
+        self.assertTrue(visit["sold"])
+        self.assertEqual(visit["client_last_name"], "López")
+        self.assertIsNone(visit["scheduled_at"])
+        self.assertIn("sí cerró la venta", visit["diary_prompt"])
+        self.assertTrue(visit["diary_prompt"].strip())
+        lost = {"request_id": rid(), "intent": "reflect", "diary": {
+            "event_date": today, "client_last_name": "Pérez", "sold": False,
+            "no_sale_reason": "uso", "client_reply": "directo", "seller_why": "No vieron el uso.",
+        }}
+        saved = self.client.post("/api/tour-visits", headers=self.rep, json=lost)
+        self.assertEqual(saved.status_code, 201, saved.text)
+        prompt = saved.json()["data"]["visit"]["diary_prompt"]
+        self.assertIn("No vieron el uso.", prompt)
+        self.assertIn("uso", prompt)
+        rejected = self.client.post("/api/tour-visits", headers=self.rep, json={
+            "request_id": rid(), "intent": "reflect", "diary": {"event_date": today, "client_last_name": "López", "sold": True, "seller_why": "sobra"},
+        })
+        self.assertEqual(rejected.status_code, 422)
+        from backend.app import tour_visits
+        tour_visits.init_schema()
+        with persistence.connect() as db:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(tour_visits)")}
+        self.assertIn("diary_prompt", columns)
+        self.assertIn("client_last_name", columns)
+
     def test_invalid_unicode_rejected_before_hash_or_persistence(self):
         for field in ("context", "title"):
             payload = {"request_id": rid(), "intent": "start", field: "\ud800"}

@@ -1,7 +1,7 @@
 // Service worker mínimo (FTD instalar-app, aisales): hace instalable la app sin cachear código,
 // así cada despliegue se ve al instante. Solo responde navegaciones sin red con una página offline.
 const OFFLINE = "/offline.html";
-const CACHE = "sa-aisales-offline-v1";
+const CACHE = "sa-aisales-offline-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add(OFFLINE)).then(() => self.skipWaiting()));
