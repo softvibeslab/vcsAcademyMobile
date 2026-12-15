@@ -14,10 +14,12 @@ function EntryCard({ event, onOpenVisit }) {
   if (!event) return <div className="sa-detail-card sa-empty-day"><p>Sin registros para este día.</p></div>;
   if (event.visitId) return <article className="sa-detail-card sa-visit-card"><button type="button" onClick={click => { click.currentTarget.focus({ preventScroll: true }); onOpenVisit(event.visitId); }} aria-label={`Ver visita ${visitLabel(event.visit)}`}><span><strong>{event.title}</strong><small>{TOUR_STATUS[event.visit.status]}{event.visit.analysis_status === "ready" ? " · Análisis disponible" : ""}</small></span><span>Ver detalle →</span></button></article>;
   const followup = event.kind === "followup";
+  const followHref = followup && event.entryDate ? `#goalsheet/${event.entryDate}${event.reminder?.entry_id ? `/${event.reminder.entry_id}` : ""}` : null;
+  const editHref = !followup && event.entry?.id ? `#goalsheet/${event.date}/${event.entry.id}` : null;
   return <article className="sa-detail-card">
-    <header className="sa-detail-title"><span className={`sa-detail-dot ${followup ? "is-followup" : ""}`} /><strong>{followup ? event.entryDate ? <a href={`#goalsheet/${event.entryDate}`}>Seguimiento</a> : "Seguimiento" : event.kind === "sale" ? "Venta registrada" : event.title}</strong><span className="sa-detail-amount">{event.amount === null ? "—" : `USD ${amount(event.amount)}`}</span></header>
-    {!followup && <div className="sa-detail-fields"><div><span>Enganche</span><strong>—</strong></div><div><span>Spiff de Cierre</span><strong className="sa-spiff">⭐ —</strong></div></div>}
-    <footer className="sa-detail-note"><span>Nota: <em>{event.note || (followup ? event.title : "Sin notas")}</em></span><time dateTime={event.date}>{Number(event.date.slice(-2))} {formatCalendarDate(event.date, "es-MX", { month: "short" }).replace(/\.$/, "")}</time></footer>
+    <header className="sa-detail-title"><span className={`sa-detail-dot ${followup ? "is-followup" : event.kind === "sale" ? "is-sale" : ""}`} /><strong>{followup ? (followHref ? <a href={followHref}>Seguimiento</a> : "Seguimiento") : event.title}</strong><span className="sa-detail-amount">{event.amount === null ? "—" : `USD ${amount(event.amount)}`}</span></header>
+    {!followup && event.detail && <p className="sa-tour-meta">{event.detail}</p>}
+    <footer className="sa-detail-note"><span>Nota: <em>{event.note || (followup ? event.title : "Sin notas")}</em></span>{editHref && <a className="sa-tour-edit" href={editHref}>Editar</a>}<time dateTime={event.date}>{Number(event.date.slice(-2))} {formatCalendarDate(event.date, "es-MX", { month: "short" }).replace(/\.$/, "")}</time></footer>
   </article>;
 }
 
@@ -93,7 +95,7 @@ export function SmartAgenda({ api, data, revision, refresh, visitId, onAddFollow
           <div className="sa-utilities">
             <button className="sa-view-button" type="button" aria-label="Cambiar vista" aria-pressed={listView} onClick={() => setListView(!listView)}><Menu size={17} aria-hidden="true" /></button>
             <button type="button" aria-label="Buscar eventos" aria-expanded={searchOpen} onClick={() => { setSearchOpen(!searchOpen); setQuery(""); }}><Search size={22} aria-hidden="true" /></button>
-            <a href={`#goalsheet/${followupOriginDate(selectedDate, today)}`} aria-label="Nuevo registro de venta o tour"><Plus size={27} aria-hidden="true" /></a>
+            <a href={`#goalsheet/${followupOriginDate(selectedDate, today)}/nuevo`} aria-label="Nuevo registro de venta o tour"><Plus size={27} aria-hidden="true" /></a>
           </div>
         </div>
         <div className="sa-month-heading"><h1>{formatCalendarDate(selectedDate, "es-MX", { month: "long" })}</h1><span className="sa-month-kpi"><i />{month.tours} {month.tours === 1 ? "tour" : "tours"} · USD {amount(month.volume, true)}</span></div>
@@ -109,7 +111,7 @@ export function SmartAgenda({ api, data, revision, refresh, visitId, onAddFollow
         <div className="sa-sheet-content">
           <header className="sa-selected-day">
             <span className="sa-selected-number">{Number(selectedDate.slice(-2))}</span>
-            <div className="sa-selected-summary"><div><h2>{dayTitle(selectedDate)}</h2><span className="sa-pending" title="Estado no registrado">—</span></div><p>{day.tours} {day.tours === 1 ? "tour" : "tours"} · {day.sales} {day.sales === 1 ? "venta cerrada" : "ventas cerradas"} · USD {amount(day.volume)}</p></div>
+            <div className="sa-selected-summary"><div><h2>{dayTitle(selectedDate)}</h2><span className="sa-pending" title="Estado no registrado">—</span></div><p>{day.tours} {day.tours === 1 ? "tour" : "tours"} · {day.sales} {day.sales === 1 ? "venta cerrada" : "ventas cerradas"} · USD {amount(day.volume)}</p><a className="sa-catchup-link" href="#goalsheet/ponerse-al-dia">Ponerte al día</a></div>
             <div className="sa-commission"><span>Comisión</span><strong>—</strong></div>
           </header>
           {!collapsed && <div className="sa-detail-scroll">{dayEvents.length ? dayEvents.map((event) => <EntryCard key={event.id} event={event} onOpenVisit={openVisit} />) : <EntryCard />}</div>}

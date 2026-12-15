@@ -14,7 +14,7 @@ const REP_STEPS = [
   { id: "goal", title: "Define tu meta del mes", detail: "Fija el volumen que quieres lograr este mes.", to: "#profile", cta: "Definir meta" },
   { id: "lesson", title: "Abre tu primera lección", detail: "Paso 1 del Roadmap: propósito, guion y checklist.", to: "#lesson/step_1", cta: "Abrir lección" },
   { id: "coach", title: "Practica con el AI Coach", detail: "Pregúntale cómo manejar una objeción o haz un roleplay.", to: "#coach", cta: "Practicar" },
-  { id: "goalsheet", title: "Registra tu día en Goal Sheet", detail: "Tours, ventas y volumen: así se calculan tu cierre y tu VPG.", to: "#goalsheet", cta: "Registrar" },
+  { id: "goalsheet", title: "Registra tus tours en Goal Sheet", detail: "Cada tour, con su venta y su volumen. Así se calculan tu cierre y tu VPG.", to: "#goalsheet", cta: "Registrar" },
   { id: "diary", title: "Escribe tu feedback post-tour", detail: "Smart Diary: tres preguntas para aprender de cada tour.", to: "#diary", cta: "Escribir" },
 ];
 const STAFF = ["manager", "trainer", "coach", "to_manager", "admin"];

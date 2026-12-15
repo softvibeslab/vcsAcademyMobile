@@ -47,16 +47,48 @@ export function validateGoalSheetEntry(entry) {
   return errors;
 }
 
+function goalSheetChannel(entry) {
+  return entry.channel === 'agency' || entry.channel === 'partners' ? entry.channel : null;
+}
+
+export function goalSheetHasSale(entry) {
+  if (entry.tourOutcome === 'no_tour') return false;
+  return entry.salesOutcome === 'sold' || Number(entry.numberOfSales ?? 0) > 0;
+}
+
+export function goalSheetQualified(entry) {
+  if (entry.tourOutcome === 'qualified' || entry.tourOutcome === 'close_today') return true;
+  return entry.tourOutcome === 'not_qualified' && goalSheetHasSale(entry);
+}
+
+function channelBucket(rows) {
+  const sold = rows.filter(goalSheetHasSale);
+  return {
+    qualifiedTours: rows.filter(goalSheetQualified).length,
+    salesCount: sold.length,
+    volume: sold.reduce((sum, entry) => sum + Number(entry.salesVolume ?? 0), 0)
+  };
+}
+
 export function calculateGoalSheetMetrics(entries) {
-  const qualifiedTours = entries.filter((entry) => entry.tourOutcome === 'qualified' || entry.tourOutcome === 'close_today').length;
-  const salesCount = entries.reduce((sum, entry) => sum + Number(entry.numberOfSales ?? 0), 0);
-  const volume = entries.reduce((sum, entry) => sum + Number(entry.salesVolume ?? 0), 0);
+  const qualifiedTours = entries.filter(goalSheetQualified).length;
+  const sold = entries.filter(goalSheetHasSale);
+  const salesCount = sold.length;
+  const volume = sold.reduce((sum, entry) => sum + Number(entry.salesVolume ?? 0), 0);
+  const channels = {
+    agency: channelBucket(entries.filter((entry) => goalSheetChannel(entry) === 'agency')),
+    partners: channelBucket(entries.filter((entry) => goalSheetChannel(entry) === 'partners'))
+  };
+  const unassigned = entries.filter((entry) => goalSheetChannel(entry) === null && entry.tourOutcome !== 'no_tour');
+  if (unassigned.length) channels.unassigned = channelBucket(unassigned);
   return {
     qualifiedTours,
     salesCount,
     volume,
     closingPercent: qualifiedTours === 0 ? 0 : Math.round((salesCount / qualifiedTours) * 100),
-    vpg: qualifiedTours === 0 ? 0 : Math.round(volume / qualifiedTours)
+    vpg: qualifiedTours === 0 ? 0 : Math.round(volume / qualifiedTours),
+    records: entries.length,
+    channels
   };
 }
 

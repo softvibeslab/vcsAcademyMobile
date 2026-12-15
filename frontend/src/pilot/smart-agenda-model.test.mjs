@@ -14,12 +14,13 @@ test("agenda maps existing sales, no-sale days, no-tour days and dated follow-up
   const events = agendaEvents(entries, reminders);
   assert.equal(events.length, 4);
   assert.deepEqual(events.map(event => event.kind), ["sale", "no-sale", "activity", "followup"]);
-  assert.equal(events[0].title, "2 ventas");
+  assert.equal(events[0].title, "Tour 1 · Q");
+  assert.equal(events[0].detail, "Venta · Sin canal");
   assert.equal(events[0].amount, 8000);
   assert.equal(events[0].entry, sale);
   assert.equal(events[0].note, sale.notes);
   assert.equal(events[0].entryDate, sale.date);
-  assert.equal(events[1].title, "Sin venta");
+  assert.equal(events[1].title, "Tour 1 · CT");
   assert.equal(events[1].amount, null);
   assert.equal(events[2].title, "Sin tour");
   assert.equal(events[3].date, reminder.follow_up_date);
@@ -44,8 +45,9 @@ test("missing data does not create a sale, an amount or a dated event", () => {
   ];
   const events = agendaEvents(entries, [{ id: "empty-note", follow_up_date: "2026-11-03", entry_date: "2026-11-01" }, { id: "no-date" }]);
   assert.equal(events.length, 3);
-  assert.equal(events[0].kind, "no-sale");
-  assert.equal(events[1].title, "1 venta");
+  assert.equal(events[0].kind, "sale");
+  assert.equal(events[0].amount, null);
+  assert.equal(events[1].title, "Tour 1 · Q");
   assert.equal(events[1].amount, null);
   assert.equal(events[2].title, "Seguimiento");
   assert.deepEqual(agendaEvents(undefined, null), []);
@@ -58,12 +60,29 @@ test("daily and monthly summaries reuse canonical metrics and preserve absent fi
   const monthly = summaryFor(entries, "2026-11");
   const canonical = metricsFor([sale, noSale, noTour]);
   assert.deepEqual(monthly, { tours: canonical.qualifiedTours, sales: canonical.salesCount, volume: canonical.volume, commission: null, spiffs: null, deposit: null });
-  assert.deepEqual(summaryFor(entries, sale.date), { tours: 1, sales: 2, volume: 8000, commission: null, spiffs: null, deposit: null });
+  assert.deepEqual(summaryFor(entries, sale.date), { tours: 1, sales: 1, volume: 8000, commission: null, spiffs: null, deposit: null });
   assert.deepEqual(summaryFor(entries, noTour.date), { tours: 0, sales: 0, volume: 0, commission: null, spiffs: null, deposit: null });
   assert.deepEqual(summaryFor(entries, "2026-12"), { tours: 0, sales: 0, volume: 0, commission: null, spiffs: null, deposit: null });
   assert.deepEqual(summaryFor(entries, "2026-13"), summaryFor([], "2026-11"));
   assert.deepEqual(summaryFor(undefined, null), { tours: 0, sales: 0, volume: 0, commission: null, spiffs: null, deposit: null });
   assert.equal(entries[0], sale);
+});
+
+test("several tours on one day stay separate and a stored multi-sale still counts as one sale", () => {
+  const day = "2026-12-09";
+  const entries = [
+    { id: "a", date: day, seq: 1, tour_outcome: "qualified", sales_outcome: "sold", number_of_sales: 3, sales_volume: 4500, channel: "agency", notes: "Familia" },
+    { id: "b", date: day, seq: 2, tour_outcome: "qualified", sales_outcome: "no_sale", number_of_sales: 0, sales_volume: 0, channel: "partners" },
+    { id: "c", date: day, seq: 3, tour_outcome: "not_qualified", sales_outcome: "no_sale", number_of_sales: 0, sales_volume: 0 },
+  ];
+  const events = agendaEvents(entries, []);
+  assert.deepEqual(events.map((event) => event.id), ["entry:a", "entry:b", "entry:c"]);
+  assert.deepEqual(events.map((event) => event.title), ["Tour 1 · Q", "Tour 2 · Q", "Tour 3 · NQ"]);
+  assert.equal(events[0].detail, "Venta · Agencia");
+  assert.equal(summaryFor(entries, day).tours, 2);
+  assert.equal(summaryFor(entries, day).sales, 1);
+  assert.equal(summaryFor(entries, day).volume, 4500);
+  assert.equal(summaryFor(entries, day.slice(0, 7)).sales, 1);
 });
 
 test("a future follow-up selects today's origin form without changing the follow-up date or creating a record", () => {
