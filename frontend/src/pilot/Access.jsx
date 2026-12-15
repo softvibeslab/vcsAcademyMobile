@@ -17,7 +17,7 @@ export function LevelTag({ level, allowed = true }) {
   );
 }
 
-export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, onSignIn }) {
+export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, onSignIn, roleLabel = "", roleNote = "" }) {
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -31,6 +31,12 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
       </span>
       <h2>Crea tu cuenta gratis</h2>
       <p>Guarda tu progreso y desbloquea los pasos gratuitos del roadmap.</p>
+      {roleLabel && (
+        <p className="pilot-register-role">
+          Creando cuenta como: <strong>{roleLabel}</strong>
+          {roleNote && <small>{roleNote}</small>}
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();

@@ -128,8 +128,10 @@ test("el acceso no ofrece cuentas de demostración ni textos de entorno demo al 
   assert.doesNotMatch(auth, /demo-users|demo-options|Explorar con una cuenta de demostración|entorno de demostración/);
   assert.doesNotMatch(auth, /Explorar como representante|Probar sin cuenta|Prueba sin cuenta|Conversar con el coach|onGuest|public-chat/);
   const onboarding = await source("Onboarding.jsx");
-  assert.doesNotMatch(onboarding, /onGuest|Continuar al módulo|Prueba sin cuenta|view==='profile'|view==='start'/);
+  assert.doesNotMatch(onboarding, /onGuest|Continuar al módulo|Prueba sin cuenta|Explorar como representante|view==='start'/);
   assert.match(onboarding, /view==='intro'/);
+  assert.match(onboarding, /view==='profile'/);
+  assert.match(onboarding, /SIGNUP_ROLES/);
   assert.match(onboarding, /CoachFullBody/);
   assert.match(onboarding, /robot-coach-full\.webp/);
   assert.match(onboarding, /setView\('register'\)/);

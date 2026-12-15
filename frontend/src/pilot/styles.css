@@ -1607,3 +1607,8 @@ html[data-theme="light"] .entry-number {
     font-size: 14px;
   }
 }
+
+/* Registro: perfil elegido antes (solo preferencia local). */
+.pilot-register-role{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.pilot-register-role strong{color:var(--accent);font-weight:650}
+.pilot-register-role small{display:block;margin-top:4px;font-size:12px;line-height:1.45}

@@ -31,10 +31,13 @@
 html[data-theme="light"] .pilot-robot-stage{background:#070b0b;border-radius:26px;overflow:hidden}
 html[data-theme="light"] .pilot-intro-full .pilot-robot-full{-webkit-mask-image:none;mask-image:none}
 .onboarding-intro .pilot-onboarding-actions{padding-top:10px}
+/* Pantalla de perfil: aire entre la cabecera y la pregunta (antes lo daba la barra de progreso). */
+.onboarding-profile .pilot-question{margin-top:16px}
 @media (prefers-reduced-motion:reduce){
   .pilot-robot-full,.pilot-robot-floor{animation:none}
 }
 @media (min-width:900px){
+  .pilot-onboarding.onboarding-profile{max-width:560px;min-height:100vh;min-height:100dvh;border:0;padding-left:32px;padding-right:32px}
   .pilot-onboarding.onboarding-intro{max-width:1000px;min-height:100vh;min-height:100dvh;border:0;padding:20px 56px 20px;background:var(--bg)}
   .onboarding-intro .pilot-controls,.onboarding-intro .pilot-onboarding-brand{max-width:1000px}
   .pilot-onboarding .pilot-intro-content.pilot-intro-full{flex-direction:row;align-items:center;justify-content:center;gap:48px;padding:0}

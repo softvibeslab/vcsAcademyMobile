@@ -10,9 +10,11 @@ import {
 import { Button, Field, useAction, ActionStatus } from "./ui";
 import { RegisterForm } from "./Access";
 import GoogleButton from "./GoogleButton";
+import { readSignupRole, rememberSignupRole, signupRoleInfo } from "./signup-role-model.mjs";
 const views = [
   "welcome",
   "intro",
+  "profile",
   "login",
   "forgot",
   "sent",
@@ -37,6 +39,7 @@ export default function Auth({
     [password, setPassword] = useState(""),
     [confirmPassword, setConfirmPassword] = useState(""),
     [show, setShow] = useState(false),
+    [role, setRoleState] = useState(() => readSignupRole(localStorage)),
     [reset, setReset] = useState(""),
     [loginOrigin, setLoginOrigin] = useState(
       initialView === "login" ? "home" : "welcome",
@@ -98,10 +101,11 @@ export default function Auth({
         : "",
     );
   }
+  const setRole = (next) => setRoleState(rememberSignupRole(localStorage, next));
   const goHome = () => {
     location.hash = "home";
   };
-  if (["welcome", "intro"].includes(view)) return <Onboarding {...{view,setView,loginFrom,goHome,theme,toggleTheme}}/>;
+  if (["welcome", "intro", "profile"].includes(view)) return <Onboarding {...{view,setView,role,setRole,loginFrom,goHome,theme,toggleTheme}}/>;
   return (
     <div className="auth-page">
       <div className="auth-top">
@@ -149,7 +153,9 @@ export default function Auth({
               onLogin={onLogin}
               destination={destination === "home" ? "roadmap" : destination}
               onSignIn={() => loginFrom("register")}
-              onBack={() => setView("intro")}
+              onBack={() => setView("profile")}
+              roleLabel={signupRoleInfo(role).short}
+              roleNote={role === "manager" ? "Tu cuenta empieza con acceso de representante; el acceso de equipo lo habilita un administrador." : ""}
             />
           )}
           {["login", "forgot", "reset"].includes(view) && (
