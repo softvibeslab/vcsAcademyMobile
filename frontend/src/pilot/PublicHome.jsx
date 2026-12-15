@@ -121,18 +121,6 @@ export default function PublicHome({ onEnter }) {
         </div>
       </header>
 
-      <section className="public-cta" id="registro">
-        <div className="public-wrap">
-            <p className="public-kicker"><span aria-hidden="true">›_ </span>{copy.heroStatus}</p>
-            <h2>{copy.ctaBefore} <em>{copy.ctaEm}</em></h2>
-            <p>{copy.ctaLead}</p>
-            <div className="public-cta-box">
-              <button type="button" className="public-btn" onClick={() => onEnter("practice")}>{copy.practice} <span aria-hidden="true">→</span></button>
-              <p className="public-have">{copy.have} <button type="button" onClick={() => onEnter("login")}>{copy.signIn}</button></p>
-            </div>
-            <ul className="public-perks">{copy.perks.map((item) => <li key={item}>{item}</li>)}</ul>
-          </div>
-        </section>
       <footer className="public-foot">
         <Brand compact />
         <p>{copy.footPlace}</p>

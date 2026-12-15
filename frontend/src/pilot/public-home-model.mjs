@@ -50,10 +50,6 @@ export const COVER_COPY = Object.freeze({
       feature("Presentación ganadora", "Recorre la presentación ganadora, paso a paso."),
       feature("Recursos y mucho más", "Guiones, agenda, calculadoras y tu hoja de metas."),
     ]),
-    ctaBefore: "Crea tu cuenta y",
-    ctaEm: "despierta tu siguiente nivel",
-    ctaLead: "Tu agente coach entrena contigo. Activa tu panel, tus calculadoras, tu Goal Sheet y el Coach de IA con tus propios datos.",
-    perks: Object.freeze(["Panel del vendedor", "Calculadoras", "Goal Sheet", "Agenda y Smart Diary", "Coach de IA"]),
     footPlace: "by AgenticOS · Riviera Maya, México",
   }),
   en: Object.freeze({
@@ -72,10 +68,6 @@ export const COVER_COPY = Object.freeze({
       feature("Winning Roadmap", "Walk the winning roadmap, one step at a time."),
       feature("Resources and much more", "Scripts, calendar, calculators, and your goal sheet."),
     ]),
-    ctaBefore: "Create your account and",
-    ctaEm: "unlock your next level",
-    ctaLead: "Your AI coach agent trains with you. Turn on your panel, calculators, Goal Sheet, and AI Coach with your own data.",
-    perks: Object.freeze(["Seller panel", "Calculators", "Goal Sheet", "Agenda and Smart Diary", "AI Coach"]),
     footPlace: "by AgenticOS · Riviera Maya, Mexico",
   }),
 });

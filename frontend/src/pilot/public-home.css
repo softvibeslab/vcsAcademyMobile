@@ -16,7 +16,6 @@
 .public-home h1, .public-home h2, .public-home h3, .public-home p { margin: 0; }
 .public-home button, .public-home a { font: inherit; color: inherit; }
 .public-home button { cursor: pointer; }
-.public-wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
 .public-top, .public-hero-grid, .public-copy { width: min(1120px, calc(100% - 32px)); margin-inline: auto; }
 .public-top { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 10px; }
 .public-brandbar { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
@@ -37,7 +36,8 @@
 [data-theme="light"] .public-lockup { display: none; }
 [data-theme="light"] .public-word { display: inline-flex; }
 .public-text { border: 0; background: none; min-height: 44px; padding: 8px; color: var(--text); }
-.public-hero { min-height: 100dvh; display: flex; flex-direction: column; }
+.public-home { min-height: 100dvh; display: flex; flex-direction: column; }
+.public-hero { flex: 1; display: flex; flex-direction: column; }
 .public-hero-grid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding-bottom: 28px; }
 .public-avatar { position: relative; width: min(280px, 78vw); display: grid; place-items: center; }
 .public-robot, .public-poster {
@@ -70,16 +70,8 @@
 .public-have { color: var(--muted); font-size: 15px; }
 .public-have button { border: 0; background: none; color: var(--home-mint-text); font-weight: 750; min-height: 44px; padding: 8px; }
 .public-by { color: var(--muted); font-size: 13px; text-decoration: none; }
-.public-cta h2 { font-size: clamp(28px, 6vw, 44px); line-height: 1.1; letter-spacing: -.03em; }
-.public-cta > .public-wrap > p { color: var(--muted); line-height: 1.5; }
-.public-cta { padding: 36px 0 20px; text-align: center; }
-.public-cta h2 em { font-style: normal; color: var(--home-mint-text); white-space: nowrap; }
 [data-theme="light"] .public-home { --home-mint-text: #0a6b3c; --home-warm: #7a4e00; }
-.public-cta-box { display: grid; justify-items: center; gap: 8px; margin-top: 16px; }
-.public-cta .public-btn { margin-top: 4px; }
-.public-perks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; padding: 16px 0 0; margin: 0; color: var(--muted); }
-.public-perks li { border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; }
-.public-foot { text-align: center; padding: 20px 16px 32px; color: var(--muted); display: grid; justify-items: center; gap: 6px; }
+.public-foot { text-align: center; padding: 16px 16px 28px; color: var(--muted); display: grid; justify-items: center; gap: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .public-glow { animation: none; }
   .public-robot { display: none; }
@@ -121,10 +113,9 @@
   --home-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --home-display: "Space Grotesk", "DM Sans", system-ui, sans-serif;
 }
-.public-status, .public-kicker, .public-by, .public-foot p {
+.public-status, .public-by, .public-foot p {
   font-family: var(--home-mono);
 }
-.public-kicker { color: var(--home-mint-text); font-size: 13px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
 .public-status {
   display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 2px;
   color: var(--home-mint-text); font-size: 13px; font-weight: 500; letter-spacing: .02em;
@@ -133,10 +124,6 @@
 .public-status-prefix { opacity: .85; }
 .public-cursor { display: inline-block; width: 7px; height: 1em; margin-left: 1px; background: var(--home-mint); vertical-align: -2px; animation: public-blink 1.1s steps(1) infinite; }
 @keyframes public-blink { 50% { opacity: 0; } }
-.public-cta h2 { font-family: var(--home-display); font-weight: 700; letter-spacing: -.035em; }
-.public-cta h2 em { font-weight: 500; }
-.public-cta { text-align: center; }
-.public-cta .public-kicker { justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .public-cursor { animation: none; }

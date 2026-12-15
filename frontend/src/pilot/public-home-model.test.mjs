@@ -96,7 +96,7 @@ test("los beneficios del hero conservan los títulos de 26adee6 y el copy nuevo 
   assert.deepEqual(COVER_COPY.es.features.map((item) => item.title), ["Coach de ventas con IA", "Presentación ganadora", "Recursos y mucho más"]);
   assert.deepEqual(COVER_COPY.en.features.map((item) => item.title), ["AI Sales Coach", "Winning Roadmap", "Resources and much more"]);
   for (const lang of ["es", "en"]) {
-    for (const key of ["heroStatus", "practice", "have", "signIn", "ctaEm", "ctaLead"]) {
+    for (const key of ["heroStatus", "practice", "have", "signIn"]) {
       assert.equal(typeof COVER_COPY[lang][key], "string", lang + "." + key);
       assert.ok(COVER_COPY[lang][key].length > 0);
     }
@@ -105,8 +105,9 @@ test("los beneficios del hero conservan los títulos de 26adee6 y el copy nuevo 
     for (const key of ["example", "bannerTitle", "bannerBody", "footDemo", "scroll", "demoTitle", "demoLead", "seller", "kpis", "chat", "privacyBefore", "privacyLink", "privacyAfter", "googleOn", "googleOff"]) assert.equal(COVER_COPY[lang][key], undefined, lang + "." + key);
     assert.doesNotMatch(JSON.stringify(COVER_COPY[lang]), /ejemplo|sample|example|demo|demostraci/i, lang + " sin textos de demo ni de ejemplo");
   }
-  assert.equal(COVER_COPY.es.ctaBefore, "Crea tu cuenta y");
-  assert.equal(COVER_COPY.en.ctaBefore, "Create your account and");
+  for (const lang of ["es", "en"]) {
+    for (const key of ["ctaBefore", "ctaEm", "ctaLead", "perks"]) assert.equal(COVER_COPY[lang][key], undefined, lang + "." + key);
+  }
 });
 
 async function source(name) {
@@ -119,7 +120,10 @@ test("el CTA «Empezar a practicar» lleva al registro y la portada no conserva 
   assert.doesNotMatch(home, /openDemo|public-demo|isPublicDemoRoute|PUBLIC_DEMO_ROUTE|copy\.example|copy\.banner|Vendedor Demo/);
   // La portada ya no trae Google ni aviso de privacidad: eso vive solo en el registro y el login.
   assert.doesNotMatch(home, /GoogleButton|pilot-consent|acceptPrivacy|onGoogleSession|copy\.privacy|copy\.google/);
-  assert.equal((home.match(/onEnter\("practice"\)/g) || []).length, 2);
+  // Un solo CTA principal arriba; la portada ya no trae la sección final de registro.
+  assert.equal((home.match(/onEnter\("practice"\)/g) || []).length, 1);
+  assert.doesNotMatch(home, /public-cta|public-perks|copy\.cta|copy\.perks|id="registro"/);
+  assert.match(home, /onEnter\("login"\)/);
   assert.deepEqual(coverAuthEntry("practice", memory()), { view: "intro", destination: "coach" });
 });
 
