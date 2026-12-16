@@ -17,7 +17,7 @@ import {
 } from "./ui";
 import { PlanCard } from "./Access";
 import { ControlDashboard } from "./ControlDashboard";
-import { controlModel, readMonthlyGoal, DASH_PLACEHOLDER } from "./control-model.mjs";
+import { controlModel, readMonthlyGoal, ZERO_COUNT, ZERO_MONEY } from "./control-model.mjs";
 import { LicenseBanner } from "./License";
 import { SmartAgenda } from "./SmartAgenda";
 export { GoalSheet, CatchUp } from "./Goalsheet.jsx";
@@ -32,9 +32,8 @@ import {
 } from "./model.mjs";
 
 function ChannelBoard({ metrics, hasData = true }) {
-  const ph = DASH_PLACEHOLDER;
-  const num = (v) => (hasData ? v || 0 : ph);
-  const usd = (v) => (hasData ? money(v || 0) : "$" + ph);
+  const num = (v) => (hasData ? v || 0 : ZERO_COUNT);
+  const usd = (v) => (hasData ? money(v || 0) : ZERO_MONEY);
   const channels = metrics.channels || {};
   const rows = [["agency", "Agencia", channels.agency], ["partners", "Socios", channels.partners]];
   if (channels.unassigned) rows.push(["unassigned", "Sin canal", channels.unassigned]);

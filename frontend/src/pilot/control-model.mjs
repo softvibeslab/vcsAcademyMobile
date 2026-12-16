@@ -1,16 +1,19 @@
 // Home «Centro de control» (propuesta 3 elegida por Roger, 15-dic-2026).
-// Sin datos (visitante o cuenta sin registros) cada métrica muestra el marcador de guiones «--:--»
-// en lugar de ceros o del guion «—». Con registros del Goal Sheet se muestran los valores reales.
+// Sin datos (visitante o cuenta sin registros) cada métrica muestra ceros: «00.00» conteos,
+// «$00.00» dinero y «00.00%» porcentajes (Roger, 15-dic-2026: quitar los guiones del marcador anterior).
+// Con registros del Goal Sheet se muestran los valores reales.
 import { metricsFor, periodEntries, localDate, money } from "./model.mjs";
 
-export const DASH_PLACEHOLDER = "--:--";
+export const ZERO_COUNT = "00.00";
+export const ZERO_MONEY = "$00.00";
+export const ZERO_PERCENT = "00.00%";
 
 const nf = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 });
 
-/** Texto de una métrica: marcador si no hay dato; si lo hay, el valor con prefijo/sufijo ($ o %). */
+/** Texto de una métrica: ceros si no hay dato; si lo hay, el valor con prefijo/sufijo ($ o %). */
 export function metricText(value, { hasData, prefix = "", suffix = "" } = {}) {
   if (!hasData || value === null || value === undefined || Number.isNaN(Number(value)))
-    return prefix + DASH_PLACEHOLDER + suffix;
+    return prefix == "$" ? ZERO_MONEY : suffix == "%" ? ZERO_PERCENT : ZERO_COUNT;
   return prefix + nf.format(Number(value)) + suffix;
 }
 

@@ -1,27 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { DASH_PLACEHOLDER, metricText, controlModel, monthHeatmap } from "./control-model.mjs";
+import { ZERO_COUNT, ZERO_MONEY, ZERO_PERCENT, metricText, controlModel, monthHeatmap } from "./control-model.mjs";
 
 const source = (name) => readFile(new URL("./" + name, import.meta.url), "utf8");
 const today = "2026-12-15";
 
-test("sin datos todas las métricas del Home muestran el marcador --:-- y ningún cero", () => {
-  assert.equal(DASH_PLACEHOLDER, "--:--");
+test("sin datos todas las métricas del Home muestran ceros: 00.00, $00.00 y 00.00%", () => {
+  assert.deepEqual([ZERO_COUNT, ZERO_MONEY, ZERO_PERCENT], ["00.00", "$00.00", "00.00%"]);
   for (const model of [controlModel({ visitor: true, today }), controlModel({ entries: [], goal: 0, today })]) {
     assert.deepEqual(model.text, {
-      actual: "$--:--",
-      goal: "$--:--",
-      progress: "--:--%",
-      tours: "--:--",
-      sales: "--:--",
-      closing: "--:--%",
-      vpg: "$--:--",
-      records: "--:--",
+      actual: "$00.00",
+      goal: "$00.00",
+      progress: "00.00%",
+      tours: "00.00",
+      sales: "00.00",
+      closing: "00.00%",
+      vpg: "$00.00",
+      records: "00.00",
     });
-    for (const v of Object.values(model.text)) assert.doesNotMatch(v, /0/);
+    for (const v of Object.values(model.text)) assert.doesNotMatch(v, /--|-:-|—/);
   }
-  assert.equal(metricText(5, { hasData: false }), "--:--");
+  assert.equal(metricText(5, { hasData: false }), "00.00");
 });
 
 test("con registros del Goal Sheet el Home muestra los valores reales de las mismas fuentes", () => {
@@ -44,8 +44,8 @@ test("con registros del Goal Sheet el Home muestra los valores reales de las mis
   // Con datos, un valor real de cero se muestra como 0 (no es el marcador).
   const z = controlModel({ entries: [{ date: "2026-12-03", tour_outcome: "qualified", sales_outcome: "not_sold", sales_volume: 0, number_of_sales: 0 }], goal: 0, today });
   assert.equal(z.text.sales, "0");
-  assert.equal(z.text.goal, "$--:--");
-  assert.equal(z.text.progress, "--:--%");
+  assert.equal(z.text.goal, "$00.00");
+  assert.equal(z.text.progress, "00.00%");
 });
 
 test("el mapa de calor del mes empieza en lunes y marca hoy", () => {
@@ -71,4 +71,12 @@ test("el Home del visitante y el de la cuenta usan el tablero Centro de control 
   assert.match(view, /MI GOAL/);
   assert.match(view, /Embudo de ventas/);
   assert.match(view, /Actividad del mes/);
+});
+
+test("la distribución por canal sin datos también muestra 00.00 y $00.00, y ningún archivo del Home conserva «--:--»", async () => {
+  const home = await source("Workspace.jsx");
+  assert.match(home, /hasData \? v \|\| 0 : ZERO_COUNT/);
+  assert.match(home, /hasData \? money\(v \|\| 0\) : ZERO_MONEY/);
+  for (const f of ["Workspace.jsx", "GuestWorkspace.jsx", "ControlDashboard.jsx", "control-model.mjs"])
+    assert.doesNotMatch(await source(f), /--:--/);
 });
