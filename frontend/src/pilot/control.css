@@ -144,3 +144,7 @@ html[data-theme="light"] .pilot-home-page .cc-zero-ch{color:#c81e3a}
 @keyframes cc-hand-drag{0%,100%{transform:translate(0,0) rotate(-8deg)}45%{transform:translate(9px,7px) rotate(6deg)}70%{transform:translate(11px,12px) rotate(10deg)}}
 @media (prefers-reduced-motion: reduce){.cc-dial-hand{animation:none}}
 @media (max-width:359px){.cc-dial-hand{width:22px;height:22px}.cc-dial-hand svg{width:22px;height:22px}}
+
+/* Números de «Mis métricas» en blanco, incluidos los 00 sin datos (Roger, 15-dic-2026: «Los números en mis métricas en blanco»). */
+.cc .cc-metrics .cc-step b,.cc .cc-metrics .cc-step b.cc-y,.cc .cc-metrics .cc-step b.cc-zero,.cc .cc-metrics .cc-step b.cc-y.cc-zero,.cc .cc-metrics .cc-step b.cc-ph{color:#ffffff;text-shadow:none}
+html[data-theme="light"] .cc .cc-metrics .cc-step b,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-y,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-zero,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-y.cc-zero,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-ph{color:var(--text)}
