@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Pointer } from "lucide-react";
 import { CalendarDays, NotebookPen, ArrowRight } from "lucide-react";
 import { nextFollowUp } from "./control-model.mjs";
 import "./control.css";
@@ -179,6 +180,11 @@ function Dial({ model, pace = "", ring = null }) {
         <circle cx={interactive ? handle.x : 52} cy={interactive ? handle.y : 52 - DIAL_R} r={interactive ? 7 : 5.5} className="cc-dial-start" data-handle={interactive ? "1" : undefined} />
         {interactive && <circle cx={handle.x} cy={handle.y} r="2.6" className="cc-dial-grip" />}
       </svg>
+      {interactive && !ring.tried && !ring.sim && (
+        <span className="cc-dial-hand" aria-hidden="true" data-hand="1">
+          <Pointer size={22} strokeWidth={2.2} />
+        </span>
+      )}
       <div className="cc-dial-v">
         {ring?.sim ? (
           <b className={ring.simPace}>{ring.simProgress}</b>

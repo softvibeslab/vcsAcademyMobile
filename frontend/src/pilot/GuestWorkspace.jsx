@@ -10,6 +10,7 @@ import { InstallButton } from "./Install";
 import { Calculators } from "./Workspace";
 import { VISITOR_CTA, VISITOR_TOP_CTA, VISITOR_COPY } from "./visitor-model.mjs";
 import { ControlDashboard } from "./ControlDashboard";
+import { ProfileHero, ProfileSection, ProfileRow, PreferencesSection, HelpSection, Sparkles, Target, RotateCcw, LogIn } from "./ProfileParts";
 import { controlModel } from "./control-model.mjs";
 import {
   Header,
@@ -280,23 +281,36 @@ export default function GuestWorkspace({
   } else if (page === "home") content = <VisitorHome onSignIn={signIn} />;
   else if (page === "profile")
     content = (
-      <>
-        <Header
-          eyebrow="TU ESPACIO"
-          title="Estás explorando como visitante."
-          subtitle="No se creó ninguna cuenta. Inicia sesión para ver tu perfil, tu plan y tu progreso."
-        />
-        <VisitorBanner onSignIn={() => signIn("profile")} />
-        <Card>
-          <VisitorCta onSignIn={() => signIn("profile")} />
-          <Button secondary onClick={onRestart}>
-            Volver a la presentación
-          </Button>
-          <Button secondary onClick={onExit}>
-            Salir a la portada
-          </Button>
-        </Card>
-      </>
+      <div className="pf pf-visitor">
+        <ProfileHero name="Visitante" role="Sin cuenta" tier="visitante" visitor />
+        <section className="pf-invite" aria-label="Crea tu cuenta">
+          <span className="pf-invite-tag"><Sparkles size={12} aria-hidden="true" /> TU ACADEMIA TE ESPERA</span>
+          <h2>Crea tu cuenta y empieza a vender con método</h2>
+          <p>Guarda tu progreso en el Roadmap de 11 pasos, registra tus tours y ventas, y deja que el AI Coach te acompañe.</p>
+          <ul className="pf-invite-list">
+            <li><Route size={14} aria-hidden="true" /> Roadmap de 11 módulos</li>
+            <li><Target size={14} aria-hidden="true" /> Meta del mes y métricas</li>
+            <li><Bot size={14} aria-hidden="true" /> AI Coach</li>
+          </ul>
+          <button type="button" className="button pf-invite-cta" onClick={() => signIn("profile")}>
+            {VISITOR_TOP_CTA.label} <ArrowRight size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="pf-invite-login" onClick={() => signIn("profile")}>
+            ¿Ya tienes cuenta? <b>{VISITOR_CTA.label}</b>
+          </button>
+        </section>
+        <section className="pf-stats" aria-label="Tu progreso">
+          <div className="pf-stat"><small>ROADMAP</small><b className="pf-zero">0<i> / 11</i></b><span>módulos</span></div>
+          <div className="pf-stat"><small>META DEL MES</small><b className="pf-zero">$00</b><span>sin definir</span></div>
+          <div className="pf-stat"><small>% DE CIERRE</small><b className="pf-zero">00%</b><span>del mes</span></div>
+        </section>
+        <PreferencesSection />
+        <HelpSection />
+        <ProfileSection title="Explorar" icon={RotateCcw}>
+          <ProfileRow icon={RotateCcw} label="Volver a la presentación" onClick={onRestart} />
+          <ProfileRow icon={LogIn} label="Salir a la portada" onClick={onExit} />
+        </ProfileSection>
+      </div>
     );
   else if (page === "resources" || page === "resource")
     content = <VisitorLocked level="gratis" onSignIn={signIn} title="Biblioteca de recursos" />;

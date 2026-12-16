@@ -13,7 +13,10 @@ import {
   useAction,
   ActionStatus,
 } from "./ui";
-import { PlanCard } from "./Access";
+import { planSummary } from "./access-model.mjs";
+import { tierOf } from "./license-tier.mjs";
+import { ProfileHero, ProfileSection, ProfileRow, PreferencesSection, HelpSection, TierBadge } from "./ProfileParts";
+import { KeyRound, LogOut, Sparkles, Target, BookOpen, ChevronRight } from "lucide-react";
 import { ControlDashboard } from "./ControlDashboard";
 import { controlModel, readMonthlyGoal } from "./control-model.mjs";
 import { LicenseBanner } from "./License";
@@ -24,6 +27,8 @@ import {
   localDate,
   canManage,
   roleLabel,
+  periodEntries,
+  metricsFor,
 } from "./model.mjs";
 
 function readGoal(id) {
@@ -49,7 +54,7 @@ export function HomeView({ user, data }) {
 export function Agenda(props) {
   return <SmartAgenda {...props} />;
 }
-export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSession, lockOf, onLicense }) {
+export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSession, lockOf, onLicense, onGuide }) {
   const goalLocked = Boolean(lockOf?.("goal"));
   const [goal, setGoal] = useState(() => ({
       month: localDate().slice(0, 7),
@@ -60,101 +65,73 @@ export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSessi
     [newPassword, setNewPassword] = useState("");
   const action = useAction(),
     goalAction = useAction();
+  const tier = tierOf(user);
+  const monthEntries = periodEntries(data.entries || [], "month");
+  const metrics = metricsFor(monthEntries);
+  const hasData = monthEntries.length > 0;
+  const monthlyGoal = readMonthlyGoal(user.id);
+  const steps = data.steps || [];
+  const completed = steps.filter((s) => s.status === "completed").length;
+  const totalSteps = steps.length || 11;
+  const zero = (has) => (has ? "" : " pf-zero");
   return (
-    <>
-      <Header
-        eyebrow="TU ESPACIO"
-        title="Perfil y progreso"
-        subtitle="Personaliza tu objetivo y administra tu acceso."
-      />
-      <PlanCard user={user} data={data} onUnlock={onUnlock} />
+    <div className="pf">
+      <ProfileHero name={user.display_name} email={user.email} role={roleLabel(user)} tier={tier} />
+
+      <section className="pf-stats" aria-label="Tu progreso">
+        <a className="pf-stat" href="#roadmap"><small>ROADMAP</small><b className={zero(completed > 0)}>{completed}<i> / {totalSteps}</i></b><span>módulos</span></a>
+        <a className="pf-stat" href="#home"><small>META DEL MES</small><b className={zero(monthlyGoal > 0)}>{monthlyGoal > 0 ? (monthlyGoal >= 10000 ? "$" + (Math.round(monthlyGoal / 100) / 10).toLocaleString("en-US") + "k" : "$" + Math.round(monthlyGoal).toLocaleString("en-US")) : "$00"}</b><span>{monthlyGoal > 0 ? (monthlyGoal >= 10000 ? "$" + Math.round(monthlyGoal).toLocaleString("en-US") + " USD" : "USD") : "sin definir"}</span></a>
+        <a className="pf-stat" href="#home"><small>% DE CIERRE</small><b className={zero(hasData)}>{hasData ? Math.round(metrics.closingPercent || 0) + "%" : "00%"}</b><span>del mes</span></a>
+      </section>
+      <div className="pf-progress" aria-hidden="true"><i style={{ width: Math.round((completed / totalSteps) * 100) + "%" }} /></div>
+
+      <ProfileSection title="Licencia" icon={Sparkles} className="pf-license">
+        <div className="pf-license-body">
+          <div className="pf-license-top"><TierBadge tier={tier} /><strong>{tier === "staff" ? "Acceso completo del equipo" : tier === "premium" ? "Licencia Premium activa" : "Modo vista"}</strong></div>
+          {data.catalog?.items && <p>Tienes acceso a {planSummary(data.catalog)?.open ?? 0} de {planSummary(data.catalog)?.total ?? 0} módulos.</p>}
+          {tier === "premium" && <p>{user.plan_expires_at ? "Premium vence el " + user.plan_expires_at + "." : "Premium sin vencimiento."}</p>}
+          {tier === "gratis" && <p>Puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
+          {tier === "gratis" && (
+            <Button onClick={onUnlock}><Sparkles size={16} /> Activar mi licencia</Button>
+          )}
+        </div>
+      </ProfileSection>
+
       {guideSlot}
-      <div className="two-col">
-        <Card>
-          <div className="profile-identity">
-            <span className="avatar large">
-              {user.display_name.slice(0, 1)}
-            </span>
-            <h2>{user.display_name}</h2>
-            <p>{user.email}</p>
-            <span className="chip">{roleLabel(user)}</span>
-          </div>
-          <div className="list-row">
-            <span>Módulos completados</span>
-            <strong>
-              {data.steps.filter((s) => s.status === "completed").length} / 11
-            </strong>
-          </div>
-          <div className="list-row">
-            <span>Prácticas enviadas</span>
-            <strong>{data.submissions.length}</strong>
-          </div>
-          <div className="list-row">
-            <span>Certificación</span>
-            <strong>{data.decisions[0]?.status || "En progreso"}</strong>
-          </div>
-          {canManage(user) && (
-            <a className="button secondary" href="#team">
-              <Users size={18} /> Abrir mi equipo
-            </a>
-          )}
-          {user.roles.includes("admin") && (
-            <a className="button secondary" href="#admin">
-              <ShieldCheck size={18} /> Administración
-            </a>
-          )}
-          {["admin", "editor"].includes(cmsSession?.role) && (
-            <a className="button secondary" href="#cms">CMS de cursos</a>
-          )}
-          <Button secondary onClick={logout}>
-            Cerrar sesión
-          </Button>
-        </Card>
-        <div className="stack">
-          <Card>
-            <h2>Meta del mes</h2>
-            <p className="muted">
-              Se conserva en este navegador para tu cuenta.
-            </p>
-            {goalLocked && <LicenseBanner compact onActivate={onLicense} />}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (goalLocked) return onLicense?.();
-                goalAction.run(async () => {
-                  if (Number(goal.amount) <= 0)
-                    throw Error("La meta debe ser mayor a cero.");
-                  localStorage.setItem(
-                    "sa.pilot.goal." + user.id,
-                    JSON.stringify(goal),
-                  );
-                }, "Meta guardada en este navegador.");
-              }}
-            >
-              <fieldset className="pilot-license-fieldset" disabled={goalLocked}>
-              <Field
-                label="Mes"
-                type="month"
-                required
-                value={goal.month}
-                onChange={(e) => setGoal({ ...goal, month: e.target.value })}
-              />
-              <Field
-                label="Volumen objetivo · USD"
-                type="number"
-                min="1"
-                step="0.01"
-                required
-                value={goal.amount}
-                onChange={(e) => setGoal({ ...goal, amount: e.target.value })}
-              />
-              <ActionStatus action={goalAction} />
-              <Button disabled={goalAction.busy}>Guardar meta</Button>
-              </fieldset>
-            </form>
-          </Card>
-          <Card>
-            <h2>Cambiar contraseña</h2>
+
+      <ProfileSection title="Metas" icon={Target}>
+        <div className="pf-form">
+          <h3>Meta del mes</h3>
+          <p className="muted">Se conserva en este navegador para tu cuenta.</p>
+          {goalLocked && <LicenseBanner compact onActivate={onLicense} />}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (goalLocked) return onLicense?.();
+              goalAction.run(async () => {
+                if (Number(goal.amount) <= 0)
+                  throw Error("La meta debe ser mayor a cero.");
+                localStorage.setItem(
+                  "sa.pilot.goal." + user.id,
+                  JSON.stringify(goal),
+                );
+              }, "Meta guardada en este navegador.");
+            }}
+          >
+            <fieldset className="pilot-license-fieldset" disabled={goalLocked}>
+            <Field label="Mes" type="month" required value={goal.month} onChange={(e) => setGoal({ ...goal, month: e.target.value })} />
+            <Field label="Volumen objetivo · USD" type="number" min="1" step="0.01" required value={goal.amount} onChange={(e) => setGoal({ ...goal, amount: e.target.value })} />
+            <ActionStatus action={goalAction} />
+            <Button disabled={goalAction.busy}>Guardar meta</Button>
+            </fieldset>
+          </form>
+        </div>
+      </ProfileSection>
+
+      <ProfileSection title="Cuenta" icon={KeyRound}>
+        <details className="pf-details">
+          <summary className="pf-row"><span className="pf-row-icon"><KeyRound size={17} aria-hidden="true" /></span><span className="pf-row-copy"><strong>Cambiar contraseña</strong><small>{user.email}</small></span><ChevronRight size={16} className="pf-row-chev" aria-hidden="true" /></summary>
+          <div className="pf-form">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -171,31 +148,26 @@ export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSessi
                 }, "Contraseña actualizada.");
               }}
             >
-              <Field
-                label="Contraseña actual"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={oldPassword}
-                onChange={(e) => setOldPassword(e.target.value)}
-              />
-              <Field
-                label="Nueva contraseña"
-                type="password"
-                autoComplete="new-password"
-                minLength="8"
-                required
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
+              <Field label="Contraseña actual" type="password" autoComplete="current-password" required value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} />
+              <Field label="Nueva contraseña" type="password" autoComplete="new-password" minLength="8" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
               <ActionStatus action={action} />
-              <Button secondary disabled={action.busy}>
-                Actualizar contraseña
-              </Button>
+              <Button secondary disabled={action.busy}>Actualizar contraseña</Button>
             </form>
-          </Card>
-        </div>
-      </div>
-    </>
+          </div>
+        </details>
+        {(canManage(user) || user.roles.includes("admin") || ["admin", "editor"].includes(cmsSession?.role)) && (
+          <>
+            {canManage(user) && <ProfileRow icon={Users} label="Mi equipo" href="#team" />}
+            {user.roles.includes("admin") && <ProfileRow icon={ShieldCheck} label="Administración" href="#admin" />}
+            {["admin", "editor"].includes(cmsSession?.role) && <ProfileRow icon={BookOpen} label="CMS de cursos" href="#cms" />}
+          </>
+        )}
+      </ProfileSection>
+
+      <PreferencesSection />
+      <HelpSection onGuide={onGuide} />
+
+      <button type="button" className="pf-logout" onClick={logout}><LogOut size={17} aria-hidden="true" /> Cerrar sesión</button>
+    </div>
   );
 }

@@ -477,6 +477,7 @@ function App() {
           {...props}
           logout={logout}
           onUnlock={() => props.onLicense()}
+          onGuide={guide ? () => setGuideOpen(true) : undefined}
           guideSlot={<GuideProfileCard user={user} data={data} guide={guide} setGuide={setGuide} onOpen={() => setGuideOpen(true)} />}
         />
       );

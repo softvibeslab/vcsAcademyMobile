@@ -136,3 +136,11 @@ html[data-theme="light"] .pilot-home-page .cc-zero-ch{color:#c81e3a}
 .cc-diary p{margin:2px 0 0;font-size:11.5px;color:var(--muted);line-height:1.35}
 .cc-diary-link{margin-top:12px;display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--cc-g);color:#062012;font-weight:800;font-size:14px;text-decoration:none}
 .cc-diary-link span{flex:1;text-align:center}
+
+/* Manita en el aro (Roger, 15-dic-2026): solo cuando la simulación está disponible y aún no se ha probado. */
+.cc-dial-hand{position:absolute;left:62%;top:13%;width:26px;height:26px;color:var(--cc-yl);pointer-events:none;
+ filter:drop-shadow(0 0 6px color-mix(in srgb,var(--cc-yl) 55%,transparent));animation:cc-hand-drag 2.2s ease-in-out infinite;transform-origin:30% 10%}
+.cc-dial-hand svg{display:block;width:26px;height:26px;fill:color-mix(in srgb,var(--cc-yl) 22%,transparent)}
+@keyframes cc-hand-drag{0%,100%{transform:translate(0,0) rotate(-8deg)}45%{transform:translate(9px,7px) rotate(6deg)}70%{transform:translate(11px,12px) rotate(10deg)}}
+@media (prefers-reduced-motion: reduce){.cc-dial-hand{animation:none}}
+@media (max-width:359px){.cc-dial-hand{width:22px;height:22px}.cc-dial-hand svg{width:22px;height:22px}}
