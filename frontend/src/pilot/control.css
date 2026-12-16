@@ -126,3 +126,24 @@ html[data-theme="light"] .cc{--cc-r:#c81e3a;--cc-rglow:none}
 .cc[data-pace="empty"] .cc-dial-dots{stroke:color-mix(in srgb,var(--cc-r) 38%,transparent)}
 .pilot-home-page .cc-zero-ch{color:#ff4d5e}
 html[data-theme="light"] .pilot-home-page .cc-zero-ch{color:#c81e3a}
+
+/* Aro interactivo de simulación cuando no hay datos reales (Roger, 15-dic-2026). */
+.cc-dial-live{touch-action:none;cursor:grab;outline:none;-webkit-tap-highlight-color:transparent}
+.cc-dial-live:active{cursor:grabbing}
+.cc-dial-live:focus-visible{border-radius:50%;box-shadow:0 0 0 2px var(--cc-y)}
+.cc-dial-hit{stroke:transparent;pointer-events:stroke}
+.cc-dial-live .cc-dial-start{stroke:color-mix(in srgb,var(--bg) 70%,transparent);stroke-width:1.5}
+.cc-dial-grip{fill:var(--bg);pointer-events:none}
+.cc-dial-lap{fill:none;stroke:var(--cc-y);stroke-width:1.5;opacity:.7}
+.cc-dial-hint .cc-dial-start{animation:cc-pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes cc-pulse{0%,100%{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--cc-y) 60%,transparent));transform:scale(1)}50%{filter:drop-shadow(0 0 9px var(--cc-y));transform:scale(1.22)}}
+@media (prefers-reduced-motion: reduce){.cc-dial-hint .cc-dial-start{animation:none}}
+.cc-ring-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 0;font-size:11px;color:var(--cc-y)}
+.cc-ring-hint.quiet{color:var(--muted)}
+.cc-ring-hint.sim{color:var(--muted)}
+.cc-ring-reset{border:1px solid color-mix(in srgb,var(--cc-y) 45%,var(--line));background:transparent;color:var(--cc-y);border-radius:999px;padding:3px 10px;font-size:10.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.cc-sim-tag{display:inline-block;margin-left:6px;font-family:var(--cc-mono);font-size:8px;letter-spacing:1px;color:var(--bg);background:var(--cc-y);border-radius:4px;padding:1px 5px;vertical-align:middle}
+.cc-sim-example{color:var(--muted);font-size:10px}
+.cc[data-sim="1"] .cc-fn-bars i,.cc[data-sim="1"] .cc-vb i{transition:width .15s linear}
+/* Los ceros sin datos del aro y del Cierre también en rojo (más específico que .cc-ph / .cc-y). */
+.cc .cc-dial-v b.cc-ph.cc-pace-empty,.cc .cc-dial-v b.cc-ph.cc-pace-red,.cc .cc-step b.cc-y.cc-zero{color:var(--cc-r);text-shadow:var(--cc-rglow)}
