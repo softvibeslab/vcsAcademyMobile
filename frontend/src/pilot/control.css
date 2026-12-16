@@ -48,7 +48,7 @@
 .cc-sec span{font-family:var(--cc-mono);font-size:9.5px;color:var(--muted);text-align:right}
 
 /* Embudo */
-.cc-funnel{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:14px 12px 12px}
+.cc-funnel{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:14px 12px 12px;margin-top:14px}
 .cc-fn{display:grid;grid-template-columns:1fr 18px 1fr 18px 1fr;align-items:stretch}
 .cc-step{border-radius:14px;padding:10px 4px 9px;text-align:center;border:1px solid color-mix(in srgb,var(--cc-g) 25%,var(--line));background:color-mix(in srgb,var(--cc-g) 6%,var(--panel));min-width:0;display:flex;flex-direction:column;justify-content:center}
 .cc-step.s2{background:color-mix(in srgb,var(--cc-g) 11%,var(--panel));border-color:color-mix(in srgb,var(--cc-g) 35%,var(--line))}

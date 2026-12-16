@@ -69,7 +69,10 @@ test("el Home del visitante y el de la cuenta usan el tablero Centro de control 
   assert.doesNotMatch(home, /pilot-goal-summary|pilot-home-metrics/);
   const view = await source("ControlDashboard.jsx");
   assert.match(view, /MI GOAL/);
-  assert.match(view, /Embudo de ventas/);
+  // Roger (15-dic-2026): se quitó el encabezado «Embudo de ventas / TOURS → VENTAS → CIERRE»; quedan las tres cajas.
+  assert.doesNotMatch(view, /<h2>Embudo de ventas<\/h2>|TOURS → VENTAS → CIERRE/);
+  assert.match(view, /className="cc-funnel" aria-label="Embudo de ventas"/);
+  assert.match(view, /Tours calificados/);
   assert.match(view, /Actividad del mes/);
 });
 

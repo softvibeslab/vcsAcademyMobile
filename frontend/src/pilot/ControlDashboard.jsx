@@ -194,7 +194,7 @@ const Arrow = () => (
 );
 
 /** Tablero «Mi desempeño» con el diseño Centro de control. */
-export function ControlDashboard({ model, periodLabel = "Mes actual" }) {
+export function ControlDashboard({ model }) {
   const noData = !model.hasMonthData;
   const ringState = useRingSimulation(noData);
   const sim = noData && ringState.sim ? simulate(ringState.sim.p, { goal: model.goalDefined ? model.goal : 0 }) : null;
@@ -253,7 +253,6 @@ export function ControlDashboard({ model, periodLabel = "Mes actual" }) {
         {!model.visitor && !model.goalDefined && <a className="cc-goal-link" href="#profile">Definir meta</a>}
       </section>
 
-      <div className="cc-sec"><h2>Embudo de ventas</h2><span>TOURS → VENTAS → CIERRE{model.period !== "month" ? " · " + periodLabel.toUpperCase() : ""}</span></div>
       <section className="cc-funnel" aria-label="Embudo de ventas">
         <div className="cc-fn">
           <div className="cc-step"><small>TOURS / QS</small><b className={(sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.tours : model.text.tours}</b><em>Tours calificados</em></div>
