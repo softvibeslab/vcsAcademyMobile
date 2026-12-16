@@ -189,12 +189,8 @@ function Dial({ model, pace = "", ring = null }) {
   );
 }
 
-const Arrow = () => (
-  <div className="cc-arr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></div>
-);
-
 /** Tablero «Mi desempeño» con el diseño Centro de control. */
-export function ControlDashboard({ model }) {
+export function ControlDashboard({ model, gadgets = null }) {
   const noData = !model.hasMonthData;
   const ringState = useRingSimulation(noData);
   const sim = noData && ringState.sim ? simulate(ringState.sim.p, { goal: model.goalDefined ? model.goal : 0 }) : null;
@@ -202,8 +198,6 @@ export function ControlDashboard({ model }) {
   const ph = (has) => (has ? "" : " cc-ph");
   const goalBar = sim ? 100 : model.goalDefined ? 100 : 0;
   const actualBar = sim ? sim.dialFill : model.goalDefined && model.hasMonthData ? model.dialPercent : 0;
-  const funnelMax = Math.max(1, model.qualifiedTours, model.salesCount);
-  const funnelW = (n, base) => (model.hasPeriodData ? Math.max(8, Math.round((n / funnelMax) * 100)) : base);
   const hm = model.heatmap;
   const state = sim ? sim.state : model.paceState || "neutral";
   const pace = " cc-pace-" + state;
@@ -216,7 +210,6 @@ export function ControlDashboard({ model }) {
         simProgress: sim ? sim.text.pacePercent : "",
       }
     : null;
-  const fHas = model.hasPeriodData || Boolean(sim);
   return (
     <div className="cc" data-empty={!model.hasMonthData && !model.hasPeriodData ? "1" : "0"} data-pace={state} data-sim={sim ? "1" : "0"}>
       <section className="cc-hero" aria-label="MI GOAL">
@@ -253,21 +246,7 @@ export function ControlDashboard({ model }) {
         {!model.visitor && !model.goalDefined && <a className="cc-goal-link" href="#profile">Definir meta</a>}
       </section>
 
-      <section className="cc-funnel" aria-label="Embudo de ventas">
-        <div className="cc-fn">
-          <div className="cc-step"><small>TOURS / QS</small><b className={(sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.tours : model.text.tours}</b><em>Tours calificados</em></div>
-          <Arrow />
-          <div className="cc-step s2"><small>VENTAS</small><b className={(sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.sales : model.text.sales}</b><em>Ventas del periodo</em></div>
-          <Arrow />
-          <div className="cc-step s3"><small>CIERRE</small><b className={"cc-y" + (sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.closing : model.text.closing}</b><em>Ventas / tours</em></div>
-        </div>
-        <div className="cc-fn-bars" aria-hidden="true">
-          <i style={{ width: (sim ? Math.max(8, Math.min(100, Math.round((sim.percent / 120) * 100))) : funnelW(model.qualifiedTours, 100)) + "%" }} />
-          <i style={{ width: (sim ? Math.max(6, Math.min(70, Math.round((sim.percent / 120) * 70))) : funnelW(model.salesCount, 70)) + "%" }} />
-          <i style={{ width: (sim ? Math.max(4, Math.round(Math.min(100, sim.closing) * 0.42)) : model.hasPeriodData ? Math.max(8, Math.round(Math.min(100, model.closingPercent) * 0.42)) : 42) + "%" }} />
-        </div>
-        <p className="cc-fn-note">{sim ? "Ejemplo: el embudo se llena conforme registras tours y ventas en tu Goal Sheet." : "El embudo se llena conforme registras tours y ventas en tu Goal Sheet."}</p>
-      </section>
+      {gadgets}
 
       <section className="cc-vpg" aria-label="VPG">
         <div className="cc-vpg-top"><div><h3>VPG</h3><p>Volumen por tour · USD</p></div><div className={"cc-val" + (sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.vpg : model.text.vpg}</div></div>

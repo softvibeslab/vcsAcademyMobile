@@ -10,6 +10,7 @@ import { InstallButton } from "./Install";
 import { Calculators } from "./Workspace";
 import { VISITOR_CTA, VISITOR_TOP_CTA, VISITOR_COPY } from "./visitor-model.mjs";
 import { ControlDashboard } from "./ControlDashboard";
+import { GadgetPanel } from "./GadgetPanel";
 import { controlModel } from "./control-model.mjs";
 import {
   Header,
@@ -185,12 +186,13 @@ function GuestLesson({ api, id, onLocked, onSignIn }) {
 }
 
 /** Home del visitante: el tablero «Mi desempeño» necesita cuenta; se muestra su estructura vacía. */
-function VisitorHome({ onSignIn }) {
+function VisitorHome({ onSignIn, catalog }) {
+  const model = controlModel({ visitor: true });
   return (
     <div className="pilot-home-page">
       <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Goal Sheet" />
       <VisitorBanner onSignIn={() => onSignIn("home")} />
-      <ControlDashboard model={controlModel({ visitor: true })} />
+      <ControlDashboard model={model} gadgets={<GadgetPanel model={model} data={{ catalog }} visitor onVisitorSignIn={onSignIn} />} />
       <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Empieza a explorar</h2><p>Contenido público disponible sin cuenta</p></div><span className="pilot-tag">VISITANTE</span></div><div className="action-row"><a className="button" href="#coach">Hablar con el AI Coach</a><a className="button secondary" href="#lesson/step_1">Lección 1 · Meet &amp; Greet</a><a className="button secondary" href="#calculators">Calculadoras</a></div><a className="pilot-vault-link" href="#roadmap">Ver el Roadmap de 11 pasos</a></Card>
     </div>
   );
@@ -277,7 +279,7 @@ export default function GuestWorkspace({
   }
   else if (page === "lesson") {
     content = <GuestLesson key={id} api={api} id={id} onLocked={locked} onSignIn={signIn} />;
-  } else if (page === "home") content = <VisitorHome onSignIn={signIn} />;
+  } else if (page === "home") content = <VisitorHome onSignIn={signIn} catalog={catalog} />;
   else if (page === "profile")
     content = (
       <>

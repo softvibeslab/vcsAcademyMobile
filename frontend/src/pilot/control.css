@@ -3,7 +3,7 @@
  --cc-g:var(--accent,#00e676);--cc-num:var(--accent,#00e676);--cc-glow:0 0 12px color-mix(in srgb,var(--accent,#00e676) 45%,transparent);
  --cc-tint:color-mix(in srgb,var(--accent,#00e676) 8%,transparent);margin-bottom:16px;
  /* Amarillo secundario (Roger, 15-dic-2026: «añadir un poco de amarillo»). Token cálido ya usado en la portada (--home-warm). */
- --cc-y:#f6d27a;--cc-yglow:0 0 12px color-mix(in srgb,#f6d27a 45%,transparent)}
+ --cc-y:#f6d27a;--cc-yl:#ffe7a3;--cc-yglow:0 0 12px color-mix(in srgb,#f6d27a 45%,transparent)}
 .cc-mono{font-family:var(--cc-mono);font-variant-numeric:tabular-nums}
 .cc .cc-ph{font-family:var(--cc-mono)!important;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 
@@ -13,7 +13,7 @@
 .cc-hero:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(color-mix(in srgb,var(--cc-g) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--cc-g) 5%,transparent) 1px,transparent 1px);background-size:18px 18px}
 .cc-hero>*{position:relative}
 .cc-hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.cc-hero-top h2{margin:0;font-family:var(--cc-mono);font-size:11px;letter-spacing:2px;color:var(--cc-num)}
+.cc-hero-top h2{margin:0;font-family:var(--cc-mono);font-size:14px;letter-spacing:2px;color:var(--cc-yl);text-shadow:0 0 12px color-mix(in srgb,var(--cc-yl) 40%,transparent)}
 .cc-status{font-family:var(--cc-mono);font-size:9px;letter-spacing:1px;color:var(--cc-y);display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .cc-status i{width:6px;height:6px;border-radius:50%;background:var(--cc-y);box-shadow:0 0 8px var(--cc-y)}
 .cc-hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:10px}
@@ -100,8 +100,8 @@
 .cc-legend i.t{margin-left:8px;background:color-mix(in srgb,var(--cc-g) 14%,var(--panel))}
 
 /* Tema claro: el verde de acento claro (#c1ed99) no contrasta como texto; se usa el verde oscuro de la app. */
-html[data-theme="light"] .cc{--cc-num:#0a6b3c;--cc-glow:none;--cc-y:#7a4e00;--cc-yglow:none}
-html[data-theme="light"] .cc-hero-top h2,html[data-theme="light"] .cc-sub b,html[data-theme="light"] .cc-goal-link{color:#0a6b3c}
+html[data-theme="light"] .cc{--cc-num:#0a6b3c;--cc-glow:none;--cc-y:#7a4e00;--cc-yl:#6b4400;--cc-yglow:none}
+html[data-theme="light"] .cc-sub b,html[data-theme="light"] .cc-goal-link{color:#0a6b3c}
 
 @media (max-width:359px){
 

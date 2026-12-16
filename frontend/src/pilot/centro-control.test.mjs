@@ -60,19 +60,19 @@ test("el mapa de calor del mes empieza en lunes y marca hoy", () => {
 
 test("el Home del visitante y el de la cuenta usan el tablero Centro de control y conservan sus botones", async () => {
   const guest = await source("GuestWorkspace.jsx");
-  assert.match(guest, /<ControlDashboard model=\{controlModel\(\{ visitor: true \}\)} \/>/);
+  assert.match(guest, /<ControlDashboard model=\{model\} gadgets=/);
+  assert.match(guest, /const model = controlModel\(\{ visitor: true \}\);/);
   assert.match(guest, /<VisitorBanner onSignIn=\{\(\) => onSignIn\("home"\)\} \/>/);
   assert.match(guest, /Empieza a explorar/);
   assert.doesNotMatch(guest, /pilot-goal-summary|pilot-home-metrics/);
   const home = await source("Workspace.jsx");
-  assert.match(home, /<ControlDashboard model=\{model\}/);
+  assert.match(home, /<ControlDashboard model=\{model\} gadgets=/);
   assert.doesNotMatch(home, /pilot-goal-summary|pilot-home-metrics/);
   const view = await source("ControlDashboard.jsx");
   assert.match(view, /MI GOAL/);
-  // Roger (15-dic-2026): se quitó el encabezado «Embudo de ventas / TOURS → VENTAS → CIERRE»; quedan las tres cajas.
-  assert.doesNotMatch(view, /<h2>Embudo de ventas<\/h2>|TOURS → VENTAS → CIERRE/);
-  assert.match(view, /className="cc-funnel" aria-label="Embudo de ventas"/);
-  assert.match(view, /Tours calificados/);
+  // Roger (15-dic-2026): se quitó TODO el embudo de ventas; en su lugar va el panel de gadgets.
+  assert.doesNotMatch(view, /Embudo de ventas|TOURS → VENTAS → CIERRE|cc-funnel|cc-step|cc-fn-note|Tours calificados/);
+  assert.match(view, /\{gadgets\}/);
   assert.match(view, /Actividad del mes/);
 });
 
@@ -90,7 +90,9 @@ test("el amarillo es acento secundario solo en el tablero Centro de control; el 
   assert.match(css, /html\[data-theme="light"\] \.cc\{[^}]*--cc-y:#7a4e00/);
   assert.match(css, /\.cc-big\{[^}]*color:var\(--cc-num\)/);
   const view = await source("ControlDashboard.jsx");
-  assert.match(view, /cc-step s3"><small>CIERRE<\/small><b className=\{"cc-y"/);
+  // El amarillo claro queda para el título «MI GOAL» (Roger, 15-dic-2026).
+  assert.match(css, /--cc-yl:#ffe7a3/);
+  assert.match(css, /\.cc-hero-top h2\{[^}]*color:var\(--cc-yl\)/);
 });
 
 import { goalPace, paceStatus, daysInMonth, PACE_LABELS } from "./control-model.mjs";
