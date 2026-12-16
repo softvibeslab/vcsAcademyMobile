@@ -85,11 +85,11 @@ test("el Home del visitante y el de la cuenta usan el tablero Centro de control 
   assert.match(view, /href="#diary"/);
 });
 
-test("ningún archivo del Home conserva «--:--» y las tarjetas viejas del Home (canal, follow-ups, coach, Goal Sheet) se quitaron", async () => {
+test("ningún archivo del Home conserva «--:--» y las tarjetas viejas del Home (canal, follow-ups, Goal Sheet) siguen fuera", async () => {
   for (const f of ["Workspace.jsx", "GuestWorkspace.jsx", "ControlDashboard.jsx", "control-model.mjs"])
     assert.doesNotMatch(await source(f), /--:--/);
   const home = await source("Workspace.jsx");
-  assert.doesNotMatch(home, /ChannelBoard|pilot-channel-card|pilot-followups|pilot-home-coach|pilot-home-goalsheet/);
+  assert.doesNotMatch(home, /ChannelBoard|pilot-channel-card|pilot-followups|pilot-home-goalsheet/);
 });
 
 test("Socios y No socios salen del canal del Goal Sheet (partners = Socios, agency = No socios); sin canal no se suma", () => {
@@ -182,4 +182,24 @@ test("los gadgets se quitaron por completo: sin panel, modelo, estilos, pruebas 
     await assert.rejects(access(new URL("./" + f, import.meta.url)));
   for (const f of ["ControlDashboard.jsx", "Workspace.jsx", "GuestWorkspace.jsx", "control.css"])
     assert.doesNotMatch(await source(f), /gadget|Acomodar/i);
+});
+
+test("Home v3: debajo de «Mis métricas» van Smart Diary (tarjeta), recordatorio de follow up y Recomendaciones del AI Coach", async () => {
+  const view = await source("ControlDashboard.jsx");
+  const iMetrics = view.indexOf('aria-label="Mis métricas"');
+  const iDiary = view.indexOf('aria-label="Smart Diary"');
+  const iFollow = view.indexOf('aria-label="Recordatorio de follow up"');
+  const iCoach = view.indexOf("{coachCard}");
+  assert.ok(iMetrics > 0 && iMetrics < iDiary && iDiary < iFollow && iFollow < iCoach);
+  assert.match(view, /<h3>Smart Diary<\/h3>/);
+  assert.match(view, /Abrir Smart Diary/);
+  const home = await source("Workspace.jsx");
+  assert.match(home, /Recomendaciones del AI Coach/);
+  assert.match(home, /smart_agent_insight/);
+  assert.match(home, /Continuar entrenamiento/);
+  const guest = await source("GuestWorkspace.jsx");
+  assert.match(guest, /Recomendaciones del AI Coach/);
+  assert.match(guest, /Hablar con el AI Coach/);
+  assert.doesNotMatch(guest, /smart_agent_insight/);
+  assert.match(guest, /import \{[^}]*ArrowRight[^}]*\} from "lucide-react"/);
 });

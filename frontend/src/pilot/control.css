@@ -129,5 +129,10 @@ html[data-theme="light"] .pilot-home-page .cc-zero-ch{color:#c81e3a}
 .cc-fu-item.overdue small{color:var(--cc-r);font-weight:700}
 .cc-fu-empty{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
 .cc-fu-add{margin-top:10px;display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--cc-g) 40%,var(--line));background:transparent;color:var(--cc-num);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
+.cc-diary{border:1px solid color-mix(in srgb,var(--cc-g) 30%,var(--line));background:var(--panel);border-radius:18px;padding:14px;margin-top:12px}
+.cc-diary-head{display:flex;align-items:center;gap:12px}
+.cc-diary-icon{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--cc-num);background:color-mix(in srgb,var(--cc-g) 12%,transparent);border:1px solid color-mix(in srgb,var(--cc-g) 28%,transparent)}
+.cc-diary h3{margin:0;font-size:15px}
+.cc-diary p{margin:2px 0 0;font-size:11.5px;color:var(--muted);line-height:1.35}
 .cc-diary-link{margin-top:12px;display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--cc-g);color:#062012;font-weight:800;font-size:14px;text-decoration:none}
-.cc-diary-link span{flex:1}
+.cc-diary-link span{flex:1;text-align:center}

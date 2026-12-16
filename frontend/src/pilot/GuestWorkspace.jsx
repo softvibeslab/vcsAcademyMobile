@@ -1,6 +1,6 @@
 import {CoachIllustration} from "./Onboarding";
 import React, { useEffect, useState } from "react";
-import { Home, Route, Bot, LayoutGrid, User, Sun, Moon, X } from "lucide-react";
+import { Home, Route, Bot, LayoutGrid, User, Sun, Moon, X, ArrowRight } from "lucide-react";
 import { Roadmap, Vault } from "./Learning";
 import { CourseContent } from "./CourseReader";
 import { CourseCatalog, CoursePage } from "./Courses";
@@ -191,7 +191,7 @@ function VisitorHome({ onSignIn }) {
     <div className="pilot-home-page">
       <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Goal Sheet" />
       <VisitorBanner onSignIn={() => onSignIn("home")} />
-      <ControlDashboard model={model} followUpCta={<button type="button" className="cc-fu-add" onClick={() => onSignIn("goalsheet")}>Inicia sesión para agregar follow ups</button>} />
+      <ControlDashboard model={model} followUpCta={<button type="button" className="cc-fu-add" onClick={() => onSignIn("goalsheet")}>Inicia sesión para agregar follow ups</button>} coachCard={<Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>Prepara tu próxima conversación</h3><p>Comparte una objeción o una situación de tu última presentación para practicar con el coach.</p><a className="button secondary" href="#coach">Hablar con el AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Ver el Roadmap de 11 pasos <ArrowRight size={16}/></a></Card>} />
     </div>
   );
 }

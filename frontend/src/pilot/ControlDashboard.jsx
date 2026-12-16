@@ -192,7 +192,7 @@ function Dial({ model, pace = "", ring = null }) {
 }
 
 /** Tablero «Mi desempeño» con el diseño Centro de control. */
-export function ControlDashboard({ model, reminders = [], followUpCta = null }) {
+export function ControlDashboard({ model, reminders = [], followUpCta = null, coachCard = null }) {
   const noData = !model.hasMonthData;
   const ringState = useRingSimulation(noData);
   const sim = noData && ringState.sim ? simulate(ringState.sim.p, { goal: model.goalDefined ? model.goal : 0 }) : null;
@@ -262,6 +262,12 @@ export function ControlDashboard({ model, reminders = [], followUpCta = null }) 
         {model.hasPeriodData && model.unassignedTours > 0 && <p className="cc-metrics-note">{model.unassignedTours} {model.unassignedTours === 1 ? "tour" : "tours"} sin canal: no se suman a Socios ni a No socios.</p>}
       </section>
 
+
+      <section className="cc-diary" aria-label="Smart Diary">
+        <div className="cc-diary-head"><span className="cc-diary-icon"><NotebookPen size={20} aria-hidden="true" /></span><div><h3>Smart Diary</h3><p>Registra el feedback de cada tour justo después de tu presentación.</p></div></div>
+        <a className="cc-diary-link" href="#diary"><span>Abrir Smart Diary</span><ArrowRight size={16} aria-hidden="true" /></a>
+      </section>
+
       <section className="cc-followup" aria-label="Recordatorio de follow up">
         <div className="cc-fu-head"><h3><CalendarDays size={14} aria-hidden="true" /> Recordatorio de follow up</h3><a className="cc-fu-link" href="#agenda">Ver agenda</a></div>
         {next ? (
@@ -275,7 +281,7 @@ export function ControlDashboard({ model, reminders = [], followUpCta = null }) 
         {followUpCta || <a className="cc-fu-add" href="#goalsheet">Agregar follow up en el Goal Sheet <ArrowRight size={14} aria-hidden="true" /></a>}
       </section>
 
-      <a className="cc-diary-link" href="#diary"><NotebookPen size={18} aria-hidden="true" /><span>Abrir Smart Diary</span><ArrowRight size={16} aria-hidden="true" /></a>
+      {coachCard}
     </div>
   );
 }
