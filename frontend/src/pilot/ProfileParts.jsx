@@ -7,6 +7,7 @@ import { InstallButton } from "./Install";
 import { tierLabel } from "./access-model.mjs";
 import { tierOf } from "./license-tier.mjs";
 import "./profile-v2.css";
+import "./profile-credencial.css";
 
 export function initialsOf(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -104,3 +105,90 @@ export function HelpSection({ onGuide }) {
 }
 
 export { ChevronRight, KeyRound, LogOut, ShieldCheck, Users, Target, Lock, RotateCcw, LogIn, Sparkles };
+
+const TIER_CODE = { visitante: "VIS", gratis: "GRA", premium: "PRE", staff: "STF" };
+
+function CredRing({ done, total, zero }) {
+  const size = 78, stroke = 7, r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  const pct = total > 0 ? Math.min(1, done / total) : 0;
+  return (
+    <div className="pfc-ring" aria-hidden="true">
+      <svg width={size} height={size} viewBox={"0 0 " + size + " " + size}>
+        <circle cx={size / 2} cy={size / 2} r={r} className="pfc-ring-track" strokeWidth={stroke} fill="none" />
+        {pct > 0 && <circle cx={size / 2} cy={size / 2} r={r} className="pfc-ring-fill" strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform={"rotate(-90 " + size / 2 + " " + size / 2 + ")"} />}
+      </svg>
+      <div className="pfc-ring-in"><b className={zero ? "pfc-zero" : ""}>{done}<i> / {total}</i></b><small>ROADMAP</small></div>
+    </div>
+  );
+}
+
+/** Credencial «tarjeta de jugador» (propuesta 1 elegida por Roger, 15-dic-2026). */
+export function ProfileCredential({ name, email, role, tier, visitor = false, completed = 0, totalSteps = 11 }) {
+  const left = Math.max(0, totalSteps - completed);
+  return (
+    <section className={"pfc" + (visitor ? " pfc-visitor" : "") + " pfc-" + tier} aria-label="Tu perfil">
+      <div className="pfc-top"><span className="pfc-sa"><b>SA</b> SALES ACADEMY · CREDENCIAL</span><span className="pfc-id">{visitor ? "VISITANTE" : tierLabel(tier).toUpperCase()}</span></div>
+      <div className="pfc-body">
+        <div className={"pfc-photo" + (visitor ? " v" : "")}>
+          <div className="pfc-av" aria-hidden="true">{visitor ? "?" : initialsOf(name)}</div>
+          <div className="pfc-lvl" aria-hidden="true">{TIER_CODE[tier] || "GRA"}</div>
+        </div>
+        <div className="pfc-who">
+          <h1>{visitor ? "Visitante" : name}</h1>
+          <p className="pfc-em">{visitor ? "Sin cuenta · explora la academia" : email}</p>
+          <div className="pfc-badges">
+            <span className={"pfc-bdg pfc-bdg-" + tier}>{tier === "premium" && <Sparkles size={11} aria-hidden="true" />}{tierLabel(tier)}</span>
+            <span className="pfc-bdg pfc-ghost">{visitor ? "Sin cuenta" : role}</span>
+            <span className="pfc-bdg pfc-ghost">Edición Top Producer</span>
+          </div>
+        </div>
+      </div>
+      <a className="pfc-road" href="#roadmap">
+        <CredRing done={completed} total={totalSteps} zero={completed === 0} />
+        <div className="pfc-rd">
+          <div className="pfc-k">TU RUTA</div>
+          <h3>Roadmap de {totalSteps} módulos</h3>
+          <div className="pfc-steps" aria-hidden="true">{Array.from({ length: totalSteps }, (_, i) => <i key={i} className={i < completed ? "on" : ""} />)}</div>
+          <p>{visitor ? "Crea tu cuenta para guardar tu avance" : completed > 0 ? completed + (completed === 1 ? " completado · " : " completados · ") + left + " por delante" : "Aún sin módulos completados · " + totalSteps + " por delante"}</p>
+        </div>
+      </a>
+    </section>
+  );
+}
+
+/** Marcador con Roadmap, Meta del mes y % de cierre (00 en rojo sin datos). */
+export function ProfileScore({ completed = 0, totalSteps = 11, monthlyGoal = 0, closing = null, links = true }) {
+  const items = [
+    { k: "ROADMAP", href: "#roadmap", zero: !(completed > 0), v: <>{completed}<small> / {totalSteps}</small></>, s: "módulos" },
+    { k: "META DEL MES", href: "#home", zero: !(monthlyGoal > 0), v: monthlyGoal > 0 ? (monthlyGoal >= 10000 ? "$" + (Math.round(monthlyGoal / 100) / 10).toLocaleString("en-US") + "k" : "$" + Math.round(monthlyGoal).toLocaleString("en-US")) : "$00", s: monthlyGoal > 0 ? (monthlyGoal >= 10000 ? "$" + Math.round(monthlyGoal).toLocaleString("en-US") + " USD" : "USD") : "sin definir" },
+    { k: "% DE CIERRE", href: "#home", zero: closing === null, v: closing === null ? "00%" : Math.round(closing) + "%", s: "del mes" },
+  ];
+  return (
+    <section className="pfc-score" aria-label="Tu progreso">
+      {items.map((it) => {
+        const inner = <><small>{it.k}</small><b className={it.zero ? "pfc-zero" : ""}>{it.v}</b><span>{it.s}</span></>;
+        return links ? <a key={it.k} className={"pfc-s" + (it.zero ? " z" : "")} href={it.href}>{inner}</a> : <div key={it.k} className={"pfc-s" + (it.zero ? " z" : "")}>{inner}</div>;
+      })}
+    </section>
+  );
+}
+
+/** Bloque de licencia con medalla (datos reales del catálogo). */
+export function LicenseMedal({ tier, summary, expiresAt, onUnlock }) {
+  const title = tier === "staff" ? "Acceso completo del equipo" : tier === "premium" ? "Licencia Premium activa" : "Modo vista";
+  return (
+    <section className={"pfc-lic pfc-lic-" + tier} aria-label="Licencia">
+      <div className="pfc-lic-row">
+        <span className="pfc-medal" aria-hidden="true"><ShieldCheck size={22} /></span>
+        <div className="pfc-lc">
+          <small>LICENCIA · {tierLabel(tier).toUpperCase()}</small>
+          <strong>{title}</strong>
+          {summary && <p>Tienes acceso a {summary.open} de {summary.total} módulos.</p>}
+          {tier === "premium" && <p>{expiresAt ? "Premium vence el " + expiresAt + "." : "Premium sin vencimiento."}</p>}
+          {tier === "gratis" && <p>Puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
+        </div>
+      </div>
+      {tier === "gratis" && <button type="button" className="button pfc-lic-cta" onClick={onUnlock}><Sparkles size={16} aria-hidden="true" /> Activar mi licencia</button>}
+    </section>
+  );
+}

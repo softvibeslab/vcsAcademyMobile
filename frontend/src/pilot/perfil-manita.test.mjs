@@ -30,8 +30,8 @@ test("Nivel de acceso del Perfil: visitante, gratis, premium vigente y staff", (
 
 test("Perfil v2: encabezado, resumen de progreso y secciones agrupadas con datos existentes", async () => {
   const p = await source("Workspace.jsx");
-  assert.match(p, /<ProfileHero name=\{user\.display_name\} email=\{user\.email\} role=\{roleLabel\(user\)\} tier=\{tier\} \/>/);
-  for (const label of ["ROADMAP", "META DEL MES", "% DE CIERRE", 'title="Licencia"', 'title="Metas"', 'title="Cuenta"', "Cambiar contraseña", "Cerrar sesión", "Activar mi licencia"])
+  assert.match(p, /<ProfileCredential name=\{user\.display_name\} email=\{user\.email\} role=\{roleLabel\(user\)\} tier=\{tier\}/);
+  for (const label of ['title="Metas"', 'title="Cuenta"', "Cambiar contraseña", "Cerrar sesión"])
     assert.ok(p.includes(label), label);
   assert.match(p, /readMonthlyGoal\(user\.id\)/);
   assert.match(p, /metricsFor\(monthEntries\)/);
@@ -43,9 +43,35 @@ test("Perfil v2: encabezado, resumen de progreso y secciones agrupadas con datos
   assert.match(g, /\{VISITOR_TOP_CTA\.label\}/);
   assert.match(g, /onClick=\{onRestart\}/);
   assert.match(g, /onClick=\{onExit\}/);
+  assert.match(p, /<LicenseMedal tier=\{tier\} summary=\{data\.catalog\?\.items \? planSummary\(data\.catalog\) : null\}/);
+  assert.match(p, /onUnlock=\{onUnlock\}/);
+  assert.match(p, /goalLocked && <LicenseBanner compact onActivate=\{onLicense\} \/>/);
   const parts = await source("ProfileParts.jsx");
+  assert.match(parts, /Activar mi licencia/);
   assert.match(parts, /<InstallButton compact \/>/);
   assert.match(parts, /href="\/privacidad\/"/);
   const css = await source("profile-v2.css");
   assert.match(css, /\.pf-stat b\.pf-zero\{color:var\(--pf-r\)\}/);
+});
+
+test("Perfil credencial (propuesta 1): credencial, anillo del Roadmap, marcador y licencia con datos reales", async () => {
+  const parts = await source("ProfileParts.jsx");
+  assert.match(parts, /SALES ACADEMY · CREDENCIAL/);
+  assert.match(parts, /visitante: "VIS", gratis: "GRA", premium: "PRE", staff: "STF"/);
+  assert.match(parts, /className="pfc-steps"/);
+  assert.match(parts, /summary\.open\} de \{summary\.total\} módulos/);
+  assert.doesNotMatch(parts, /18 de 18|ID · EJEMPLO|Ana Ejemplo/);
+  assert.match(parts, /closing === null \? "00%"/);
+  assert.match(parts, /monthlyGoal > 0 \?/);
+  const g = await source("GuestWorkspace.jsx");
+  assert.match(g, /<ProfileCredential name="Visitante"[^>]*visitor completed=\{0\} totalSteps=\{11\} \/>/);
+  assert.match(g, /ACTIVA TU CREDENCIAL/);
+  const p = await source("Workspace.jsx");
+  const iCred = p.indexOf("<ProfileCredential"), iScore = p.indexOf("<ProfileScore"), iLic = p.indexOf("<LicenseMedal");
+  assert.ok(iCred > 0 && iCred < iScore && iScore < iLic);
+  const css = await source("profile-credencial.css");
+  assert.match(css, /@keyframes pfc-shine/);
+  assert.match(css, /prefers-reduced-motion: reduce\)\{\.pfc:after\{animation:none\}\}/);
+  assert.match(css, /html\[data-theme="light"\] \.pfc/);
+  assert.match(css, /\.pfc-s b\.pfc-zero/);
 });

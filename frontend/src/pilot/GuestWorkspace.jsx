@@ -10,7 +10,7 @@ import { InstallButton } from "./Install";
 import { Calculators } from "./Workspace";
 import { VISITOR_CTA, VISITOR_TOP_CTA, VISITOR_COPY } from "./visitor-model.mjs";
 import { ControlDashboard } from "./ControlDashboard";
-import { ProfileHero, ProfileSection, ProfileRow, PreferencesSection, HelpSection, Sparkles, Target, RotateCcw, LogIn } from "./ProfileParts";
+import { ProfileSection, ProfileRow, PreferencesSection, HelpSection, ProfileCredential, ProfileScore, Sparkles, Target, RotateCcw, LogIn } from "./ProfileParts";
 import { controlModel } from "./control-model.mjs";
 import {
   Header,
@@ -281,10 +281,11 @@ export default function GuestWorkspace({
   } else if (page === "home") content = <VisitorHome onSignIn={signIn} />;
   else if (page === "profile")
     content = (
-      <div className="pf pf-visitor">
-        <ProfileHero name="Visitante" role="Sin cuenta" tier="visitante" visitor />
+      <div className="pf pf-visitor pf-cred">
+        <ProfileCredential name="Visitante" role="Sin cuenta" tier="visitante" visitor completed={0} totalSteps={11} />
+        <ProfileScore completed={0} totalSteps={11} monthlyGoal={0} closing={null} links={false} />
         <section className="pf-invite" aria-label="Crea tu cuenta">
-          <span className="pf-invite-tag"><Sparkles size={12} aria-hidden="true" /> TU ACADEMIA TE ESPERA</span>
+          <span className="pf-invite-tag"><Sparkles size={12} aria-hidden="true" /> ACTIVA TU CREDENCIAL</span>
           <h2>Crea tu cuenta y empieza a vender con método</h2>
           <p>Guarda tu progreso en el Roadmap de 11 pasos, registra tus tours y ventas, y deja que el AI Coach te acompañe.</p>
           <ul className="pf-invite-list">
@@ -298,11 +299,6 @@ export default function GuestWorkspace({
           <button type="button" className="pf-invite-login" onClick={() => signIn("profile")}>
             ¿Ya tienes cuenta? <b>{VISITOR_CTA.label}</b>
           </button>
-        </section>
-        <section className="pf-stats" aria-label="Tu progreso">
-          <div className="pf-stat"><small>ROADMAP</small><b className="pf-zero">0<i> / 11</i></b><span>módulos</span></div>
-          <div className="pf-stat"><small>META DEL MES</small><b className="pf-zero">$00</b><span>sin definir</span></div>
-          <div className="pf-stat"><small>% DE CIERRE</small><b className="pf-zero">00%</b><span>del mes</span></div>
         </section>
         <PreferencesSection />
         <HelpSection />

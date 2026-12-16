@@ -15,8 +15,8 @@ import {
 } from "./ui";
 import { planSummary } from "./access-model.mjs";
 import { tierOf } from "./license-tier.mjs";
-import { ProfileHero, ProfileSection, ProfileRow, PreferencesSection, HelpSection, TierBadge } from "./ProfileParts";
-import { KeyRound, LogOut, Sparkles, Target, BookOpen, ChevronRight } from "lucide-react";
+import { ProfileSection, ProfileRow, PreferencesSection, HelpSection, ProfileCredential, ProfileScore, LicenseMedal } from "./ProfileParts";
+import { KeyRound, LogOut, Target, BookOpen, ChevronRight } from "lucide-react";
 import { ControlDashboard } from "./ControlDashboard";
 import { controlModel, readMonthlyGoal } from "./control-model.mjs";
 import { LicenseBanner } from "./License";
@@ -73,29 +73,12 @@ export function Profile({ user, data, api, logout, onUnlock, guideSlot, cmsSessi
   const steps = data.steps || [];
   const completed = steps.filter((s) => s.status === "completed").length;
   const totalSteps = steps.length || 11;
-  const zero = (has) => (has ? "" : " pf-zero");
   return (
-    <div className="pf">
-      <ProfileHero name={user.display_name} email={user.email} role={roleLabel(user)} tier={tier} />
+    <div className="pf pf-cred">
+      <ProfileCredential name={user.display_name} email={user.email} role={roleLabel(user)} tier={tier} completed={completed} totalSteps={totalSteps} />
+      <ProfileScore completed={completed} totalSteps={totalSteps} monthlyGoal={monthlyGoal} closing={hasData ? metrics.closingPercent || 0 : null} />
 
-      <section className="pf-stats" aria-label="Tu progreso">
-        <a className="pf-stat" href="#roadmap"><small>ROADMAP</small><b className={zero(completed > 0)}>{completed}<i> / {totalSteps}</i></b><span>módulos</span></a>
-        <a className="pf-stat" href="#home"><small>META DEL MES</small><b className={zero(monthlyGoal > 0)}>{monthlyGoal > 0 ? (monthlyGoal >= 10000 ? "$" + (Math.round(monthlyGoal / 100) / 10).toLocaleString("en-US") + "k" : "$" + Math.round(monthlyGoal).toLocaleString("en-US")) : "$00"}</b><span>{monthlyGoal > 0 ? (monthlyGoal >= 10000 ? "$" + Math.round(monthlyGoal).toLocaleString("en-US") + " USD" : "USD") : "sin definir"}</span></a>
-        <a className="pf-stat" href="#home"><small>% DE CIERRE</small><b className={zero(hasData)}>{hasData ? Math.round(metrics.closingPercent || 0) + "%" : "00%"}</b><span>del mes</span></a>
-      </section>
-      <div className="pf-progress" aria-hidden="true"><i style={{ width: Math.round((completed / totalSteps) * 100) + "%" }} /></div>
-
-      <ProfileSection title="Licencia" icon={Sparkles} className="pf-license">
-        <div className="pf-license-body">
-          <div className="pf-license-top"><TierBadge tier={tier} /><strong>{tier === "staff" ? "Acceso completo del equipo" : tier === "premium" ? "Licencia Premium activa" : "Modo vista"}</strong></div>
-          {data.catalog?.items && <p>Tienes acceso a {planSummary(data.catalog)?.open ?? 0} de {planSummary(data.catalog)?.total ?? 0} módulos.</p>}
-          {tier === "premium" && <p>{user.plan_expires_at ? "Premium vence el " + user.plan_expires_at + "." : "Premium sin vencimiento."}</p>}
-          {tier === "gratis" && <p>Puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
-          {tier === "gratis" && (
-            <Button onClick={onUnlock}><Sparkles size={16} /> Activar mi licencia</Button>
-          )}
-        </div>
-      </ProfileSection>
+      <LicenseMedal tier={tier} summary={data.catalog?.items ? planSummary(data.catalog) : null} expiresAt={user.plan_expires_at} onUnlock={onUnlock} />
 
       {guideSlot}
 
