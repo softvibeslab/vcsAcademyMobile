@@ -190,7 +190,7 @@ function Dial({ model, pace = "", ring = null }) {
 }
 
 /** Tablero «Mi desempeño» con el diseño Centro de control. */
-export function ControlDashboard({ model, gadgets = null }) {
+export function ControlDashboard({ model }) {
   const noData = !model.hasMonthData;
   const ringState = useRingSimulation(noData);
   const sim = noData && ringState.sim ? simulate(ringState.sim.p, { goal: model.goalDefined ? model.goal : 0 }) : null;
@@ -246,7 +246,14 @@ export function ControlDashboard({ model, gadgets = null }) {
         {!model.visitor && !model.goalDefined && <a className="cc-goal-link" href="#profile">Definir meta</a>}
       </section>
 
-      {gadgets}
+      <section className="cc-metrics" aria-label="Mis métricas">
+        <div className="cc-metrics-top"><h3>Mis métricas</h3><span>Se llenan con tu Goal Sheet</span></div>
+        <div className="cc-fn">
+          <div className="cc-step"><small>TOURS / QS</small><b className={(sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.tours : model.text.tours}</b><em>Tours calificados</em></div>
+          <div className="cc-step s2"><small>VENTAS</small><b className={(sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.sales : model.text.sales}</b><em>Ventas del periodo</em></div>
+          <div className="cc-step s3"><small>CIERRE</small><b className={"cc-y" + (sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.closing : model.text.closing}</b><em>Ventas / tours</em></div>
+        </div>
+      </section>
 
       <section className="cc-vpg" aria-label="VPG">
         <div className="cc-vpg-top"><div><h3>VPG</h3><p>Volumen por tour · USD</p></div><div className={"cc-val" + (sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.vpg : model.text.vpg}</div></div>

@@ -17,8 +17,6 @@ import {
 } from "./ui";
 import { PlanCard } from "./Access";
 import { ControlDashboard } from "./ControlDashboard";
-import { GadgetPanel } from "./GadgetPanel";
-import { cmsPermissions } from "./course-model.mjs";
 import { controlModel, readMonthlyGoal, ZERO_COUNT, ZERO_MONEY } from "./control-model.mjs";
 import { LicenseBanner } from "./License";
 import { SmartAgenda } from "./SmartAgenda";
@@ -48,7 +46,7 @@ function readGoal(id) {
     return {};
   }
 }
-export function HomeView({ user, data, onLicense, onLocked, cmsSession }) {
+export function HomeView({ user, data }) {
  const [period,setPeriod]=useState('month');
  const goal=readMonthlyGoal(user.id);
  const model=controlModel({entries:data.entries||[],goal,period});
@@ -59,7 +57,7 @@ export function HomeView({ user, data, onLicense, onLocked, cmsSession }) {
   <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Goal Sheet"/>
   <div className="segmented pilot-periods">{[['today','Hoy'],['week','Semana'],['month','Mes']].map(([value,label])=><button key={value} className={period===value?'selected':''} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
   <div className="pilot-period-label"><span>Periodo visualizado:</span><span className="chip">{period==='today'?'Hoy':period==='week'?'Semana actual':'Mes actual'}</span></div>
-  <ControlDashboard model={model} gadgets={<GadgetPanel model={model} data={data} user={user} canManage={canManage(user)} cmsEdit={cmsPermissions(cmsSession).edit} onLicense={onLicense} onLocked={onLocked} />} />
+  <ControlDashboard model={model} />
   <ChannelBoard metrics={metrics} hasData={entries.length > 0} />
   <Card className="pilot-followups"><div className="section-heading"><div><h2>Follow-ups pendientes</h2><p>Tus siguientes pasos</p></div><a href="#agenda" className="chip">Ver agenda</a></div>{data.reminders.length?data.reminders.slice(0,3).map(r=><div className="list-row" key={r.id}><CalendarDays size={18}/><div><strong>{r.note||'Seguimiento pendiente'}</strong><small>{r.follow_up_date}</small></div></div>):<p className="muted">No tienes seguimientos pendientes. Puedes agregarlos desde el Goal Sheet.</p>}</Card>
   <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>{insight?'Tu siguiente mejora':'Prepara tu próxima conversación'}</h3><p>{insight||'Comparte una objeción o una situación de tu última presentación para practicar con el coach.'}</p><a className="button secondary" href="#coach">Practicar con AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Continuar entrenamiento · {completed} de {data.steps.length} módulos <ArrowRight size={16}/></a></Card>

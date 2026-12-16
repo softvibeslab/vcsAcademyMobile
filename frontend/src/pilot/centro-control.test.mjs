@@ -60,19 +60,21 @@ test("el mapa de calor del mes empieza en lunes y marca hoy", () => {
 
 test("el Home del visitante y el de la cuenta usan el tablero Centro de control y conservan sus botones", async () => {
   const guest = await source("GuestWorkspace.jsx");
-  assert.match(guest, /<ControlDashboard model=\{model\} gadgets=/);
+  assert.match(guest, /<ControlDashboard model=\{model\} \/>/);
   assert.match(guest, /const model = controlModel\(\{ visitor: true \}\);/);
   assert.match(guest, /<VisitorBanner onSignIn=\{\(\) => onSignIn\("home"\)\} \/>/);
   assert.match(guest, /Empieza a explorar/);
   assert.doesNotMatch(guest, /pilot-goal-summary|pilot-home-metrics/);
   const home = await source("Workspace.jsx");
-  assert.match(home, /<ControlDashboard model=\{model\} gadgets=/);
+  assert.match(home, /<ControlDashboard model=\{model\} \/>/);
   assert.doesNotMatch(home, /pilot-goal-summary|pilot-home-metrics/);
   const view = await source("ControlDashboard.jsx");
   assert.match(view, /MI GOAL/);
-  // Roger (15-dic-2026): se quitó TODO el embudo de ventas; en su lugar va el panel de gadgets.
-  assert.doesNotMatch(view, /Embudo de ventas|TOURS → VENTAS → CIERRE|cc-funnel|cc-step|cc-fn-note|Tours calificados/);
-  assert.match(view, /\{gadgets\}/);
+  // Roger (15-dic-2026): sin embudo de ventas ni gadgets; en su lugar la tarjeta «Mis métricas» con las tres cajas.
+  assert.doesNotMatch(view, /Embudo de ventas|TOURS → VENTAS → CIERRE|cc-funnel|cc-arr|cc-fn-bars|cc-fn-note|El embudo se llena|gadget/i);
+  assert.match(view, /aria-label="Mis métricas"/);
+  assert.match(view, /<h3>Mis métricas<\/h3>/);
+  assert.match(view, /Tours calificados/);
   assert.match(view, /Actividad del mes/);
 });
 
@@ -141,4 +143,12 @@ test("el modelo del tablero calcula el semáforo con los registros del Goal Shee
   assert.equal(controlModel({ entries: [sale("2026-12-03", 30000)], goal: 0, today }).paceState, "neutral");
   // Registros solo de meses anteriores cuentan como sin datos del mes.
   assert.equal(controlModel({ entries: [sale("2026-11-03", 90000)], goal: 60000, today }).paceState, "empty");
+});
+
+test("los gadgets se quitaron por completo: sin panel, modelo, estilos, pruebas ni clave de orden", async () => {
+  const { access } = await import("node:fs/promises");
+  for (const f of ["GadgetPanel.jsx", "gadgets-model.mjs", "gadgets.css", "gadgets.test.mjs"])
+    await assert.rejects(access(new URL("./" + f, import.meta.url)));
+  for (const f of ["ControlDashboard.jsx", "Workspace.jsx", "GuestWorkspace.jsx", "control.css"])
+    assert.doesNotMatch(await source(f), /gadget|Acomodar/i);
 });

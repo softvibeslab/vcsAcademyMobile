@@ -65,7 +65,7 @@ export function simulate(percent, { goal = SIM_EXAMPLE_GOAL, today = localDate()
   const actual = Math.round((pace * p) / 100);
   const st = paceStatus({ hasData: true, goalDefined: true, actual: p, pace: 100 });
   const goalPercent = g > 0 ? Math.round((actual / g) * 100) : 0;
-  // Embudo de ejemplo proporcional al avance simulado.
+  // Métricas de ejemplo proporcionales al avance simulado.
   const tours = Math.round((p / 100) * 20);
   const sales = Math.round(tours * 0.4);
   const closing = tours ? Math.round((sales / tours) * 100) : 0;
