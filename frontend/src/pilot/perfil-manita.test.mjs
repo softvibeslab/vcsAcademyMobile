@@ -75,3 +75,17 @@ test("Perfil credencial (propuesta 1): credencial, anillo del Roadmap, marcador 
   assert.match(css, /html\[data-theme="light"\] \.pfc/);
   assert.match(css, /\.pfc-s b\.pfc-zero/);
 });
+
+test("Flechas del aro: junto a la manita, mismas reglas (sin probar, sin datos reales), 2.2 s y reducidas sin animación", async () => {
+  const view = await source("ControlDashboard.jsx");
+  assert.match(view, /interactive && !ring\.tried && !ring\.sim && \(\s*<svg className="cc-dial-arrows"/);
+  assert.match(view, /className="cc-dial-arrows"[^>]*aria-hidden="true"/);
+  assert.match(view, /cc-dial-arrow-ccw/);
+  assert.match(view, /cc-dial-arrow-cw/);
+  const css = await source("control.css");
+  assert.match(css, /\.cc-dial-arrows\{[^}]*pointer-events:none/);
+  assert.match(css, /\.cc-dial-arrow\{[^}]*stroke:var\(--cc-yl\)/);
+  assert.match(css, /\.cc-dial-arrow-cw\{animation:cc-arrow-cw 2\.2s/);
+  assert.match(css, /\.cc-dial-arrow-ccw\{animation:cc-arrow-ccw 2\.2s/);
+  assert.match(css, /prefers-reduced-motion: reduce\)\{\.cc-dial-arrow-cw,\.cc-dial-arrow-ccw\{animation:none/);
+});

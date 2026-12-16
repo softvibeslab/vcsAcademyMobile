@@ -185,6 +185,18 @@ function Dial({ model, pace = "", ring = null }) {
           <Pointer size={22} strokeWidth={2.2} />
         </span>
       )}
+      {interactive && !ring.tried && !ring.sim && (
+        <svg className="cc-dial-arrows" viewBox="0 0 104 104" aria-hidden="true" data-arrows="1">
+          <g className="cc-dial-arrow cc-dial-arrow-ccw">
+            <path d="M46.5 18.5 A34 34 0 0 0 25.4 30.8" />
+            <path d="M30.6 30.2 L25.4 30.8 L26.6 25.7" />
+          </g>
+          <g className="cc-dial-arrow cc-dial-arrow-cw">
+            <path d="M81.4 47 A34 34 0 0 1 73.3 73.2" />
+            <path d="M76.4 68.4 L73.3 73.2 L69.6 68.8" />
+          </g>
+        </svg>
+      )}
       <div className="cc-dial-v">
         {ring?.sim ? (
           <b className={ring.simPace}>{ring.simProgress}</b>

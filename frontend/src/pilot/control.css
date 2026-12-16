@@ -148,3 +148,13 @@ html[data-theme="light"] .pilot-home-page .cc-zero-ch{color:#c81e3a}
 /* Números de «Mis métricas» en blanco, incluidos los 00 sin datos (Roger, 15-dic-2026: «Los números en mis métricas en blanco»). */
 .cc .cc-metrics .cc-step b,.cc .cc-metrics .cc-step b.cc-y,.cc .cc-metrics .cc-step b.cc-zero,.cc .cc-metrics .cc-step b.cc-y.cc-zero,.cc .cc-metrics .cc-step b.cc-ph{color:#ffffff;text-shadow:none}
 html[data-theme="light"] .cc .cc-metrics .cc-step b,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-y,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-zero,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-y.cc-zero,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-ph{color:var(--text)}
+
+/* Flechas junto a la manita del aro (Roger, 15-dic-2026): indican girar en ambos sentidos; mismas reglas que la manita. */
+.cc-dial-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.cc-dial-arrow{fill:none;stroke:var(--cc-yl);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--cc-yl) 55%,transparent))}
+.cc-dial-arrow-cw,.cc-dial-arrow-ccw{transform-origin:52px 52px;transform-box:view-box}
+.cc-dial-arrow-cw{animation:cc-arrow-cw 2.2s ease-in-out infinite}
+.cc-dial-arrow-ccw{animation:cc-arrow-ccw 2.2s ease-in-out infinite}
+@keyframes cc-arrow-cw{0%,100%{opacity:.45;transform:rotate(0deg)}45%{opacity:1;transform:rotate(12deg)}70%{opacity:1;transform:rotate(16deg)}}
+@keyframes cc-arrow-ccw{0%,100%{opacity:.45;transform:rotate(0deg)}45%{opacity:1;transform:rotate(-8deg)}70%{opacity:.8;transform:rotate(-10deg)}}
+@media (prefers-reduced-motion: reduce){.cc-dial-arrow-cw,.cc-dial-arrow-ccw{animation:none;opacity:1}}
