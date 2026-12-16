@@ -9,6 +9,8 @@ import { itemAccess } from "./access-model.mjs";
 import { InstallButton } from "./Install";
 import { Calculators } from "./Workspace";
 import { VISITOR_CTA, VISITOR_TOP_CTA, VISITOR_COPY } from "./visitor-model.mjs";
+import { ControlDashboard } from "./ControlDashboard";
+import { controlModel } from "./control-model.mjs";
 import {
   Header,
   ErrorBox,
@@ -188,8 +190,7 @@ function VisitorHome({ onSignIn }) {
     <div className="pilot-home-page">
       <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Goal Sheet" />
       <VisitorBanner onSignIn={() => onSignIn("home")} />
-      <Card className="pilot-goal-summary"><div className="section-heading"><h2>MI GOAL</h2></div><div className="pilot-goal-values"><div><small>META MENSUAL</small><strong>—</strong></div><div><small>ACTUAL DEL MES</small><strong>—</strong></div><div><small>AVANCE</small><strong>—</strong></div></div><p>Tus metas y resultados aparecen aquí cuando entras con tu cuenta.</p></Card>
-      <div className="pilot-home-metrics">{[["Tours / Qs", "Tours calificados"], ["Ventas", "Ventas del periodo"], ["Cierre", "Ventas / tours calificados"], ["VPG", "Volumen por tour · USD"]].map(([label, caption]) => <Card key={label}><h2>{label}</h2><p>{caption}</p><strong>—</strong><small>Registros del Goal Sheet</small></Card>)}</div>
+      <ControlDashboard model={controlModel({ visitor: true })} />
       <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Empieza a explorar</h2><p>Contenido público disponible sin cuenta</p></div><span className="pilot-tag">VISITANTE</span></div><div className="action-row"><a className="button" href="#coach">Hablar con el AI Coach</a><a className="button secondary" href="#lesson/step_1">Lección 1 · Meet &amp; Greet</a><a className="button secondary" href="#calculators">Calculadoras</a></div><a className="pilot-vault-link" href="#roadmap">Ver el Roadmap de 11 pasos</a></Card>
     </div>
   );

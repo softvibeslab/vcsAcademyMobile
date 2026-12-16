@@ -16,6 +16,8 @@ import {
   ActionStatus,
 } from "./ui";
 import { PlanCard } from "./Access";
+import { ControlDashboard } from "./ControlDashboard";
+import { controlModel, readMonthlyGoal, DASH_PLACEHOLDER } from "./control-model.mjs";
 import { LicenseBanner } from "./License";
 import { SmartAgenda } from "./SmartAgenda";
 export { GoalSheet, CatchUp } from "./Goalsheet.jsx";
@@ -29,11 +31,14 @@ import {
   roleLabel,
 } from "./model.mjs";
 
-function ChannelBoard({ metrics }) {
+function ChannelBoard({ metrics, hasData = true }) {
+  const ph = DASH_PLACEHOLDER;
+  const num = (v) => (hasData ? v || 0 : ph);
+  const usd = (v) => (hasData ? money(v || 0) : "$" + ph);
   const channels = metrics.channels || {};
   const rows = [["agency", "Agencia", channels.agency], ["partners", "Socios", channels.partners]];
   if (channels.unassigned) rows.push(["unassigned", "Sin canal", channels.unassigned]);
-  return <Card className="pilot-channel-card" id="distribucion-canal"><div className="section-heading"><div><h2>Distribución por canal</h2><p>Agencia y Socios, según cada tour</p></div><span className="chip">Canal / Origen</span></div><div className="gs-channel-table">{rows.map(([key, label, bucket]) => <div className="gs-channel-row" key={key}><strong>{label}</strong><div><small>Tours</small><b>{bucket?.qualifiedTours || 0}</b></div><div><small>Ventas</small><b>{bucket?.salesCount || 0}</b></div><div><small>Volumen</small><b>{money(bucket?.volume || 0)}</b></div></div>)}</div>{channels.unassigned ? <p className="fine-print">Sin canal agrupa tours sin origen. Esas ventas y ese volumen no se suman a Agencia ni a Socios.</p> : <p className="fine-print">Cada tour puede marcar Agencia o Socios. Si no lleva canal, no se atribuye a ninguno.</p>}<div className="pilot-home-total">Totales del periodo: {metrics.qualifiedTours} tours · {metrics.salesCount} ventas · {money(metrics.volume)} USD</div></Card>;
+  return <Card className="pilot-channel-card" id="distribucion-canal"><div className="section-heading"><div><h2>Distribución por canal</h2><p>Agencia y Socios, según cada tour</p></div><span className="chip">Canal / Origen</span></div><div className="gs-channel-table">{rows.map(([key, label, bucket]) => <div className="gs-channel-row" key={key}><strong>{label}</strong><div><small>Tours</small><b>{num(bucket?.qualifiedTours)}</b></div><div><small>Ventas</small><b>{num(bucket?.salesCount)}</b></div><div><small>Volumen</small><b>{usd(bucket?.volume)}</b></div></div>)}</div>{channels.unassigned ? <p className="fine-print">Sin canal agrupa tours sin origen. Esas ventas y ese volumen no se suman a Agencia ni a Socios.</p> : <p className="fine-print">Cada tour puede marcar Agencia o Socios. Si no lleva canal, no se atribuye a ninguno.</p>}<div className="pilot-home-total">Totales del periodo: {num(metrics.qualifiedTours)} tours · {num(metrics.salesCount)} ventas · {usd(metrics.volume)} USD</div></Card>;
 }
 function readGoal(id) {
   try {
@@ -44,20 +49,17 @@ function readGoal(id) {
 }
 export function HomeView({ user, data }) {
  const [period,setPeriod]=useState('month');
- const entries=periodEntries(data.entries,period), metrics=metricsFor(entries),goal=readGoal(user.id);
- const activeGoal=goal.month===localDate().slice(0,7)?Number(goal.amount)||0:0;
- const monthVolume=metricsFor(periodEntries(data.entries,'month')).volume;
- const percent=activeGoal?Math.round(monthVolume/activeGoal*100):0;
+ const goal=readMonthlyGoal(user.id);
+ const model=controlModel({entries:data.entries||[],goal,period});
+ const entries=periodEntries(data.entries,period), metrics=metricsFor(entries);
  const insight=data.entries.find(e=>e.smart_agent_insight)?.smart_agent_insight;
  const completed=data.steps.filter(s=>s.status==='completed').length;
  return <div className="pilot-home-page">
   <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Goal Sheet"/>
   <div className="segmented pilot-periods">{[['today','Hoy'],['week','Semana'],['month','Mes']].map(([value,label])=><button key={value} className={period===value?'selected':''} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
   <div className="pilot-period-label"><span>Periodo visualizado:</span><span className="chip">{period==='today'?'Hoy':period==='week'?'Semana actual':'Mes actual'}</span></div>
-  <Card className="pilot-goal-summary"><div className="section-heading"><h2>MI GOAL</h2><a href="#profile" className="chip">{activeGoal?'Ajustar meta':'Definir meta'}</a></div><div className="pilot-goal-values"><div><small>META MENSUAL</small><strong>{activeGoal?money(activeGoal):'Sin definir'}</strong></div><div><small>ACTUAL DEL MES</small><strong>{money(monthVolume)}</strong></div><div><small>AVANCE</small><strong>{activeGoal?percent+'%':'—'}</strong></div></div><div className="progress"><span style={{width:Math.min(100,percent)+'%'}}/></div><p>Volumen en USD · Tu meta y los registros de tu cuenta.</p></Card>
-  <div className="pilot-home-metrics">{[['Tours / Qs',metrics.qualifiedTours,'Tours calificados'],['Ventas',metrics.salesCount,'Ventas del periodo'],['Cierre',metrics.closingPercent+'%','Ventas / tours calificados'],['VPG',money(metrics.vpg),'Volumen por tour · USD']].map(([label,value,caption])=><Card key={label}><h2>{label}</h2><p>{caption}</p><strong>{value}</strong><small>Registros del Goal Sheet</small></Card>)}</div>
-  <ChannelBoard metrics={metrics} />
-  <Card className="pilot-activity-card"><div className="section-heading"><h2>Actividad del periodo</h2><small>{entries.length} registros</small></div>{entries.length?<div className="bar-chart">{entries.slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.seq||0)-(b.seq||0)).slice(-10).map(e=>{const volumes=entries.map(x=>Number(x.sales_volume)||0);const max=Math.max(1,...volumes);return <div key={e.id||e.date+e.seq}><div className="bar-track"><span style={{height:Math.max(8,(Number(e.sales_volume)||0)/max*100)+'%'}}/></div><small>{e.date.slice(5)}</small></div>})}</div>:<p className="muted">Tu actividad aparecerá aquí cuando registres tu primer Goal Sheet.</p>}</Card>
+  <ControlDashboard model={model} periodLabel={period==='today'?'Hoy':period==='week'?'Semana actual':'Mes actual'} />
+  <ChannelBoard metrics={metrics} hasData={entries.length > 0} />
   <Card className="pilot-followups"><div className="section-heading"><div><h2>Follow-ups pendientes</h2><p>Tus siguientes pasos</p></div><a href="#agenda" className="chip">Ver agenda</a></div>{data.reminders.length?data.reminders.slice(0,3).map(r=><div className="list-row" key={r.id}><CalendarDays size={18}/><div><strong>{r.note||'Seguimiento pendiente'}</strong><small>{r.follow_up_date}</small></div></div>):<p className="muted">No tienes seguimientos pendientes. Puedes agregarlos desde el Goal Sheet.</p>}</Card>
   <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>{insight?'Tu siguiente mejora':'Prepara tu próxima conversación'}</h3><p>{insight||'Comparte una objeción o una situación de tu última presentación para practicar con el coach.'}</p><a className="button secondary" href="#coach">Practicar con AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Continuar entrenamiento · {completed} de {data.steps.length} módulos <ArrowRight size={16}/></a></Card>
   <Card className="pilot-home-goalsheet"><div className="pilot-vault-heading"><span className="tile-icon"><Target size={22}/></span><div><h2>Completar Smart Goal Sheet</h2><p>Cuestionarios en Bóveda → Smart Goal Sheet</p></div></div><a className="button" href="#goalsheet">Ir a Smart Goal Sheet <ArrowRight size={18}/></a></Card>
