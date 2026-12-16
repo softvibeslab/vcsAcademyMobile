@@ -30,6 +30,49 @@ export function readMonthlyGoal(userId, storage, today = localDate()) {
 }
 
 /**
+ * Semáforo de ritmo de meta (Roger, 15-dic-2026: «When under budget red can work like on zeroes»).
+ * Ritmo esperado:
+ * - Mes: meta mensual × (día del mes / días del mes), contando hoy.
+ * - Semana: meta mensual / días del mes × días transcurridos de la semana (lunes = 1 … hoy).
+ * - Hoy: meta mensual / días del mes.
+ * Semana y Hoy se comparan contra el volumen del periodo elegido; Mes contra el volumen del mes.
+ */
+export function daysInMonth(today = localDate()) {
+  const [y, m] = today.slice(0, 7).split("-").map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+export function goalPace(goal, period = "month", today = localDate()) {
+  const g = Number(goal) || 0;
+  if (g <= 0) return 0;
+  const dim = daysInMonth(today);
+  const daily = g / dim;
+  if (period === "today") return daily;
+  if (period === "week") {
+    const dow = (new Date(today + "T12:00:00").getDay() + 6) % 7;
+    return daily * (dow + 1);
+  }
+  return daily * Number(today.slice(8, 10));
+}
+
+export const PACE_LABELS = Object.freeze({
+  empty: "EN ESPERA DE DATOS",
+  red: "BAJO META",
+  yellow: "CERCA DE LA META",
+  green: "EN META",
+  neutral: "SIN META DEFINIDA",
+});
+
+/** Estado del semáforo: empty (sin datos, rojo), neutral (sin meta, verde), red (<80%), yellow (80–99.99%), green (≥100%). */
+export function paceStatus({ hasData, goalDefined, actual, pace }) {
+  if (!hasData) return { state: "empty", ratio: null };
+  if (!goalDefined || !(pace > 0)) return { state: "neutral", ratio: null };
+  const ratio = (Number(actual) || 0) / pace;
+  const state = ratio < 0.8 ? "red" : ratio < 1 ? "yellow" : "green";
+  return { state, ratio };
+}
+
+/**
  * Modelo de vista del tablero.
  * - entries: registros del Goal Sheet de la cuenta (vacío para visitante).
  * - goal: meta mensual en USD (0 = sin definir).
@@ -61,6 +104,17 @@ export function controlModel({ entries = [], goal = 0, period = "month", today =
     vpg: metrics.vpg,
     monthRecords: monthEntries.length,
     heatmap: monthHeatmap(monthEntries, today),
+    pace: goalPace(goal, period, today),
+    paceActual: period === "month" ? month.volume : metrics.volume,
+    ...(() => {
+      const st = paceStatus({
+        hasData: period === "month" ? hasMonthData : hasPeriodData,
+        goalDefined,
+        actual: period === "month" ? month.volume : metrics.volume,
+        pace: goalPace(goal, period, today),
+      });
+      return { paceState: st.state, paceRatio: st.ratio, paceLabel: PACE_LABELS[st.state] };
+    })(),
     text: {
       actual: metricText(month.volume, { hasData: hasMonthData, prefix: "$" }),
       goal: metricText(goal, { hasData: goalDefined, prefix: "$" }),

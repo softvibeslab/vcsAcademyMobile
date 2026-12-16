@@ -108,3 +108,21 @@ html[data-theme="light"] .cc-hero-top h2,html[data-theme="light"] .cc-sub b,html
  .cc-step b{font-size:20px}.cc-step b.cc-ph{font-size:14px}
  .cc-dial{width:92px;height:92px}.cc-dial svg{width:92px;height:92px}
 }
+
+/* Semáforo de ritmo de meta (Roger, 15-dic-2026). Rojo bajo ritmo o sin datos, amarillo cerca, verde en meta. */
+.cc{--cc-r:#ff4d5e;--cc-rglow:0 0 12px color-mix(in srgb,#ff4d5e 50%,transparent)}
+html[data-theme="light"] .cc{--cc-r:#c81e3a;--cc-rglow:none}
+.cc .cc-pace-red,.cc .cc-pace-empty,.cc .cc-zero{color:var(--cc-r);text-shadow:var(--cc-rglow)}
+.cc .cc-pace-yellow{color:var(--cc-y);text-shadow:var(--cc-yglow)}
+.cc .cc-pace-green,.cc .cc-pace-neutral{color:var(--cc-num);text-shadow:var(--cc-glow)}
+.cc .cc-status.cc-pace-red,.cc .cc-status.cc-pace-empty,.cc .cc-status.cc-pace-yellow,.cc .cc-status.cc-pace-green,.cc .cc-status.cc-pace-neutral{text-shadow:none}
+.cc-status.cc-pace-red i,.cc-status.cc-pace-empty i{background:var(--cc-r);box-shadow:0 0 8px var(--cc-r)}
+.cc-status.cc-pace-yellow i{background:var(--cc-y);box-shadow:0 0 8px var(--cc-y)}
+.cc-status.cc-pace-green i,.cc-status.cc-pace-neutral i{background:var(--cc-g);box-shadow:0 0 8px var(--cc-g)}
+.cc-dial-fill.cc-pace-red,.cc-dial-fill.cc-pace-empty{stroke:var(--cc-r);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cc-r) 60%,transparent))}
+.cc-dial-fill.cc-pace-yellow{stroke:var(--cc-y);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cc-y) 60%,transparent))}
+.cc-hero-row .cc-bar i.cc-pace-red,.cc-hero-row .cc-bar i.cc-pace-empty{background:var(--cc-r)}
+.cc-hero-row .cc-bar i.cc-pace-yellow{background:var(--cc-y)}
+.cc[data-pace="empty"] .cc-dial-dots{stroke:color-mix(in srgb,var(--cc-r) 38%,transparent)}
+.pilot-home-page .cc-zero-ch{color:#ff4d5e}
+html[data-theme="light"] .pilot-home-page .cc-zero-ch{color:#c81e3a}

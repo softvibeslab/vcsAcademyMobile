@@ -89,3 +89,51 @@ test("el amarillo es acento secundario solo en el tablero Centro de control; el 
   const view = await source("ControlDashboard.jsx");
   assert.match(view, /cc-step s3"><small>CIERRE<\/small><b className=\{"cc-y"/);
 });
+
+import { goalPace, paceStatus, daysInMonth, PACE_LABELS } from "./control-model.mjs";
+
+test("el ritmo de meta del mes es meta × día / días del mes, con límites de mes", () => {
+  assert.equal(daysInMonth("2026-12-15"), 31);
+  assert.equal(daysInMonth("2027-02-10"), 28);
+  assert.equal(daysInMonth("2028-02-10"), 29);
+  assert.equal(goalPace(31000, "month", "2026-12-01"), 1000);
+  assert.equal(goalPace(31000, "month", "2026-12-15"), 15000);
+  assert.equal(goalPace(31000, "month", "2026-12-31"), 31000);
+  assert.equal(goalPace(28000, "month", "2027-02-28"), 28000);
+  assert.equal(goalPace(29000, "month", "2028-02-29"), 29000);
+  assert.equal(goalPace(0, "month", "2026-12-15"), 0);
+});
+
+test("Semana y Hoy reparten la meta mensual por igual entre los días del mes", () => {
+  // 15-dic-2026 es martes: 2 días de semana transcurridos.
+  assert.equal(goalPace(31000, "today", "2026-12-15"), 1000);
+  assert.equal(goalPace(31000, "week", "2026-12-15"), 2000);
+  // 14-dic-2026 es lunes: 1 día.
+  assert.equal(goalPace(31000, "week", "2026-12-14"), 1000);
+  // 20-dic-2026 es domingo: 7 días.
+  assert.equal(goalPace(31000, "week", "2026-12-20"), 7000);
+});
+
+test("umbrales del semáforo: rojo <80%, amarillo 80–99%, verde ≥100%; sin datos rojo; sin meta verde neutro", () => {
+  assert.equal(paceStatus({ hasData: false, goalDefined: true, actual: 0, pace: 100 }).state, "empty");
+  assert.equal(paceStatus({ hasData: true, goalDefined: false, actual: 500, pace: 0 }).state, "neutral");
+  assert.equal(paceStatus({ hasData: true, goalDefined: true, actual: 79.9, pace: 100 }).state, "red");
+  assert.equal(paceStatus({ hasData: true, goalDefined: true, actual: 80, pace: 100 }).state, "yellow");
+  assert.equal(paceStatus({ hasData: true, goalDefined: true, actual: 99.9, pace: 100 }).state, "yellow");
+  assert.equal(paceStatus({ hasData: true, goalDefined: true, actual: 100, pace: 100 }).state, "green");
+  assert.equal(paceStatus({ hasData: true, goalDefined: true, actual: 150, pace: 100 }).state, "green");
+  assert.deepEqual({ ...PACE_LABELS }, { empty: "EN ESPERA DE DATOS", red: "BAJO META", yellow: "CERCA DE LA META", green: "EN META", neutral: "SIN META DEFINIDA" });
+});
+
+test("el modelo del tablero calcula el semáforo con los registros del Goal Sheet", () => {
+  const today = "2026-12-15"; // ritmo del mes: 60000 × 15/31 ≈ 29032
+  const sale = (date, vol) => ({ date, tour_outcome: "qualified", sales_outcome: "sold", sales_volume: vol, number_of_sales: 1 });
+  assert.equal(controlModel({ visitor: true, today }).paceState, "empty");
+  assert.equal(controlModel({ entries: [], goal: 60000, today }).paceLabel, "EN ESPERA DE DATOS");
+  assert.equal(controlModel({ entries: [sale("2026-12-03", 10000)], goal: 60000, today }).paceState, "red");
+  assert.equal(controlModel({ entries: [sale("2026-12-03", 26000)], goal: 60000, today }).paceState, "yellow");
+  assert.equal(controlModel({ entries: [sale("2026-12-03", 30000)], goal: 60000, today }).paceLabel, "EN META");
+  assert.equal(controlModel({ entries: [sale("2026-12-03", 30000)], goal: 0, today }).paceState, "neutral");
+  // Registros solo de meses anteriores cuentan como sin datos del mes.
+  assert.equal(controlModel({ entries: [sale("2026-11-03", 90000)], goal: 60000, today }).paceState, "empty");
+});
