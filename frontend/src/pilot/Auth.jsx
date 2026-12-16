@@ -10,7 +10,7 @@ import {
 import { Button, Field, useAction, ActionStatus } from "./ui";
 import { RegisterForm } from "./Access";
 import GoogleButton from "./GoogleButton";
-import { readSignupRole, rememberSignupRole, signupRoleInfo } from "./signup-role-model.mjs";
+import { readSignupRole, rememberSignupRole, signupRoleInfo, SHOW_REGISTER_SCREEN, resolveAccessView } from "./signup-role-model.mjs";
 const views = [
   "welcome",
   "intro",
@@ -23,7 +23,7 @@ const views = [
 ];
 function readView(fallback) {
   const [group, view] = location.hash.slice(1).split("/");
-  return group === "access" && views.includes(view) ? view : fallback;
+  return group === "access" && views.includes(view) ? resolveAccessView(view) : fallback;
 }
 export default function Auth({
   api,
@@ -46,6 +46,7 @@ export default function Auth({
     );
   const action = useAction();
   function setView(next) {
+    next = resolveAccessView(next);
     action.reset();
     setViewState(next);
     location.hash = "access/" + next;
@@ -57,7 +58,14 @@ export default function Auth({
     setView("login");
   }
   useEffect(() => {
+    // Registro oculto: #access/register directo se redirige a #access/login (sin dejar entrada en el historial).
+    const redirectHiddenRegister = () => {
+      if (SHOW_REGISTER_SCREEN || !/^#access\/register(?:[/?].*)?$/.test(location.hash)) return;
+      history.replaceState(null, "", location.pathname + location.search + "#access/login");
+    };
+    redirectHiddenRegister();
     const change = () => {
+      redirectHiddenRegister();
       setViewState(readView(initialView));
       action.reset();
     };
@@ -292,7 +300,7 @@ export default function Auth({
               >
                 {view === "login" ? "Volver" : "Volver al inicio de sesión"}
               </button>
-              {view === "login" && (
+              {view === "login" && SHOW_REGISTER_SCREEN && (
                 <>
                   <br />
                   <button

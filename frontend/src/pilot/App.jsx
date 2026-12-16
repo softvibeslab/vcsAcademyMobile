@@ -43,6 +43,7 @@ import { CourseCatalog, CoursePage } from "./Courses";
 import CourseCms from "./CourseCms";
 import { cmsPermissions } from "./course-model.mjs";
 import { showPublicCover, coverAuthEntry, takePracticeIntent } from "./public-home-model.mjs";
+import { resolveAccessView } from "./signup-role-model.mjs";
 import { TourDiary } from "./TourVisits";
 import { Team, Admin } from "./Management";
 import "./styles.css";
@@ -287,9 +288,10 @@ function App() {
           location.hash = "access/login";
         }}
         onRegister={(destination) => {
-          setAuthEntry({ view: "register", destination });
+          const view = resolveAccessView("register");
+          setAuthEntry({ view, destination });
           setGuest(false);
-          location.hash = "access/register";
+          location.hash = "access/" + view;
         }}
         onRestart={() => {
           setAuthEntry({ view: "intro", destination: route });

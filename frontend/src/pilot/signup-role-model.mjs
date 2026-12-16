@@ -35,3 +35,18 @@ export function rememberSignupRole(storage, role) {
 export function signupRoleInfo(role) {
   return SIGNUP_ROLES.find((item) => item.id === normalizeSignupRole(role));
 }
+
+// Pantalla «Crea tu cuenta gratis» (#access/register). Roger pidió quitarla POR AHORA
+// (15-dic-2026) y dirá después dónde ponerla: el componente RegisterForm se conserva intacto.
+// Con false, después del perfil se va a #access/login (que ya entra o crea la cuenta con Google),
+// ningún botón lleva al registro y quien abra #access/register directo cae en #access/login.
+// Para volver a mostrarla basta con poner true.
+export const SHOW_REGISTER_SCREEN = false;
+
+/** Vista que sigue después de elegir perfil. */
+export const AFTER_PROFILE_VIEW = SHOW_REGISTER_SCREEN ? "register" : "login";
+
+/** Vista de acceso pedida (hash, entrada desde invitado…): el registro oculto se convierte en inicio de sesión. */
+export function resolveAccessView(view) {
+  return view === "register" && !SHOW_REGISTER_SCREEN ? "login" : view;
+}
