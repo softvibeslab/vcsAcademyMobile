@@ -176,7 +176,7 @@ export function GuideCard({ user, data, guide, setGuide, onOpen }) {
       <div className="pilot-guide-card-head">
         <span className="tile-icon"><Compass size={18} /></span>
         <div>
-          <strong>{progress.complete ? "¡Completaste tus primeros pasos!" : "Tus primeros pasos"}</strong>
+          <strong>{progress.complete ? "¡Completaste tus primeros pasos!" : "Comienza aquí"}</strong>
           <small>{progress.done} de {progress.total} · {progress.complete ? "Ya probaste los casos de uso principales." : "Siguiente: " + progress.next.title}</small>
         </div>
         <button className="text-button" onClick={() => setGuide({ ...guide, hidden: true })}>Ocultar</button>

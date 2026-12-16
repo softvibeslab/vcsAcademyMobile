@@ -67,3 +67,8 @@ button.roadmap-step{width:100%;text-align:left;font:inherit;color:inherit;cursor
 .pilot-license-fieldset{border:0;margin:0;padding:0;min-width:0;display:contents}
 .pilot-license-fieldset:disabled{display:block}.pilot-license-fieldset:disabled>*{opacity:.55}
 .pilot-license-fieldset:disabled input,.pilot-license-fieldset:disabled textarea,.pilot-license-fieldset:disabled select,.pilot-license-fieldset:disabled button{cursor:not-allowed}
+/* Botón suelto de modo vista (visitante: «Regístrate»; con cuenta sin licencia: «Activar licencia»). */
+.pilot-viewmode-cta{display:flex;justify-content:flex-start;margin:0 0 14px}
+.pilot-viewmode-cta .button{min-height:38px;padding:0 18px;font-size:14px;width:auto}
+.pilot-viewmode-cta.compact{margin:0 0 12px}
+.pilot-viewmode-cta.compact .button{min-height:34px;padding:0 14px;font-size:13px}

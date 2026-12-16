@@ -46,7 +46,7 @@ export function LockedPanel({ level, onLocked, back = "roadmap", backLabel = "Ro
   );
 }
 /** Ruta de aprendizaje. Sin `course` es el Blueprint Top Producer; con `course` muestra ese curso. */
-export function Roadmap({ api, data, revision, onLocked, course, user }) {
+export function Roadmap({ api, data, revision, onLocked, course, user, lockedLabel }) {
   const completed=data.steps.filter(s=>s.status==='completed').length;
   const next=data.steps.find(s=>s.status!=='completed'&&stepAction(s).kind==='open')||data.steps.find(s=>s.status!=='completed')||data.steps[0];
   const lockedCount=premiumLockedCount(data.steps);
@@ -65,7 +65,7 @@ export function Roadmap({ api, data, revision, onLocked, course, user }) {
     </section>
     {user&&api&&<LatestVisitLearning api={api} data={data} revision={revision} />}
     <div className="pilot-list-heading"><h2>{!course||course.id==='top-producer'?'TU BLUEPRINT':'TU RUTA'} DE {data.steps.length} MÓDULOS</h2><span>{completed} / {data.steps.length} listos</span></div>
-    <div className="roadmap">{data.steps.map((step,i)=>{const act=stepAction(step);const cls='roadmap-step '+(step.status==='completed'?'completed':'')+(step===next?' current':'')+(act.kind!=='open'?' locked lock-'+act.kind:'');const inner=<><span className="step-number">{step.status==='completed'?<Check size={18}/>:act.kind==='plan'?<Lock size={16}/>:i+1}</span><div><h2>{i+1}. {step.title}</h2><small>{step.status==='completed'?'COMPLETADO':act.kind==='progress'?'COMPLETA EL PASO ANTERIOR':act.kind==='plan'?'BLOQUEADO':'DISPONIBLE'} <LevelTag level={step.level} allowed={act.kind!=='plan'}/></small><p>{step.description}</p></div><span className="pilot-step-action">{act.label}</span></>;return act.kind==='open'?<a className={cls} href={'#lesson/'+step.id} key={step.id}>{inner}</a>:act.kind==='plan'?<button type="button" className={cls} key={step.id} onClick={()=>onLocked?.(act.level)}>{inner}</button>:<div className={cls} key={step.id} aria-disabled="true">{inner}</div>})}</div>
+    <div className="roadmap">{data.steps.map((step,i)=>{const act=stepAction(step);const cls='roadmap-step '+(step.status==='completed'?'completed':'')+(step===next?' current':'')+(act.kind!=='open'?' locked lock-'+act.kind:'');const inner=<><span className="step-number">{step.status==='completed'?<Check size={18}/>:act.kind==='plan'?<Lock size={16}/>:i+1}</span><div><h2>{i+1}. {step.title}</h2><small>{step.status==='completed'?'COMPLETADO':act.kind==='progress'?'COMPLETA EL PASO ANTERIOR':act.kind==='plan'?'BLOQUEADO':'DISPONIBLE'} <LevelTag level={step.level} allowed={act.kind!=='plan'}/></small><p>{step.description}</p></div><span className="pilot-step-action">{act.kind === 'plan' && lockedLabel ? lockedLabel(act) : act.label}</span></>;return act.kind==='open'?<a className={cls} href={'#lesson/'+step.id} key={step.id}>{inner}</a>:act.kind==='plan'?<button type="button" className={cls} key={step.id} onClick={()=>onLocked?.(act.level)}>{inner}</button>:<div className={cls} key={step.id} aria-disabled="true">{inner}</div>})}</div>
     {lockedCount>0&&<section className="pilot-unlock-cta"><div><strong>{lockedCount} {lockedCount===1?'paso más':'pasos más'} con Premium</strong><small>Activa tu licencia con el código de tu academia.</small></div><button className="button" onClick={()=>onLocked?.('premium')}>Desbloquear premium</button></section>}
   </div>;
 }

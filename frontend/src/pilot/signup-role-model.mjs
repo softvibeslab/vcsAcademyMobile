@@ -50,3 +50,9 @@ export const AFTER_PROFILE_VIEW = SHOW_REGISTER_SCREEN ? "register" : "login";
 export function resolveAccessView(view) {
   return view === "register" && !SHOW_REGISTER_SCREEN ? "login" : view;
 }
+
+// Después del perfil, ni crear cuenta ni iniciar sesión (Roger, 15-dic-2026: «vamos a quitar la 4a
+// y la 4b por ahora, más tarde la acomodo»). Con true, «Continuar» en el perfil entra directo a la app
+// como VISITANTE (sin sesión), en modo vista. La pantalla #access/login sigue existiendo fuera del
+// flujo principal (enlace «Inicia sesión» de la portada y CTA del visitante).
+export const SKIP_AUTH_AFTER_PROFILE = true;

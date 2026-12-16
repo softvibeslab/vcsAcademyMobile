@@ -1,6 +1,7 @@
-// Aviso de «modo vista»: sin licencia activa se ve todo, pero capturar datos pide licencia.
+// Modo vista (sin licencia activa): antes era un aviso con candado, «Modo vista» y texto.
+// Roger pidió (15-dic-2026) dejar SOLO el botón «Activar licencia», compacto y arriba, en todos los lugares
+// donde aparecía el aviso. La acción es la misma (onActivate).
 import React from "react";
-import { Lock } from "lucide-react";
 import { licenseCopy, licenseLang } from "./license-model.mjs";
 
 function copy() {
@@ -9,20 +10,12 @@ function copy() {
 
 export function LicenseBanner({ onActivate, compact = false }) {
   const t = copy();
+  if (!onActivate) return null;
   return (
-    <section className={"pilot-license-banner" + (compact ? " compact" : "")} role="note" aria-label={t.title}>
-      <span className="pilot-license-icon" aria-hidden="true">
-        <Lock size={18} />
-      </span>
-      <div>
-        <strong>{t.title}</strong>
-        <p>{compact ? t.short : t.body}</p>
-      </div>
-      {onActivate && (
-        <button type="button" className="button" onClick={onActivate}>
-          {t.cta}
-        </button>
-      )}
-    </section>
+    <div className={"pilot-viewmode-cta" + (compact ? " compact" : "")}>
+      <button type="button" className="button" onClick={onActivate}>
+        {t.cta}
+      </button>
+    </div>
   );
 }

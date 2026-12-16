@@ -10,7 +10,7 @@ import {
 import { Button, Field, useAction, ActionStatus } from "./ui";
 import { RegisterForm } from "./Access";
 import GoogleButton from "./GoogleButton";
-import { readSignupRole, rememberSignupRole, signupRoleInfo, SHOW_REGISTER_SCREEN, resolveAccessView } from "./signup-role-model.mjs";
+import { readSignupRole, rememberSignupRole, signupRoleInfo, SHOW_REGISTER_SCREEN, SKIP_AUTH_AFTER_PROFILE, resolveAccessView } from "./signup-role-model.mjs";
 const views = [
   "welcome",
   "intro",
@@ -32,6 +32,7 @@ export default function Auth({
   toggleTheme,
   initialView = "welcome",
   initialDestination = "home",
+  onVisitor,
 }) {
   const [view, setViewState] = useState(() => readView(initialView)),
     [destination, setDestination] = useState(initialDestination),
@@ -113,7 +114,7 @@ export default function Auth({
   const goHome = () => {
     location.hash = "home";
   };
-  if (["welcome", "intro", "profile"].includes(view)) return <Onboarding {...{view,setView,role,setRole,loginFrom,goHome,theme,toggleTheme}}/>;
+  if (["welcome", "intro", "profile"].includes(view)) return <Onboarding {...{view,setView,role,setRole,loginFrom,goHome,theme,toggleTheme,onVisitor}}/>;
   return (
     <div className="auth-page">
       <div className="auth-top">

@@ -1,13 +1,14 @@
 import {CoachIllustration} from "./Onboarding";
 import React, { useEffect, useState } from "react";
-import { Home, Route, Bot, LayoutGrid, User, Sun, Moon } from "lucide-react";
-import { Roadmap, Vault, LockedPanel } from "./Learning";
+import { Home, Route, Bot, LayoutGrid, User, Sun, Moon, X } from "lucide-react";
+import { Roadmap, Vault } from "./Learning";
 import { CourseContent } from "./CourseReader";
 import { CourseCatalog, CoursePage } from "./Courses";
-import { UnlockSheet } from "./Access";
+import { LevelTag } from "./Access";
 import { itemAccess } from "./access-model.mjs";
 import { InstallButton } from "./Install";
 import { Calculators } from "./Workspace";
+import { VISITOR_CTA, VISITOR_TOP_CTA, VISITOR_COPY } from "./visitor-model.mjs";
 import {
   Header,
   ErrorBox,
@@ -26,16 +27,74 @@ const nav = [
   ["vault", "Bóveda", LayoutGrid],
   ["profile", "Perfil", User],
 ];
-function GuestCoach({ api, onAccess, destination = "roleplay" }) {
+
+/** Botón del CTA del visitante (constante VISITOR_CTA en visitor-model.mjs). */
+function VisitorCta({ onSignIn, secondary = false, destination }) {
+  return (
+    <Button secondary={secondary} onClick={() => onSignIn(destination)}>
+      {VISITOR_CTA.label}
+    </Button>
+  );
+}
+
+/** Botón suelto arriba (sin caja explicativa): «Regístrate» -> destino de VISITOR_TOP_CTA. */
+function VisitorBanner({ onSignIn }) {
+  return (
+    <div className="pilot-viewmode-cta pilot-visitor-top-cta">
+      <button type="button" className="button" onClick={() => onSignIn()}>
+        {VISITOR_TOP_CTA.label}
+      </button>
+    </div>
+  );
+}
+
+/** Sección que necesita cuenta: estado bloqueado de modo vista con el CTA del visitante. */
+function VisitorLocked({ level = "gratis", onSignIn, back = "vault", backLabel = "Bóveda", title }) {
+  const license = level === "premium";
+  return (
+    <>
+      {back && <Back to={back}>{backLabel}</Back>}
+      <VisitorBanner onSignIn={onSignIn} />
+      <Card className="pilot-locked-panel">
+        <LevelTag level={level} allowed={false} />
+        {title && <p className="fine-print">{title}</p>}
+        <h2>{license ? VISITOR_COPY.lockedLicenseTitle : VISITOR_COPY.lockedAccountTitle}</h2>
+        <p>{license ? VISITOR_COPY.lockedLicenseBody : VISITOR_COPY.lockedAccountBody}</p>
+        <VisitorCta onSignIn={onSignIn} />
+      </Card>
+    </>
+  );
+}
+
+/** Hoja inferior cuando el visitante toca un paso bloqueado del Roadmap. */
+function VisitorSheet({ level, onClose, onSignIn }) {
+  const license = level === "premium";
+  return (
+    <div className="pilot-sheet-backdrop" role="presentation" onClick={onClose}>
+      <section className="pilot-sheet" role="dialog" aria-modal="true" aria-labelledby="visitor-sheet-title" onClick={(e) => e.stopPropagation()}>
+        <button className="pilot-sheet-close" aria-label="Cerrar" onClick={onClose}><X size={20} /></button>
+        <LevelTag level={level} allowed={false} />
+        <h2 id="visitor-sheet-title">{license ? VISITOR_COPY.lockedLicenseTitle : VISITOR_COPY.lockedAccountTitle}</h2>
+        <p>{license ? VISITOR_COPY.lockedLicenseBody : VISITOR_COPY.lockedAccountBody}</p>
+        <VisitorCta onSignIn={onSignIn} />
+      </section>
+    </div>
+  );
+}
+
+/** AI Coach del visitante: usa el chat público (/api/smart-agent/public-chat), sin guardar nada. */
+function GuestCoach({ api, onSignIn, roleplay = false, destination = "roleplay" }) {
   const [message, setMessage] = useState(""),
     [messages, setMessages] = useState([]);
   const action = useAction();
+  if (roleplay)
+    return <VisitorLocked level="premium" onSignIn={() => onSignIn(destination)} back="coach" backLabel="AI Coach" title="Roleplay" />;
   return (
     <>
       <Header
-        eyebrow="AI SALES COACH · INVITADO"
+        eyebrow="AI SALES COACH · VISITANTE"
         title="Entrena para tu próxima conversación."
-        subtitle="Explora el método con el coach. Tu conversación se borra al salir de esta pantalla."
+        subtitle="Conversa con el coach. Tu conversación no se guarda y se borra al salir de esta pantalla."
       />
       <Card>
         <div className="pilot-coach-intro"><CoachIllustration intro/><div><h2>Tu AI Sales Coach</h2><p>Vamos a preparar tu próxima conversación.</p></div></div><div className="pilot-coach-prompts">{["Preparar presentación","Practicar objeción","Revisar pitch"].map(text=><button key={text} onClick={()=>setMessage(text)}>{text}</button>)}</div>
@@ -84,18 +143,17 @@ function GuestCoach({ api, onAccess, destination = "roleplay" }) {
           </Button>
           <ActionStatus action={action} />
         </form>
-        <div className="notice">
-          Inicia sesión para practicar un roleplay y enviarlo a evaluación.
-        </div>
-        <Button secondary onClick={() => onAccess(destination)}>
-          Practicar roleplay con mi cuenta
-        </Button>
+      </Card>
+      <Card>
+        <h2>Roleplay</h2>
+        <p className="notice">El roleplay con evaluación se abre con tu cuenta y licencia activa.</p>
+        <VisitorCta onSignIn={() => onSignIn("roleplay")} secondary />
       </Card>
     </>
   );
 }
 /** Lección pública con contenido real del servidor (nivel Público). */
-function GuestLesson({ api, id, onLocked, onRegister }) {
+function GuestLesson({ api, id, onLocked, onSignIn }) {
   const [state, setState] = useState({ busy: true });
   useEffect(() => {
     let live = true;
@@ -108,7 +166,7 @@ function GuestLesson({ api, id, onLocked, onRegister }) {
     };
   }, [api, id]);
   if (state.busy) return <Card><p>Cargando…</p></Card>;
-  if (state.requires) return <LockedPanel level={state.requires} onLocked={onLocked} />;
+  if (state.requires) return <VisitorLocked level={state.requires} onSignIn={onSignIn} back="roadmap" backLabel="Roadmap" />;
   if (!state.step) return <ErrorBox error={state.error} />;
   const data = state.step;
   return (
@@ -117,9 +175,23 @@ function GuestLesson({ api, id, onLocked, onRegister }) {
       <Header eyebrow={"PASO " + data.step_number + " · PÚBLICO"} title={data.title} subtitle={data.description} />
       <Card>
         <CourseContent step={data} api={api} />
-        <Button onClick={onRegister}>Crea tu cuenta gratis para guardar tu progreso</Button>
       </Card>
+      <VisitorBanner onSignIn={() => onSignIn("lesson/" + id)} />
+      <p className="fine-print">Para marcar la lección como completada y guardar tu avance, {VISITOR_CTA.label.toLowerCase()}.</p>
     </>
+  );
+}
+
+/** Home del visitante: el tablero «Mi desempeño» necesita cuenta; se muestra su estructura vacía. */
+function VisitorHome({ onSignIn }) {
+  return (
+    <div className="pilot-home-page">
+      <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Goal Sheet" />
+      <VisitorBanner onSignIn={() => onSignIn("home")} />
+      <Card className="pilot-goal-summary"><div className="section-heading"><h2>MI GOAL</h2></div><div className="pilot-goal-values"><div><small>META MENSUAL</small><strong>—</strong></div><div><small>ACTUAL DEL MES</small><strong>—</strong></div><div><small>AVANCE</small><strong>—</strong></div></div><p>Tus metas y resultados aparecen aquí cuando entras con tu cuenta.</p></Card>
+      <div className="pilot-home-metrics">{[["Tours / Qs", "Tours calificados"], ["Ventas", "Ventas del periodo"], ["Cierre", "Ventas / tours calificados"], ["VPG", "Volumen por tour · USD"]].map(([label, caption]) => <Card key={label}><h2>{label}</h2><p>{caption}</p><strong>—</strong><small>Registros del Goal Sheet</small></Card>)}</div>
+      <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Empieza a explorar</h2><p>Contenido público disponible sin cuenta</p></div><span className="pilot-tag">VISITANTE</span></div><div className="action-row"><a className="button" href="#coach">Hablar con el AI Coach</a><a className="button secondary" href="#lesson/step_1">Lección 1 · Meet &amp; Greet</a><a className="button secondary" href="#calculators">Calculadoras</a></div><a className="pilot-vault-link" href="#roadmap">Ver el Roadmap de 11 pasos</a></Card>
+    </div>
   );
 }
 
@@ -132,6 +204,7 @@ export default function GuestWorkspace({
   onExit,
   theme,
   toggleTheme,
+  visitorCta = VISITOR_CTA,
 }) {
   const [page, id] = route.split("/");
   const group =
@@ -144,12 +217,14 @@ export default function GuestWorkspace({
             "goalsheet",
             "notebook",
             "diary",
+            "agenda",
           ].includes(page)
         ? "vault"
         : page === "roleplay"
           ? "coach"
           : page;
-  const access = (target = route) => onAccess(target);
+  // CTA del visitante: por ahora «Iniciar sesión» -> #access/login, conservando a dónde volver.
+  const signIn = (target = route) => onAccess(target || "home");
   const [catalog, setCatalog] = useState(null),
     [catalogSteps, setCatalogSteps] = useState(null),
     [sheet, setSheet] = useState(null),
@@ -175,6 +250,10 @@ export default function GuestWorkspace({
   // El servidor decide los módulos y sus niveles; ya no hay vista previa local.
   const steps = catalogSteps || [];
   const locked = (level) => setSheet(level || "gratis");
+  // La hoja de un paso bloqueado se cierra al cambiar de pantalla.
+  useEffect(() => {
+    setSheet(null);
+  }, [route]);
   let content;
   if (page === "roadmap")
     content = catalogBusy ? (
@@ -182,109 +261,48 @@ export default function GuestWorkspace({
     ) : catalogError ? (
       <ErrorBox error={catalogError} retry={() => setCatalogRetry((n) => n + 1)} />
     ) : (
-      <Roadmap data={{ steps }} onLocked={locked} />
+      <Roadmap data={{ steps }} onLocked={locked} lockedLabel={() => VISITOR_CTA.label} />
     );
   else if (page === "courses") content = <CourseCatalog api={api} />;
-  else if (page === "course") content = <CoursePage api={api} id={id} onLocked={locked} />;
+  else if (page === "course") content = <CoursePage api={api} id={id} onLocked={locked} lockedLabel={() => VISITOR_CTA.label} />;
   else if (page === "vault") content = <Vault />;
   else if (page === "coach" || page === "roleplay")
-    content = <GuestCoach api={api} onAccess={onAccess} destination={page === "roleplay" ? route : "roleplay"} />;
+    content = <GuestCoach api={api} onSignIn={signIn} roleplay={page === "roleplay"} destination={route} />;
   else if (page === "calculators") {
     const decision = itemAccess(catalog, "function:calculators");
-    content = decision.kind === "plan" ? <LockedPanel level={decision.level} onLocked={locked} back="vault" backLabel="Bóveda" />
+    content = catalogBusy ? <Loading /> : decision.kind === "plan" ? <VisitorLocked level={decision.level} onSignIn={signIn} />
       : decision.kind === "hidden" ? <ErrorBox error="Este módulo no está disponible." />
-      : <Calculators />;
+      : <><Back to="vault">Bóveda</Back><Calculators /></>;
   }
   else if (page === "lesson") {
-    content = (
-      <GuestLesson key={id} api={api} id={id} onLocked={locked} onRegister={() => onRegister("lesson/" + id)} />
-    );
-  } else if (page === "resources")
-    content = (
-      <>
-        <Back to="vault">Bóveda</Back>
-        <Header
-          eyebrow="RECURSOS · VISTA PREVIA"
-          title="El conocimiento a mano."
-        />
-        <Card>
-          <h2>Guía de práctica: escuchar antes de proponer</h2>
-          <p>
-            Pregunta qué quiere conseguir tu cliente. Resume lo que escuchaste y
-            confirma que lo entendiste antes de presentar una solución.
-          </p>
-          <p className="fine-print">
-            Inicia sesión para consultar la biblioteca de tu academia y sus
-            materiales autorizados.
-          </p>
-          <Button onClick={() => access()}>Abrir mi biblioteca</Button>
-        </Card>
-      </>
-    );
+    content = <GuestLesson key={id} api={api} id={id} onLocked={locked} onSignIn={signIn} />;
+  } else if (page === "home") content = <VisitorHome onSignIn={signIn} />;
   else if (page === "profile")
     content = (
       <>
         <Header
           eyebrow="TU ESPACIO"
-          title="Estás explorando como invitado."
-          subtitle="No se ha creado una cuenta. Esta prueba se reinicia al recargar la página."
+          title="Estás explorando como visitante."
+          subtitle="No se creó ninguna cuenta. Inicia sesión para ver tu perfil, tu plan y tu progreso."
         />
+        <VisitorBanner onSignIn={() => signIn("profile")} />
         <Card>
-          <Button onClick={() => onAccess("home")}>Iniciar sesión</Button>
+          <VisitorCta onSignIn={() => signIn("profile")} />
           <Button secondary onClick={onRestart}>
-            Repetir onboarding
+            Volver a la presentación
           </Button>
           <Button secondary onClick={onExit}>
-            Salir de la prueba
+            Salir a la portada
           </Button>
         </Card>
       </>
     );
-  else if (page === "home")
-    content = (
-      <>
-        <Header
-          eyebrow="BIENVENIDO · INVITADO"
-          title="Descubre tu siguiente nivel."
-          subtitle="Explora el método, conversa con el coach y conoce tus herramientas."
-        />
-        <Card>
-          <h2>¿Por dónde quieres continuar?</h2>
-          <div className="action-row">
-            <a className="button" href="#roadmap">
-              Roadmap
-            </a>
-            <a className="button secondary" href="#coach">
-              AI Sales Coach
-            </a>
-            <a className="button secondary" href="#vault">
-              Bóveda
-            </a>
-          </div>
-          <p className="notice">
-            Al iniciar sesión podrás consultar tus resultados y guardar tu
-            progreso.
-          </p>
-        </Card>
-      </>
-    );
+  else if (page === "resources" || page === "resource")
+    content = <VisitorLocked level="gratis" onSignIn={signIn} title="Biblioteca de recursos" />;
+  else if (["goalsheet", "notebook", "diary", "agenda"].includes(page))
+    content = <VisitorLocked level="gratis" onSignIn={signIn} title={{ goalsheet: "Smart Goal Sheet", notebook: "Smart Notebook", diary: "Smart Diary", agenda: "Agenda de seguimientos" }[page]} />;
   else
-    content = (
-      <>
-        <Back to="vault">Bóveda</Back>
-        <Header
-          eyebrow="TU ESPACIO PERSONAL"
-          title="Continúa con tu cuenta."
-          subtitle="Esta sección guarda información de tu academia y requiere iniciar sesión."
-        />
-        <Card>
-          <Button onClick={() => access()}>Acceder para continuar</Button>
-          <Button secondary onClick={onRestart}>
-            Seguir explorando
-          </Button>
-        </Card>
-      </>
-    );
+    content = <VisitorLocked level="gratis" onSignIn={signIn} back="home" backLabel="Home" />;
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -304,55 +322,36 @@ export default function GuestWorkspace({
             </a>
           ))}
         </nav>
-        <div className="sidebar-coach">
-          <Bot />
-          <h3>Aprende a tu ritmo.</h3>
-          <p className="fine-print">Tu cuenta conserva tu progreso.</p>
-        </div>
       </aside>
       <main className="main">
         <header className="topbar">
           <a className="brand mobile-brand" href="#home">
             <span className="brand-mark">SA</span><span>Sales Academy<small className="pilot-brand-subtitle">Edición Top Producer</small></span>
           </a>
-          <span className="top-label">EXPLORACIÓN SIN CUENTA</span>
+          <span className="top-label">MODO VISTA · VISITANTE</span>
           <div className="top-actions"><InstallButton /></div>
           <button aria-label="Cambiar tema" onClick={toggleTheme}>
             {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
           </button>
         </header>
         <div className="content">
-          <div className="guest-banner">
-            <div>
-              <strong>Modo invitado</strong>
-              <small>Prueba temporal · se reinicia al recargar</small>
-            </div>
-            <div className="action-row">
-              <button className="text-button" onClick={onRestart}>
-                Cambiar punto de inicio
-              </button>
-              <Button secondary onClick={() => access()}>
-                Iniciar sesión
-              </Button>
-              <Button onClick={() => onRegister(route)}>Crear cuenta gratis</Button>
-            </div>
-          </div>
+          {page !== "home" && page !== "profile" && page !== "lesson" && !["goalsheet", "notebook", "diary", "agenda", "resources", "resource", "roleplay"].includes(page) && (
+            <VisitorBanner onSignIn={() => signIn()} />
+          )}
           {content}
         </div>
         {sheet && (
-          <UnlockSheet
-            api={api}
-            signedIn={false}
+          <VisitorSheet
             level={sheet}
             onClose={() => setSheet(null)}
-            onRegister={() => {
+            onSignIn={(d) => {
               setSheet(null);
-              onRegister(route);
+              signIn(d);
             }}
           />
         )}
         <footer className="app-footer">
-          Sales Academy · Exploración temporal
+          Sales Academy <span>by AgenticOS</span>
         </footer>
       </main>
       <nav className="bottom-nav" aria-label="Navegación principal">

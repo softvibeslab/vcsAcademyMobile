@@ -44,6 +44,7 @@ import CourseCms from "./CourseCms";
 import { cmsPermissions } from "./course-model.mjs";
 import { showPublicCover, coverAuthEntry, takePracticeIntent } from "./public-home-model.mjs";
 import { resolveAccessView } from "./signup-role-model.mjs";
+import { readVisitor, rememberVisitor, initialVisitor, VISITOR_CTA, VISITOR_LANDING } from "./visitor-model.mjs";
 import { TourDiary } from "./TourVisits";
 import { Team, Admin } from "./Management";
 import "./styles.css";
@@ -82,7 +83,14 @@ function App() {
     [guideOpen, setGuideOpen] = useState(false);
   // #courses y #course/:id se pueden abrir sin cuenta (modo invitado);
   // #cms lleva directo al acceso y vuelve al CMS después de iniciar sesión.
-  const [guest, setGuest] = useState(() => /^#(?:courses|course\/[a-zA-Z0-9_-]+)$/.test(location.hash)),
+  const [guest, setGuest] = useState(() =>
+    initialVisitor({
+      token: localStorage.getItem(SESSION) || "",
+      hash: location.hash,
+      stored: readVisitor(sessionStorage),
+      coursesGuest: /^#(?:courses|course\/[a-zA-Z0-9_-]+)$/.test(location.hash),
+    }),
+  ),
     [authEntry, setAuthEntry] = useState(() =>
       /^#cms(?:\/[a-zA-Z0-9_-]+)?$/.test(location.hash)
         ? { view: "login", destination: location.hash.slice(1) }
@@ -97,6 +105,8 @@ function App() {
     const change = () => {
       setRoute(location.hash.slice(1) || "home");
       if (location.hash.startsWith("#access/")) setGuest(false);
+      // Visitante que fue al acceso y vuelve (p. ej. «Volver» desde el login): sigue como visitante.
+      else if (!currentToken.current && readVisitor(sessionStorage)) setGuest(true);
       window.scrollTo(0, 0);
     };
     addEventListener("hashchange", change);
@@ -107,6 +117,7 @@ function App() {
     localStorage.removeItem(SESSION);
     setToken("");
     setGuest(false);
+    rememberVisitor(sessionStorage, false);
     setAuthEntry({ view: "welcome", destination: "home" });
     setUser(null);
     setData(null);
@@ -254,6 +265,7 @@ function App() {
     localStorage.setItem(SESSION, value);
     setToken(value);
     setGuest(false);
+    rememberVisitor(sessionStorage, false);
     location.hash =
       /^(home|roadmap|courses|cms|cms\/[a-zA-Z0-9_-]+|course\/[a-zA-Z0-9_-]+|coach|roleplay|roleplay\/[a-zA-Z0-9_-]+|vault|profile|goalsheet|notebook|diary|resources|resources\/(guides|scripts|audio)|calculators|team|admin|lesson\/[a-zA-Z0-9_-]+|resource\/[a-zA-Z0-9_-]+|(?:coach|agenda|diary)\/[0-9a-fA-F-]{36})$/.test(
         target,
@@ -274,6 +286,16 @@ function App() {
       clear();
       location.hash = "home";
     }
+  }
+  function enterVisitor() {
+    // Con sesión abierta nunca se pasa a visitante.
+    if (currentToken.current) {
+      location.hash = VISITOR_LANDING;
+      return;
+    }
+    rememberVisitor(sessionStorage, true);
+    setGuest(true);
+    location.hash = VISITOR_LANDING;
   }
   if (!token && guest)
     return (
@@ -300,9 +322,11 @@ function App() {
         }}
         onExit={() => {
           setGuest(false);
+          rememberVisitor(sessionStorage, false);
           setAuthEntry({ view: "welcome", destination: "home" });
-          location.hash = "access/welcome";
+          location.hash = "home";
         }}
+        visitorCta={VISITOR_CTA}
       />
     );
   if (!token && showPublicCover({ token, route, guest }))
@@ -316,6 +340,7 @@ function App() {
         onLogin={login}
         initialView={authEntry.view}
         initialDestination={authEntry.destination}
+        onVisitor={enterVisitor}
         theme={theme}
         toggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />
