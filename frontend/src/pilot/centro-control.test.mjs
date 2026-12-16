@@ -80,3 +80,12 @@ test("la distribución por canal sin datos también muestra 00 y $00, y ningún 
   for (const f of ["Workspace.jsx", "GuestWorkspace.jsx", "ControlDashboard.jsx", "control-model.mjs"])
     assert.doesNotMatch(await source(f), /--:--/);
 });
+
+test("el amarillo es acento secundario solo en el tablero Centro de control; el verde sigue siendo principal", async () => {
+  const css = await source("control.css");
+  assert.match(css, /--cc-y:#f6d27a/);
+  assert.match(css, /html\[data-theme="light"\] \.cc\{[^}]*--cc-y:#7a4e00/);
+  assert.match(css, /\.cc-big\{[^}]*color:var\(--cc-num\)/);
+  const view = await source("ControlDashboard.jsx");
+  assert.match(view, /cc-step s3"><small>CIERRE<\/small><b className=\{"cc-y"/);
+});

@@ -73,7 +73,7 @@ export function ControlDashboard({ model, periodLabel = "Mes actual" }) {
           <Arrow />
           <div className="cc-step s2"><small>VENTAS</small><b className={ph(model.hasPeriodData)}>{model.text.sales}</b><em>Ventas del periodo</em></div>
           <Arrow />
-          <div className="cc-step s3"><small>CIERRE</small><b className={ph(model.hasPeriodData)}>{model.text.closing}</b><em>Ventas / tours</em></div>
+          <div className="cc-step s3"><small>CIERRE</small><b className={"cc-y" + ph(model.hasPeriodData)}>{model.text.closing}</b><em>Ventas / tours</em></div>
         </div>
         <div className="cc-fn-bars" aria-hidden="true">
           <i style={{ width: funnelW(model.qualifiedTours, 100) + "%" }} />
@@ -97,7 +97,7 @@ export function ControlDashboard({ model, periodLabel = "Mes actual" }) {
             : <i key={c.key} className={"l" + c.level + (c.today ? " t" : "") + (c.future ? " f" : "")} title={c.date + " · " + c.count + (c.count === 1 ? " registro" : " registros")} />)}
         </div>
         <div className="cc-dow" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
-        <div className="cc-legend"><i className="l0" />Sin registros<i className="l3" />Con registros<i className="t" />Hoy</div>
+        <div className="cc-legend"><i className="l0" />Sin registros<i className="l3" />Con registros<i className="l4" />Más registros<i className="t" />Hoy</div>
       </section>
     </div>
   );

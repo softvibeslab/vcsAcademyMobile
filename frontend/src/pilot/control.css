@@ -1,7 +1,9 @@
 /* Home «Centro de control» (propuesta 3). Misma paleta: fondo, tarjetas y verde de acento de la app. */
 .cc{--cc-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--cc-display:"Space Grotesk","DM Sans",system-ui,sans-serif;
  --cc-g:var(--accent,#00e676);--cc-num:var(--accent,#00e676);--cc-glow:0 0 12px color-mix(in srgb,var(--accent,#00e676) 45%,transparent);
- --cc-tint:color-mix(in srgb,var(--accent,#00e676) 8%,transparent);margin-bottom:16px}
+ --cc-tint:color-mix(in srgb,var(--accent,#00e676) 8%,transparent);margin-bottom:16px;
+ /* Amarillo secundario (Roger, 15-dic-2026: «añadir un poco de amarillo»). Token cálido ya usado en la portada (--home-warm). */
+ --cc-y:#f6d27a;--cc-yglow:0 0 12px color-mix(in srgb,#f6d27a 45%,transparent)}
 .cc-mono{font-family:var(--cc-mono);font-variant-numeric:tabular-nums}
 .cc .cc-ph{font-family:var(--cc-mono)!important;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 
@@ -12,8 +14,8 @@
 .cc-hero>*{position:relative}
 .cc-hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .cc-hero-top h2{margin:0;font-family:var(--cc-mono);font-size:11px;letter-spacing:2px;color:var(--cc-num)}
-.cc-status{font-family:var(--cc-mono);font-size:9px;letter-spacing:1px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
-.cc-status i{width:6px;height:6px;border-radius:50%;background:var(--cc-g);box-shadow:0 0 8px var(--cc-g)}
+.cc-status{font-family:var(--cc-mono);font-size:9px;letter-spacing:1px;color:var(--cc-y);display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.cc-status i{width:6px;height:6px;border-radius:50%;background:var(--cc-y);box-shadow:0 0 8px var(--cc-y)}
 .cc-hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:10px}
 .cc-hero-copy{min-width:0}
 .cc-k{font-size:11px;color:var(--muted);margin:0}
@@ -27,7 +29,7 @@
 .cc-dial-track{stroke:color-mix(in srgb,var(--cc-g) 14%,var(--line))}
 .cc-dial-dots{stroke:color-mix(in srgb,var(--cc-g) 24%,transparent)}
 .cc-dial-fill{stroke:var(--cc-g);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cc-g) 60%,transparent))}
-.cc-dial-start{fill:var(--cc-g)}
+.cc-dial-start{fill:var(--cc-y);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cc-y) 70%,transparent))}
 .cc-dial-v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .cc-dial-v b{font-family:var(--cc-display);font-size:22px;color:var(--text);line-height:1}
 .cc-dial-v b.cc-ph{font-size:15px;color:var(--cc-num);text-shadow:var(--cc-glow)}
@@ -54,8 +56,9 @@
 .cc-step small{display:block;font-size:9px;letter-spacing:.8px;color:var(--muted);font-weight:700}
 .cc-step b{display:block;font-family:var(--cc-mono);font-weight:700;font-size:24px;color:var(--cc-num);line-height:1.2;text-shadow:var(--cc-glow);white-space:nowrap}
 .cc-step b.cc-ph{font-size:17px}
+.cc-step b.cc-y{color:var(--cc-y);text-shadow:var(--cc-yglow)}
 .cc-step em{display:block;font-style:normal;font-size:8.5px;color:var(--muted);line-height:1.25}
-.cc-arr{display:flex;align-items:center;justify-content:center;color:var(--cc-num);opacity:.8}
+.cc-arr{display:flex;align-items:center;justify-content:center;color:var(--cc-y);opacity:.85}
 .cc-arr svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .cc-fn-bars{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:10px}
 .cc-fn-bars i{display:block;height:7px;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--cc-g) 10%,transparent),color-mix(in srgb,var(--cc-g) 24%,transparent));border:1px solid color-mix(in srgb,var(--cc-g) 28%,transparent);transition:width .3s}
@@ -66,11 +69,11 @@
 .cc-vpg-top{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 .cc-vpg h3{margin:0;font-size:13px}
 .cc-vpg p{margin:1px 0 0;font-size:10px;color:var(--muted)}
-.cc-val{font-family:var(--cc-mono);font-weight:700;font-size:26px;color:var(--cc-num);line-height:1;text-shadow:var(--cc-glow);white-space:nowrap}
+.cc-val{font-family:var(--cc-mono);font-weight:700;font-size:26px;color:var(--cc-y);line-height:1;text-shadow:var(--cc-yglow);white-space:nowrap}
 .cc-val.cc-ph{font-size:22px}
 .cc-vb{position:relative;height:14px;border-radius:7px;background:color-mix(in srgb,var(--cc-g) 5%,var(--bg));border:1px solid color-mix(in srgb,var(--cc-g) 16%,var(--line));margin-top:12px;overflow:hidden}
 .cc-vb:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),color-mix(in srgb,var(--cc-g) 22%,var(--line)) calc(25% - 1px),color-mix(in srgb,var(--cc-g) 22%,var(--line)) 25%)}
-.cc-vb i{position:absolute;left:2px;top:2px;bottom:2px;width:6px;border-radius:4px;background:var(--cc-g);box-shadow:0 0 8px var(--cc-g);opacity:.55}
+.cc-vb i{position:absolute;left:2px;top:2px;bottom:2px;width:6px;border-radius:4px;background:var(--cc-y);box-shadow:0 0 8px var(--cc-y);opacity:.7}
 .cc-vb i.on{opacity:1;width:auto;right:auto}
 .cc-vscale{display:flex;justify-content:space-between;margin-top:5px;font-family:var(--cc-mono);font-size:8.5px;color:var(--muted)}
 
@@ -87,16 +90,17 @@
 .cc-hm i.l1{background:color-mix(in srgb,var(--cc-g) 25%,var(--panel))}
 .cc-hm i.l2{background:color-mix(in srgb,var(--cc-g) 45%,var(--panel))}
 .cc-hm i.l3{background:color-mix(in srgb,var(--cc-g) 68%,var(--panel))}
-.cc-hm i.l4{background:var(--cc-g)}
-.cc-hm i.t,.cc-legend i.t{border-color:var(--cc-g);box-shadow:0 0 8px color-mix(in srgb,var(--cc-g) 50%,transparent)}
+.cc-hm i.l4{background:var(--cc-y)}
+.cc-hm i.t,.cc-legend i.t{border-color:var(--cc-y);box-shadow:0 0 8px color-mix(in srgb,var(--cc-y) 55%,transparent)}
 .cc-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:6px;font-size:8px;color:var(--muted);text-align:center}
 .cc-legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:9.5px;color:var(--muted)}
 .cc-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;background:color-mix(in srgb,var(--cc-g) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--cc-g) 12%,var(--line))}
 .cc-legend i.l3{background:color-mix(in srgb,var(--cc-g) 68%,var(--panel));margin-left:8px}
+.cc-legend i.l4{background:var(--cc-y);margin-left:8px}
 .cc-legend i.t{margin-left:8px;background:color-mix(in srgb,var(--cc-g) 14%,var(--panel))}
 
 /* Tema claro: el verde de acento claro (#c1ed99) no contrasta como texto; se usa el verde oscuro de la app. */
-html[data-theme="light"] .cc{--cc-num:#0a6b3c;--cc-glow:none}
+html[data-theme="light"] .cc{--cc-num:#0a6b3c;--cc-glow:none;--cc-y:#7a4e00;--cc-yglow:none}
 html[data-theme="light"] .cc-hero-top h2,html[data-theme="light"] .cc-sub b,html[data-theme="light"] .cc-goal-link{color:#0a6b3c}
 
 @media (max-width:359px){
