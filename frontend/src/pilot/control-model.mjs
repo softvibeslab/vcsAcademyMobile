@@ -1,12 +1,12 @@
 // Home «Centro de control» (propuesta 3 elegida por Roger, 15-dic-2026).
-// Sin datos (visitante o cuenta sin registros) cada métrica muestra ceros: «00.00» conteos,
-// «$00.00» dinero y «00.00%» porcentajes (Roger, 15-dic-2026: quitar los guiones del marcador anterior).
+// Sin datos (visitante o cuenta sin registros) cada métrica muestra ceros: «00» conteos,
+// «$00» dinero y «00%» porcentajes (Roger, 15-dic-2026: quitar los guiones del marcador anterior).
 // Con registros del Goal Sheet se muestran los valores reales.
 import { metricsFor, periodEntries, localDate, money } from "./model.mjs";
 
-export const ZERO_COUNT = "00.00";
-export const ZERO_MONEY = "$00.00";
-export const ZERO_PERCENT = "00.00%";
+export const ZERO_COUNT = "00";
+export const ZERO_MONEY = "$00";
+export const ZERO_PERCENT = "00%";
 
 const nf = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 });
 
