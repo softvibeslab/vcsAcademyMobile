@@ -99,6 +99,11 @@ export function controlModel({ entries = [], goal = 0, period = "month", today =
     percent,
     dialPercent: percent === null ? 0 : Math.max(0, Math.min(100, percent)),
     qualifiedTours: metrics.qualifiedTours,
+    // Socios / No socios (Roger, 15-dic-2026): canal «partners» = Socios; «agency» (Agencia) = No socios.
+    // Los tours sin canal no se suman a ninguno de los dos (igual que «Distribución por canal»).
+    partnerTours: metrics.channels?.partners?.qualifiedTours || 0,
+    nonPartnerTours: metrics.channels?.agency?.qualifiedTours || 0,
+    unassignedTours: metrics.channels?.unassigned?.qualifiedTours || 0,
     salesCount: metrics.salesCount,
     closingPercent: metrics.closingPercent,
     vpg: metrics.vpg,
@@ -120,6 +125,8 @@ export function controlModel({ entries = [], goal = 0, period = "month", today =
       goal: metricText(goal, { hasData: goalDefined, prefix: "$" }),
       progress: metricText(percent, { hasData: goalDefined && hasMonthData, suffix: "%" }),
       tours: metricText(metrics.qualifiedTours, { hasData: hasPeriodData }),
+      partners: metricText(metrics.channels?.partners?.qualifiedTours || 0, { hasData: hasPeriodData }),
+      nonPartners: metricText(metrics.channels?.agency?.qualifiedTours || 0, { hasData: hasPeriodData }),
       sales: metricText(metrics.salesCount, { hasData: hasPeriodData }),
       closing: metricText(metrics.closingPercent, { hasData: hasPeriodData, suffix: "%" }),
       vpg: metricText(metrics.vpg, { hasData: hasPeriodData, prefix: "$" }),
@@ -129,6 +136,22 @@ export function controlModel({ entries = [], goal = 0, period = "month", today =
 }
 
 /** Celdas del mapa de calor del mes (semanas que empiezan en lunes). level 0-4 según registros del día. */
+/**
+ * Recordatorio de follow up: el siguiente seguimiento pendiente (fecha de hoy o futura más cercana);
+ * si todos quedaron atrás, el vencido más reciente. reminders = /api/reminders/upcoming (Goal Sheet).
+ */
+export function nextFollowUp(reminders, today = localDate()) {
+  const list = (Array.isArray(reminders) ? reminders : [])
+    .filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.follow_up_date || "")))
+    .slice()
+    .sort((a, b) => String(a.follow_up_date).localeCompare(String(b.follow_up_date)));
+  const upcoming = list.find((r) => r.follow_up_date >= today);
+  if (upcoming) return { ...upcoming, overdue: false, pending: list.filter((r) => r.follow_up_date >= today).length };
+  const overdue = list.filter((r) => r.follow_up_date < today);
+  if (overdue.length) return { ...overdue[overdue.length - 1], overdue: true, pending: 0 };
+  return null;
+}
+
 export function monthHeatmap(monthEntries, today = localDate()) {
   const [y, m] = today.slice(0, 7).split("-").map(Number);
   const days = new Date(y, m, 0).getDate();

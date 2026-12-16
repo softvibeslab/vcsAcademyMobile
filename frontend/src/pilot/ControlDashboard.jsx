@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { CalendarDays, NotebookPen, ArrowRight } from "lucide-react";
+import { nextFollowUp } from "./control-model.mjs";
 import "./control.css";
 import {
   SIM_MAX_PERCENT,
@@ -190,7 +192,7 @@ function Dial({ model, pace = "", ring = null }) {
 }
 
 /** Tablero «Mi desempeño» con el diseño Centro de control. */
-export function ControlDashboard({ model }) {
+export function ControlDashboard({ model, reminders = [], followUpCta = null }) {
   const noData = !model.hasMonthData;
   const ringState = useRingSimulation(noData);
   const sim = noData && ringState.sim ? simulate(ringState.sim.p, { goal: model.goalDefined ? model.goal : 0 }) : null;
@@ -198,7 +200,7 @@ export function ControlDashboard({ model }) {
   const ph = (has) => (has ? "" : " cc-ph");
   const goalBar = sim ? 100 : model.goalDefined ? 100 : 0;
   const actualBar = sim ? sim.dialFill : model.goalDefined && model.hasMonthData ? model.dialPercent : 0;
-  const hm = model.heatmap;
+  const next = nextFollowUp(reminders);
   const state = sim ? sim.state : model.paceState || "neutral";
   const pace = " cc-pace-" + state;
   const zero = (has) => (has || sim ? "" : " cc-zero");
@@ -248,29 +250,40 @@ export function ControlDashboard({ model }) {
 
       <section className="cc-metrics" aria-label="Mis métricas">
         <div className="cc-metrics-top"><h3>Mis métricas</h3><span>Se llenan con tu Goal Sheet</span></div>
-        <div className="cc-fn">
-          <div className="cc-step"><small>TOURS / QS</small><b className={(sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.tours : model.text.tours}</b><em>Tours calificados</em></div>
+        <div className="cc-fn cc-fn-2">
+          <div className="cc-step"><small>SOCIOS</small><b className={ph(model.hasPeriodData) + zero(model.hasPeriodData)}>{model.text.partners}</b><em>Tours de Socios</em></div>
+          <div className="cc-step"><small>NO SOCIOS</small><b className={ph(model.hasPeriodData) + zero(model.hasPeriodData)}>{model.text.nonPartners}</b><em>Tours de Agencia</em></div>
+        </div>
+        <div className="cc-fn cc-fn-3">
           <div className="cc-step s2"><small>VENTAS</small><b className={(sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.sales : model.text.sales}</b><em>Ventas del periodo</em></div>
-          <div className="cc-step s3"><small>CIERRE</small><b className={"cc-y" + (sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.closing : model.text.closing}</b><em>Ventas / tours</em></div>
+          <div className="cc-step s3"><small>% DE CIERRE</small><b className={"cc-y" + (sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.closing : model.text.closing}</b><em>Ventas / tours</em></div>
+          <div className="cc-step"><small>NÚMERO DE TOURS</small><b className={(sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.tours : model.text.tours}</b><em>Tours calificados</em></div>
         </div>
+        {model.hasPeriodData && model.unassignedTours > 0 && <p className="cc-metrics-note">{model.unassignedTours} {model.unassignedTours === 1 ? "tour" : "tours"} sin canal: no se suman a Socios ni a No socios.</p>}
       </section>
 
-      <section className="cc-vpg" aria-label="VPG">
-        <div className="cc-vpg-top"><div><h3>VPG</h3><p>Volumen por tour · USD</p></div><div className={"cc-val" + (sim ? "" : ph(model.hasPeriodData)) + zero(model.hasPeriodData)}>{sim ? sim.text.vpg : model.text.vpg}</div></div>
-        <div className="cc-vb"><i className={(sim ? sim.vpg > 0 : model.hasPeriodData && model.vpg > 0) ? "on" : ""} style={sim ? { width: Math.max(2, Math.min(100, (sim.percent / 120) * 100)) + "%" } : undefined} /></div>
-        <div className="cc-vscale"><span /><span aria-hidden="true">·</span><span aria-hidden="true">·</span><span aria-hidden="true">·</span><span>USD</span></div>
+      <section className="cc-followup" aria-label="Recordatorio de follow up">
+        <div className="cc-fu-head"><h3><CalendarDays size={14} aria-hidden="true" /> Recordatorio de follow up</h3><a className="cc-fu-link" href="#agenda">Ver agenda</a></div>
+        {next ? (
+          <div className={"cc-fu-item" + (next.overdue ? " overdue" : "")}>
+            <strong>{next.note || "Seguimiento pendiente"}</strong>
+            <small>{next.overdue ? "Vencido · " : ""}{followUpDateLabel(next.follow_up_date)}{next.pending > 1 ? " · " + next.pending + " pendientes" : ""}</small>
+          </div>
+        ) : (
+          <p className="cc-fu-empty">Sin follow ups pendientes.</p>
+        )}
+        {followUpCta || <a className="cc-fu-add" href="#goalsheet">Agregar follow up en el Goal Sheet <ArrowRight size={14} aria-hidden="true" /></a>}
       </section>
 
-      <section className="cc-heat" aria-label="Actividad del mes">
-        <div className="cc-heat-top"><h3>Actividad del mes</h3><span className="cc-cnt"><span className={ph(model.hasMonthData) + zero(model.hasMonthData)}>{model.text.records}</span> registros</span></div>
-        <div className="cc-hm">
-          {hm.cells.map((c) => c.empty
-            ? <i key={c.key} className="pad" aria-hidden="true" />
-            : <i key={c.key} className={"l" + c.level + (c.today ? " t" : "") + (c.future ? " f" : "")} title={c.date + " · " + c.count + (c.count === 1 ? " registro" : " registros")} />)}
-        </div>
-        <div className="cc-dow" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
-        <div className="cc-legend"><i className="l0" />Sin registros<i className="l3" />Con registros<i className="l4" />Más registros<i className="t" />Hoy</div>
-      </section>
+      <a className="cc-diary-link" href="#diary"><NotebookPen size={18} aria-hidden="true" /><span>Abrir Smart Diary</span><ArrowRight size={16} aria-hidden="true" /></a>
     </div>
   );
 }
+
+const followUpDateLabel = (date) => {
+  try {
+    return new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short" }).format(new Date(date + "T12:00:00"));
+  } catch {
+    return date;
+  }
+};

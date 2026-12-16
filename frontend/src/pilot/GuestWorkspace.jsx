@@ -191,8 +191,7 @@ function VisitorHome({ onSignIn }) {
     <div className="pilot-home-page">
       <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Goal Sheet" />
       <VisitorBanner onSignIn={() => onSignIn("home")} />
-      <ControlDashboard model={model} />
-      <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Empieza a explorar</h2><p>Contenido público disponible sin cuenta</p></div><span className="pilot-tag">VISITANTE</span></div><div className="action-row"><a className="button" href="#coach">Hablar con el AI Coach</a><a className="button secondary" href="#lesson/step_1">Lección 1 · Meet &amp; Greet</a><a className="button secondary" href="#calculators">Calculadoras</a></div><a className="pilot-vault-link" href="#roadmap">Ver el Roadmap de 11 pasos</a></Card>
+      <ControlDashboard model={model} followUpCta={<button type="button" className="cc-fu-add" onClick={() => onSignIn("goalsheet")}>Inicia sesión para agregar follow ups</button>} />
     </div>
   );
 }

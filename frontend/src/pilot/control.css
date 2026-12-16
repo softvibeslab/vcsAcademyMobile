@@ -62,40 +62,8 @@
 .cc-step b.cc-y{color:var(--cc-y);text-shadow:var(--cc-yglow)}
 .cc-step em{display:block;font-style:normal;font-size:8.5px;color:var(--muted);line-height:1.25}
 
-/* VPG */
-.cc-vpg{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:14px;margin-top:12px}
-.cc-vpg-top{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
-.cc-vpg h3{margin:0;font-size:13px}
-.cc-vpg p{margin:1px 0 0;font-size:10px;color:var(--muted)}
-.cc-val{font-family:var(--cc-mono);font-weight:700;font-size:26px;color:var(--cc-y);line-height:1;text-shadow:var(--cc-yglow);white-space:nowrap}
-.cc-val.cc-ph{font-size:22px}
-.cc-vb{position:relative;height:14px;border-radius:7px;background:color-mix(in srgb,var(--cc-g) 5%,var(--bg));border:1px solid color-mix(in srgb,var(--cc-g) 16%,var(--line));margin-top:12px;overflow:hidden}
-.cc-vb:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),color-mix(in srgb,var(--cc-g) 22%,var(--line)) calc(25% - 1px),color-mix(in srgb,var(--cc-g) 22%,var(--line)) 25%)}
-.cc-vb i{position:absolute;left:2px;top:2px;bottom:2px;width:6px;border-radius:4px;background:var(--cc-y);box-shadow:0 0 8px var(--cc-y);opacity:.7}
-.cc-vb i.on{opacity:1;width:auto;right:auto}
-.cc-vscale{display:flex;justify-content:space-between;margin-top:5px;font-family:var(--cc-mono);font-size:8.5px;color:var(--muted)}
 
 /* Mapa de calor */
-.cc-heat{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:14px;margin-top:12px}
-.cc-heat-top{display:flex;justify-content:space-between;align-items:center}
-.cc-heat h3{margin:0;font-size:13px}
-.cc-cnt{font-family:var(--cc-mono);font-size:10px;color:var(--muted)}
-.cc-cnt .cc-ph{color:var(--cc-num);text-shadow:var(--cc-glow)}
-.cc-hm{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
-.cc-hm i{display:block;aspect-ratio:1/1;border-radius:5px;background:color-mix(in srgb,var(--cc-g) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--cc-g) 12%,var(--line))}
-.cc-hm i.pad{background:transparent;border-color:transparent}
-.cc-hm i.f{opacity:.45}
-.cc-hm i.l1{background:color-mix(in srgb,var(--cc-g) 25%,var(--panel))}
-.cc-hm i.l2{background:color-mix(in srgb,var(--cc-g) 45%,var(--panel))}
-.cc-hm i.l3{background:color-mix(in srgb,var(--cc-g) 68%,var(--panel))}
-.cc-hm i.l4{background:var(--cc-y)}
-.cc-hm i.t,.cc-legend i.t{border-color:var(--cc-y);box-shadow:0 0 8px color-mix(in srgb,var(--cc-y) 55%,transparent)}
-.cc-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:6px;font-size:8px;color:var(--muted);text-align:center}
-.cc-legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:9.5px;color:var(--muted)}
-.cc-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;background:color-mix(in srgb,var(--cc-g) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--cc-g) 12%,var(--line))}
-.cc-legend i.l3{background:color-mix(in srgb,var(--cc-g) 68%,var(--panel));margin-left:8px}
-.cc-legend i.l4{background:var(--cc-y);margin-left:8px}
-.cc-legend i.t{margin-left:8px;background:color-mix(in srgb,var(--cc-g) 14%,var(--panel))}
 
 /* Tema claro: el verde de acento claro (#c1ed99) no contrasta como texto; se usa el verde oscuro de la app. */
 html[data-theme="light"] .cc{--cc-num:#0a6b3c;--cc-glow:none;--cc-y:#7a4e00;--cc-yl:#6b4400;--cc-yglow:none}
@@ -145,3 +113,21 @@ html[data-theme="light"] .pilot-home-page .cc-zero-ch{color:#c81e3a}
 .cc[data-sim="1"] .cc-vb i{transition:width .15s linear}
 /* Los ceros sin datos del aro y del Cierre también en rojo (más específico que .cc-ph / .cc-y). */
 .cc .cc-dial-v b.cc-ph.cc-pace-empty,.cc .cc-dial-v b.cc-ph.cc-pace-red,.cc .cc-step b.cc-y.cc-zero{color:var(--cc-r);text-shadow:var(--cc-rglow)}
+
+/* Mis métricas v2 (Roger, 15-dic-2026): Socios, No socios, Ventas, % de cierre, Número de tours. */
+.cc-fn.cc-fn-2{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px}
+.cc-fn.cc-fn-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cc-metrics-note{margin:8px 2px 0;font-size:10px;color:var(--muted)}
+.cc-followup{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:14px;margin-top:12px}
+.cc-fu-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cc-fu-head h3{margin:0;display:flex;align-items:center;gap:6px;font-family:var(--cc-mono);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--cc-y)}
+.cc-fu-link{font-size:11px;font-weight:700;color:var(--cc-num)}
+.cc-fu-item{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--cc-g) 25%,var(--line));background:color-mix(in srgb,var(--cc-g) 6%,var(--panel));display:flex;flex-direction:column;gap:2px}
+.cc-fu-item strong{font-size:13px}
+.cc-fu-item small{font-size:11px;color:var(--muted)}
+.cc-fu-item.overdue{border-color:color-mix(in srgb,var(--cc-r) 45%,var(--line))}
+.cc-fu-item.overdue small{color:var(--cc-r);font-weight:700}
+.cc-fu-empty{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.cc-fu-add{margin-top:10px;display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--cc-g) 40%,var(--line));background:transparent;color:var(--cc-num);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
+.cc-diary-link{margin-top:12px;display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--cc-g);color:#062012;font-weight:800;font-size:14px;text-decoration:none}
+.cc-diary-link span{flex:1}

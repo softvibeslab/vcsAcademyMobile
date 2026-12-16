@@ -18,6 +18,8 @@ test("sin datos todas las métricas del Home muestran ceros: 00, $00 y 00%", () 
       closing: "00%",
       vpg: "$00",
       records: "00",
+      partners: "00",
+      nonPartners: "00",
     });
     for (const v of Object.values(model.text)) assert.doesNotMatch(v, /--|-:-|—/);
   }
@@ -60,13 +62,13 @@ test("el mapa de calor del mes empieza en lunes y marca hoy", () => {
 
 test("el Home del visitante y el de la cuenta usan el tablero Centro de control y conservan sus botones", async () => {
   const guest = await source("GuestWorkspace.jsx");
-  assert.match(guest, /<ControlDashboard model=\{model\} \/>/);
+  assert.match(guest, /<ControlDashboard model=\{model\} followUpCta=/);
   assert.match(guest, /const model = controlModel\(\{ visitor: true \}\);/);
   assert.match(guest, /<VisitorBanner onSignIn=\{\(\) => onSignIn\("home"\)\} \/>/);
-  assert.match(guest, /Empieza a explorar/);
+  assert.doesNotMatch(guest, /Empieza a explorar/);
   assert.doesNotMatch(guest, /pilot-goal-summary|pilot-home-metrics/);
   const home = await source("Workspace.jsx");
-  assert.match(home, /<ControlDashboard model=\{model\} \/>/);
+  assert.match(home, /<ControlDashboard model=\{model\} reminders=/);
   assert.doesNotMatch(home, /pilot-goal-summary|pilot-home-metrics/);
   const view = await source("ControlDashboard.jsx");
   assert.match(view, /MI GOAL/);
@@ -75,15 +77,44 @@ test("el Home del visitante y el de la cuenta usan el tablero Centro de control 
   assert.match(view, /aria-label="Mis métricas"/);
   assert.match(view, /<h3>Mis métricas<\/h3>/);
   assert.match(view, /Tours calificados/);
-  assert.match(view, /Actividad del mes/);
+  // Roger (15-dic-2026, v2): se quitan «Actividad del mes» y VPG; «Mis métricas» muestra Socios, No socios, Ventas, % de cierre y Número de tours.
+  assert.doesNotMatch(view, /Actividad del mes|cc-heat|aria-label="VPG"|cc-vpg/);
+  for (const label of ["SOCIOS", "NO SOCIOS", "VENTAS", "% DE CIERRE", "NÚMERO DE TOURS"]) assert.ok(view.includes("<small>" + label + "</small>"), label);
+  assert.match(view, /Recordatorio de follow up/);
+  assert.match(view, /Abrir Smart Diary/);
+  assert.match(view, /href="#diary"/);
 });
 
-test("la distribución por canal sin datos también muestra 00 y $00, y ningún archivo del Home conserva «--:--»", async () => {
-  const home = await source("Workspace.jsx");
-  assert.match(home, /hasData \? v \|\| 0 : ZERO_COUNT/);
-  assert.match(home, /hasData \? money\(v \|\| 0\) : ZERO_MONEY/);
+test("ningún archivo del Home conserva «--:--» y las tarjetas viejas del Home (canal, follow-ups, coach, Goal Sheet) se quitaron", async () => {
   for (const f of ["Workspace.jsx", "GuestWorkspace.jsx", "ControlDashboard.jsx", "control-model.mjs"])
     assert.doesNotMatch(await source(f), /--:--/);
+  const home = await source("Workspace.jsx");
+  assert.doesNotMatch(home, /ChannelBoard|pilot-channel-card|pilot-followups|pilot-home-coach|pilot-home-goalsheet/);
+});
+
+test("Socios y No socios salen del canal del Goal Sheet (partners = Socios, agency = No socios); sin canal no se suma", () => {
+  const entries = [
+    { date: "2026-12-02", tour_outcome: "qualified", sales_outcome: "sold", sales_volume: 4000, number_of_sales: 1, channel: "partners" },
+    { date: "2026-12-03", tour_outcome: "qualified", sales_outcome: "not_sold", channel: "partners" },
+    { date: "2026-12-04", tour_outcome: "qualified", sales_outcome: "not_sold", channel: "agency" },
+    { date: "2026-12-05", tour_outcome: "qualified", sales_outcome: "not_sold" },
+  ];
+  const m = controlModel({ entries, goal: 0, today });
+  assert.equal(m.text.partners, "2");
+  assert.equal(m.text.nonPartners, "1");
+  assert.equal(m.unassignedTours, 1);
+  assert.equal(m.text.tours, "4");
+});
+
+test("el recordatorio de follow up toma el siguiente pendiente; si todos vencieron, el vencido más reciente", async () => {
+  const { nextFollowUp } = await import("./control-model.mjs");
+  const r = (d, note) => ({ id: d, follow_up_date: d, note });
+  assert.equal(nextFollowUp([], today), null);
+  assert.equal(nextFollowUp([r("2026-12-20", "b"), r("2026-12-16", "a"), r("2026-12-10", "viejo")], today).note, "a");
+  assert.equal(nextFollowUp([r("2026-12-20"), r("2026-12-16")], today).pending, 2);
+  const late = nextFollowUp([r("2026-12-01", "x"), r("2026-12-05", "y")], today);
+  assert.equal(late.note, "y");
+  assert.equal(late.overdue, true);
 });
 
 test("el amarillo es acento secundario solo en el tablero Centro de control; el verde sigue siendo principal", async () => {
