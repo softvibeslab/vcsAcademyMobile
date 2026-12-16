@@ -116,3 +116,13 @@ html[data-theme="light"] .coach-composer > button:disabled { color: var(--muted)
   .app-shell--coach > .bottom-nav { min-height: 52px; padding-top: 0; padding-bottom: max(2px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .coach-page .spin { animation: none; } }
+
+/* Créditos gratis del AI Coach (plan gratis, 16-dic-2026) */
+.coach-credits{margin:4px auto 6px;padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.01em;color:#f6d365;background:rgba(246,211,101,.12);border:1px solid rgba(246,211,101,.35);width:max-content;max-width:100%;text-align:center}
+.coach-credits.exhausted{color:#ffb4a8;background:rgba(255,120,100,.12);border-color:rgba(255,120,100,.4)}
+.coach-credits.unlimited{color:var(--muted,#9aa3b2);background:transparent;border-color:rgba(255,255,255,.12)}
+.coach-upsell{margin:8px 12px 12px;padding:16px;border-radius:16px;border:1px solid rgba(246,211,101,.45);background:linear-gradient(160deg,rgba(246,211,101,.14),rgba(246,211,101,.04));display:grid;gap:8px}
+.coach-upsell strong{font-size:15px}
+.coach-upsell p{margin:0;font-size:13.5px;color:var(--muted,#aab2c0);line-height:1.45}
+.coach-upsell-actions{display:flex;gap:8px;flex-wrap:wrap}
+.coach-upsell-actions .button{flex:1 1 140px;justify-content:center;text-align:center}

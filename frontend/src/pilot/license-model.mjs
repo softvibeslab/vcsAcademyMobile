@@ -3,13 +3,16 @@
 // Lógica pura (se prueba con node --test). El servidor sigue siendo la fuente de verdad del plan.
 const STAFF = ["admin", "manager", "to_manager", "trainer", "coach"];
 
-/** Funciones que piden licencia para capturar datos. Cambiar aquí si Roger decide otra lista. */
+/** Funciones que piden licencia para capturar datos. Cambiar aquí si Roger decide otra lista.
+ * Plan gratis (16-dic-2026): metas (Goal Sheet, meta del mes), «Mis métricas», aro MI GOAL e historial son gratis
+ * para cualquier cuenta registrada (con correo y WhatsApp). Siguen con licencia: Agenda, Smart Diary, Notebook y Roleplay.
+ * El AI Coach es gratis con créditos de inicio (coach-credits-model.mjs). */
 export const LICENSE_LOCKS = Object.freeze({
-  goalsheet: true, // Goal Sheet y «Ponerte al día»
+  goalsheet: false, // Goal Sheet y «Ponerte al día»: GRATIS (lead magnet, Roger 16-dic-2026)
   diary: true, // Smart Diary y registro de visitas
   agenda: true, // seguimientos de la agenda (se capturan en Goal Sheet)
   notebook: true, // Notebook y diario de aprendizaje
-  goal: true, // meta del mes en Perfil
+  goal: false, // meta del mes en Perfil: GRATIS (lead magnet, Roger 16-dic-2026)
   coach: false, // conversar con el AI Coach: libre sin licencia (decisión de Roger, 15-dic-2026)
   roleplay: true, // iniciar y enviar roleplays
 });

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend.app import access, persistence, tour_visits, coach_hermes, course_cms, google_auth, goalsheet_records
+from backend.app import access, persistence, tour_visits, coach_hermes, course_cms, google_auth, goalsheet_records, leads
 from backend.app.smart_agent import get_provider
 from backend.app.coach_hermes import CoachUnavailable, normalize_history
 
@@ -244,6 +244,10 @@ class RegisterIn(BaseModel):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=120)
     password: str = Field(min_length=8, max_length=128)
     accept_privacy: Literal[True]
+    # Lead magnet (16-dic-2026): opcionales para no romper clientes anteriores; el front nuevo siempre los manda.
+    whatsapp: str | None = Field(default=None, max_length=25)
+    whatsapp_country_code: str | None = Field(default=None, max_length=6)
+    privacy_notice_url: str | None = Field(default=None, max_length=300)
 
 
 class RedeemIn(BaseModel):
@@ -278,6 +282,7 @@ def startup() -> None:
     tour_visits.init_schema()
     course_cms.init_schema(BLUEPRINT_STEPS)
     google_auth.init_schema()
+    leads.init_schema()
 
 
 persistence.init_db()
@@ -285,6 +290,7 @@ access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
 tour_visits.init_schema()
 course_cms.init_schema(BLUEPRINT_STEPS)
 google_auth.init_schema()
+leads.init_schema()
 app.include_router(google_auth.router)
 
 
@@ -912,6 +918,10 @@ def reminders_upcoming(user: dict[str, Any] = Depends(require_item("function:goa
 
 @app.post("/api/smart-agent/chat")
 def smart_agent_chat(payload: CoachChatIn, user: dict[str, Any] = Depends(require_item("function:coach"))) -> dict[str, Any]:
+    # Créditos gratis del Coach: cuentas gratis tienen COACH_FREE_CREDITS; premium y staff, ilimitado.
+    fresh_user = persistence.get_user(user["id"]) or user
+    if not leads.credits_view(fresh_user)["unlimited"] and leads.credits_view(fresh_user)["exhausted"]:
+        raise HTTPException(status_code=402, detail={"code": "coach_credits_exhausted", "message": "Usaste tus mensajes gratis con el AI Coach."})
     visit = None
     if payload.tour_id:
         check_access("function:goalsheet", user)
@@ -926,6 +936,8 @@ def smart_agent_chat(payload: CoachChatIn, user: dict[str, Any] = Depends(requir
             result = provider.answer(payload.message, payload.mode, user, smart_agent_knowledge(user), payload.conversation_history)
     except CoachUnavailable as error:
         raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message}) from None
+    if not leads.credits_view(fresh_user)["unlimited"]:
+        leads.consume_coach_credit(user["id"])
     audit(user, "smart_agent_chat", "ai_conversation", str(uuid4()), "blocked" if result.risk_flags else "success", {"risk_flags": result.risk_flags, "provider": result.provider})
     data = {
         "response": result.response,
@@ -1303,6 +1315,17 @@ def register(payload: RegisterIn, request: Request, response: Response) -> dict[
         password=payload.password,
     )
     user = access.set_plan(user["id"], "gratis", None)
+    if payload.whatsapp:
+        try:
+            saved = leads.save_contact(user["id"], payload.whatsapp, payload.whatsapp_country_code, True, payload.privacy_notice_url, "registro")
+            user = {**user, **{k: saved.get(k) for k in ("whatsapp", "whatsapp_country_code", "privacy_accepted_at")}}
+        except ValueError as error:
+            with persistence.connect() as db:
+                db.execute("DELETE FROM users WHERE id = ?", (user["id"],))
+            raise HTTPException(status_code=422, detail=str(error)) from None
+    else:
+        saved = leads.save_contact(user["id"], None, None, True, payload.privacy_notice_url, "registro")
+        user = {**user, "privacy_accepted_at": saved.get("privacy_accepted_at") if saved else None}
     session = persistence.create_session(user["id"])
     response.set_cookie(key="vcsa_session", value=session["token"], httponly=True, secure=False, samesite="lax", max_age=7 * 24 * 60 * 60)
     audit(user, "auth_register", "user", user["id"], "success", {"plan": "gratis"})
@@ -1385,6 +1408,38 @@ def admin_revoke_license_code(code_id: str, user: dict[str, Any] = Depends(requi
         raise HTTPException(status_code=404, detail="License code not found")
     audit(user, "license_code_revoked", "license_code", code_id, "success")
     return envelope({"code": revoked})
+
+
+# ---------- Plan gratis / lead magnet (16-dic-2026) ----------
+
+
+class LeadContactIn(BaseModel):
+    whatsapp: str = Field(min_length=6, max_length=25)
+    whatsapp_country_code: str | None = Field(default=None, max_length=6)
+    accept_privacy: Literal[True]
+    privacy_notice_url: str | None = Field(default=None, max_length=300)
+    lead_source: str | None = Field(default=None, max_length=40)
+
+
+@app.put("/api/me/contact")
+def update_my_contact(payload: LeadContactIn, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    try:
+        saved = leads.save_contact(user["id"], payload.whatsapp, payload.whatsapp_country_code, True, payload.privacy_notice_url, payload.lead_source or "primer_acceso")
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    audit(user, "lead_contact_saved", "user", user["id"], "success", {"has_whatsapp": bool(saved and saved.get("whatsapp"))})
+    return envelope({"user": access.plan_view(saved)})
+
+
+@app.get("/api/me/coach-credits")
+def my_coach_credits(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    return envelope(leads.credits_view(persistence.get_user(user["id"]) or user))
+
+
+@app.get("/api/admin/leads.csv")
+def admin_leads_csv(user: dict[str, Any] = Depends(require_admin)) -> Response:
+    audit(user, "leads_export", "user", user["id"], "success", {})
+    return Response(content=leads.leads_csv(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="sales-academy-leads.csv"'})
 
 
 @app.patch("/api/admin/users/{user_id}/plan")

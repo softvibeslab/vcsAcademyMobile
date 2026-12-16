@@ -5,10 +5,10 @@ import { SHOW_REGISTER_SCREEN, AFTER_PROFILE_VIEW, resolveAccessView } from "./s
 
 const source = (name) => readFile(new URL("./" + name, import.meta.url), "utf8");
 
-test("la pantalla de registro está oculta por ahora y el perfil continúa al inicio de sesión", () => {
-  assert.equal(SHOW_REGISTER_SCREEN, false);
-  assert.equal(AFTER_PROFILE_VIEW, "login");
-  assert.equal(resolveAccessView("register"), "login");
+test("la pantalla de registro vuelve a mostrarse como lead magnet (16-dic-2026)", () => {
+  assert.equal(SHOW_REGISTER_SCREEN, true);
+  assert.equal(AFTER_PROFILE_VIEW, "register");
+  assert.equal(resolveAccessView("register"), "register");
   assert.equal(resolveAccessView("login"), "login");
   assert.equal(resolveAccessView("intro"), "intro");
   assert.equal(resolveAccessView("profile"), "profile");

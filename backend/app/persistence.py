@@ -286,6 +286,11 @@ def row_to_user(row: sqlite3.Row | None) -> dict[str, Any] | None:
         "status": row["status"],
         "plan": row["plan"] if "plan" in row.keys() else "gratis",
         "plan_expires_at": row["plan_expires_at"] if "plan_expires_at" in row.keys() else None,
+        # Plan gratis / lead magnet (16-dic-2026): WhatsApp, consentimiento y créditos del Coach.
+        "whatsapp": row["whatsapp"] if "whatsapp" in row.keys() else None,
+        "whatsapp_country_code": row["whatsapp_country_code"] if "whatsapp_country_code" in row.keys() else None,
+        "privacy_accepted_at": row["privacy_accepted_at"] if "privacy_accepted_at" in row.keys() else None,
+        "coach_credits_used": (row["coach_credits_used"] or 0) if "coach_credits_used" in row.keys() else 0,
     }
 
 

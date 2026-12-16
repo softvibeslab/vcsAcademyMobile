@@ -41,7 +41,8 @@ export function signupRoleInfo(role) {
 // Con false, después del perfil se va a #access/login (que ya entra o crea la cuenta con Google),
 // ningún botón lleva al registro y quien abra #access/register directo cae en #access/login.
 // Para volver a mostrarla basta con poner true.
-export const SHOW_REGISTER_SCREEN = false;
+// 16-dic-2026: vuelve a mostrarse como lead magnet (registro con correo + WhatsApp).
+export const SHOW_REGISTER_SCREEN = true;
 
 /** Vista que sigue después de elegir perfil. */
 export const AFTER_PROFILE_VIEW = SHOW_REGISTER_SCREEN ? "register" : "login";
@@ -55,4 +56,5 @@ export function resolveAccessView(view) {
 // y la 4b por ahora, más tarde la acomodo»). Con true, «Continuar» en el perfil entra directo a la app
 // como VISITANTE (sin sesión), en modo vista. La pantalla #access/login sigue existiendo fuera del
 // flujo principal (enlace «Inicia sesión» de la portada y CTA del visitante).
-export const SKIP_AUTH_AFTER_PROFILE = true;
+// 16-dic-2026: el lead magnet pide correo y WhatsApp, así que después del perfil se va al registro.
+export const SKIP_AUTH_AFTER_PROFILE = false;

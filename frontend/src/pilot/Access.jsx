@@ -7,6 +7,8 @@ import { Button, Card, Field, Loading, ErrorBox, Empty, useAction, ActionStatus,
 import { LEVEL_LABEL, tierLabel, planSummary } from "./access-model.mjs";
 import { purchaseUrl } from "./license-model.mjs";
 import GoogleButton from "./GoogleButton";
+import WhatsappField from "./WhatsappField";
+import { AVISO_PRIVACIDAD_URL, DEFAULT_COUNTRY_CODE, validateWhatsapp, leadPayload, saveLeadLocal, syncLeadContact } from "./lead-model.mjs";
 
 export function LevelTag({ level, allowed = true }) {
   if (!level) return null;
@@ -21,6 +23,9 @@ export function LevelTag({ level, allowed = true }) {
 export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, onSignIn, roleLabel = "", roleNote = "" }) {
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
+    [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE),
+    [whatsapp, setWhatsapp] = useState(""),
+    [whatsappError, setWhatsappError] = useState(""),
     [password, setPassword] = useState(""),
     [show, setShow] = useState(false),
     [consent, setConsent] = useState(false);
@@ -31,7 +36,7 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
         <Sparkles />
       </span>
       <h2>Crea tu cuenta gratis</h2>
-      <p>Guarda tu progreso y desbloquea los pasos gratuitos del roadmap.</p>
+      <p>Pon tus metas y lleva el control de tus métricas gratis. Solo necesitamos tu correo y tu WhatsApp.</p>
       {roleLabel && (
         <p className="pilot-register-role">
           Creando cuenta como: <strong>{roleLabel}</strong>
@@ -39,19 +44,35 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
         </p>
       )}
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
+          const check = validateWhatsapp(countryCode, whatsapp);
+          setWhatsappError(check.ok ? "" : check.error);
           action.run(async () => {
+            if (!name.trim()) throw Error("Escribe tu nombre.");
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) throw Error("Escribe un correo válido.");
+            if (!check.ok) throw Error(check.error);
+            if (password.length < 8) throw Error("La contraseña debe tener al menos 8 caracteres.");
+            if (!consent) throw Error("Acepta el aviso de privacidad para crear tu cuenta.");
+            const lead = leadPayload({ whatsapp: check, consent, source: "registro" });
             const d = await api("/api/auth/register", {
               method: "POST",
-              body: JSON.stringify({ display_name: name, email, password, accept_privacy: consent }),
+              body: JSON.stringify({ display_name: name.trim(), email: email.trim(), password, accept_privacy: consent, whatsapp: lead.whatsapp, whatsapp_country_code: lead.whatsapp_country_code, privacy_notice_url: lead.privacy_notice_url }),
             });
+            const userId = d.user?.id;
+            // El API actual ignora el WhatsApp en el registro: se intenta guardar aparte y, si aún no existe
+            // ese endpoint, queda en este navegador para no volver a pedirlo.
+            let synced = Boolean(d.user?.whatsapp);
+            if (!synced) synced = (await syncLeadContact(api, lead).catch(() => ({ synced: false }))).synced;
+            if (userId) saveLeadLocal(localStorage, userId, { ...lead, synced });
             onLogin(d.token, destination);
           }, "");
         }}
       >
         <Field label="Nombre" autoComplete="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Correo electrónico" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <WhatsappField countryCode={countryCode} onCountryCode={setCountryCode} value={whatsapp} onChange={(v) => { setWhatsapp(v); if (whatsappError) setWhatsappError(""); }} error={whatsappError} />
         <Field label="Contraseña">
           <div className="password-field">
             <input
@@ -71,7 +92,7 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
         <p className="fine-print">Mínimo 8 caracteres.</p>
         <label className="pilot-consent">
           <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>Acepto el <a href="/privacidad/" target="_blank" rel="noopener">aviso de privacidad</a>: usamos tu nombre y correo solo para tu cuenta de práctica.</span>
+          <span>Acepto el <a href={AVISO_PRIVACIDAD_URL} target="_blank" rel="noopener">aviso de privacidad</a> y que Sales Academy use mi nombre, correo y WhatsApp para darme acceso a mis metas y métricas y dar seguimiento.</span>
         </label>
         <ActionStatus action={action} />
         <Button disabled={action.busy || !consent}>
@@ -83,7 +104,7 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
         text="signup_with"
         acceptPrivacy={consent}
         onSession={(d) => onLogin(d.token, destination)}
-        note={consent ? "Usaremos tu nombre y correo de Google para tu cuenta." : "Marca el aviso de privacidad para crear tu cuenta con Google."}
+        note={consent ? "Usaremos tu nombre y correo de Google para tu cuenta. Después te pediremos tu WhatsApp." : "Marca el aviso de privacidad para crear tu cuenta con Google."}
       />
       <div className="pilot-register-links">
         {onSignIn && (
@@ -133,7 +154,7 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
             <p>Activa tu licencia con el código que te dio tu academia.</p>
             <div className="pilot-plan-box">
               <strong>Licencia Sales Academy</strong>
-              <small>Guarda tu Goal Sheet, Smart Diary y notas, conversa con el AI Coach y abre los 11 pasos, roleplays y la biblioteca completa.</small>
+              <small>Tus metas y métricas son gratis. Con la licencia abres Smart Diary, Agenda, notas, mensajes ilimitados con el AI Coach, los 11 pasos, roleplays y la biblioteca completa.</small>
             </div>
             {buyUrl && (
               <a className="button" href={buyUrl} target="_blank" rel="noopener noreferrer">

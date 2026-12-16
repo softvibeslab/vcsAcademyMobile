@@ -10,9 +10,9 @@ function memory() {
   return { getItem: (k) => (data.has(k) ? data.get(k) : null), setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) };
 }
 
-test("después del perfil se entra como visitante; el registro sigue oculto", async () => {
-  assert.equal(SKIP_AUTH_AFTER_PROFILE, true);
-  assert.equal(SHOW_REGISTER_SCREEN, false);
+test("después del perfil se va al registro (lead magnet con correo y WhatsApp, 16-dic-2026)", async () => {
+  assert.equal(SKIP_AUTH_AFTER_PROFILE, false);
+  assert.equal(SHOW_REGISTER_SCREEN, true);
   const onboarding = await source("Onboarding.jsx");
   assert.match(onboarding, /SKIP_AUTH_AFTER_PROFILE&&onVisitor\?onVisitor\(\)/);
   assert.equal(VISITOR_LANDING, "home");

@@ -46,6 +46,9 @@ import { showPublicCover, coverAuthEntry, takePracticeIntent } from "./public-ho
 import { resolveAccessView } from "./signup-role-model.mjs";
 import { readVisitor, rememberVisitor, initialVisitor, VISITOR_CTA, VISITOR_LANDING } from "./visitor-model.mjs";
 import { TourDiary } from "./TourVisits";
+import LeadContact from "./LeadContact";
+import PremiumInvite from "./PremiumInvite";
+import { needsLeadContact, readLeadLocal } from "./lead-model.mjs";
 import { Team, Admin } from "./Management";
 import "./styles.css";
 import "./fonts.css";
@@ -74,6 +77,7 @@ function App() {
     [revision, setRevision] = useState(0),
     [route, setRoute] = useState(() => location.hash.slice(1) || "home");
   const [unlock, setUnlock] = useState(null);
+  const [leadTick, setLeadTick] = useState(0);
   const [followupDate, setFollowupDate] = useState(null);
   useEffect(() => {
     if (route.split("/")[0] !== "goalsheet") setFollowupDate(null);
@@ -363,6 +367,10 @@ function App() {
         )}
       </div>
     );
+  // Plan gratis a cambio de correo + WhatsApp: si falta el WhatsApp (Google o cuentas previas), se pide antes de entrar.
+  void leadTick;
+  if (needsLeadContact(user, readLeadLocal(localStorage, user.id)) && !/^cms(?:\/|$)/.test(route))
+    return <LeadContact api={api} user={user} onDone={() => { setLeadTick((n) => n + 1); refresh(); }} onLogout={logout} />;
   const routeParts = route.split("/");
   const page = routeParts[0];
   const id = routeParts[1];
@@ -421,6 +429,7 @@ function App() {
           {props.viewOnly && <LicenseBanner onActivate={props.onLicense} />}
           <GuideCard user={user} data={data} guide={guide} setGuide={setGuide} onOpen={() => setGuideOpen(true)} />
           <HomeView {...props} />
+          <PremiumInvite user={user} onLicense={props.onLicense} />
         </>
       );
       break;
@@ -444,6 +453,7 @@ function App() {
       content = (
         <Coach
           {...props}
+          user={user}
           initialTab={page === "roleplay" ? "practice" : "chat"}
           tourId={page === "coach" ? id : null}
           initialScenarioId={page === "roleplay" ? id : null}

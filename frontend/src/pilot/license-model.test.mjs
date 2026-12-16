@@ -18,11 +18,16 @@ test("sin tier: rol de staff o premium vigente", () => {
 });
 
 test("bloqueos por función", () => {
-  assert.equal(isLocked({ tier: "gratis" }, "goalsheet"), true);
+  assert.equal(isLocked({ tier: "gratis" }, "goalsheet"), false); // gratis desde el 16-dic-2026
   assert.equal(isLocked({ tier: "premium" }, "goalsheet"), false);
   assert.equal(isLocked({ tier: "gratis" }, "calculators"), false);
   assert.equal(isLocked({ tier: "gratis" }, "coach"), false);
   assert.equal(isLocked({ tier: "gratis" }, "roleplay"), true);
+  assert.equal(isLocked({ tier: "gratis" }, "goal"), false);
+  assert.equal(isLocked({ tier: "gratis" }, "diary"), true);
+  assert.equal(isLocked({ tier: "gratis" }, "agenda"), true);
+  assert.equal(isLocked({ tier: "gratis" }, "notebook"), true);
+  assert.equal(LICENSE_LOCKS.goalsheet, false);
   assert.equal(isLocked({ tier: "gratis" }, "coach", { ...LICENSE_LOCKS, coach: true }), true);
 });
 

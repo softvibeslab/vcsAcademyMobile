@@ -72,3 +72,22 @@ button.roadmap-step{width:100%;text-align:left;font:inherit;color:inherit;cursor
 .pilot-viewmode-cta .button{min-height:38px;padding:0 18px;font-size:14px;width:auto}
 .pilot-viewmode-cta.compact{margin:0 0 12px}
 .pilot-viewmode-cta.compact .button{min-height:34px;padding:0 14px;font-size:13px}
+
+/* Registro lead magnet: WhatsApp con lada (16-dic-2026) */
+.pilot-whatsapp-row{display:flex;gap:8px;align-items:stretch}
+.pilot-whatsapp-row select{flex:0 0 auto;max-width:46%;min-width:118px;border-radius:12px;padding:0 8px;font:inherit;font-size:14px;color:inherit;background:var(--surface,#161a22);border:1px solid var(--border,rgba(255,255,255,.14))}
+.pilot-whatsapp-row input{flex:1 1 auto;min-width:0}
+.pilot-whatsapp-row.invalid input{border-color:#ff7864}
+.pilot-whatsapp-error{margin:6px 0 0;font-size:12.5px;color:#ff8a76}
+.pilot-lead-email{font-size:13px;color:var(--muted,#aab2c0)}
+.pilot-premium-invite{margin:16px 0 8px;padding:16px;border-radius:18px;border:1px solid rgba(246,211,101,.4);background:linear-gradient(160deg,rgba(246,211,101,.12),rgba(246,211,101,.03));display:grid;gap:12px}
+.pilot-premium-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;letter-spacing:.08em;color:#f6d365}
+.pilot-premium-invite h3{margin:4px 0 2px;font-size:17px}
+.pilot-premium-invite p{margin:0;font-size:13.5px;color:var(--muted,#aab2c0)}
+.pilot-premium-invite ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pilot-premium-invite li a{display:flex;gap:8px;align-items:flex-start;padding:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:inherit;text-decoration:none}
+.pilot-premium-invite li a svg{margin-top:3px;flex:none;color:#f6d365}
+.pilot-premium-invite li span{display:grid}
+.pilot-premium-invite li small{color:var(--muted,#aab2c0);font-size:12px}
+.pilot-premium-invite>.button{justify-content:center}
+@media (max-width:420px){.pilot-premium-invite ul{grid-template-columns:1fr 1fr}.pilot-whatsapp-row select{max-width:42%}}

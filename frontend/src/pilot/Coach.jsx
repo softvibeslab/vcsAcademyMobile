@@ -6,6 +6,8 @@ import { boundedHistory, compactReply, safeCoachActions, updateCoachTurn } from 
 import { TourRegistrationPrompt, TourVisitDialog, useTourVisit } from "./TourVisits";
 import { promptIsValid, shouldOfferTour, TOUR_STATUS, visitLabel } from "./tour-model.mjs";
 import { LicenseBanner } from "./License";
+import { purchaseUrl } from "./license-model.mjs";
+import { COACH_FREE_CREDITS, coachCreditsState, readUsed, consumeCredit, isUnlimitedCoach, COACH_UPSELL_COPY } from "./coach-credits-model.mjs";
 
 const STARTERS = [
   ["Presentación", "Ayúdame a preparar mi presentación."],
@@ -32,8 +34,20 @@ function CoachReply({ turn }) {
   );
 }
 
-export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat", initialScenarioId = null, onLocked, onGuideEvent, lockOf, onLicense }) {
+export function Coach({ api, user, data, revision, tourId, refresh, initialTab = "chat", initialScenarioId = null, onLocked, onGuideEvent, lockOf, onLicense }) {
   const needsLicense = (feature) => { if (lockOf?.(feature)) { onLicense?.(); return true; } return false; };
+  // Créditos gratis del Coach (solo en este navegador mientras el API no lleve el contador).
+  const [coachUsed, setCoachUsed] = useState(() => readUsed(typeof localStorage === "undefined" ? null : localStorage, user?.id));
+  // Si el API lleva el contador (/api/me/coach-credits), manda el servidor; si no existe, se usa el del navegador.
+  const [serverCredits, setServerCredits] = useState(null);
+  const loadServerCredits = () => api("/api/me/coach-credits").then((d) => { if (d && typeof d.used === "number") setServerCredits(d); }).catch(() => setServerCredits(null));
+  useEffect(() => { setCoachUsed(readUsed(localStorage, user?.id)); setServerCredits(null); if (user?.id) loadServerCredits(); }, [user?.id]);
+  const credits = serverCredits && !isUnlimitedCoach(user)
+    ? coachCreditsState(user, serverCredits.unlimited ? 0 : serverCredits.used, serverCredits.total || COACH_FREE_CREDITS)
+    : coachCreditsState(user, coachUsed, COACH_FREE_CREDITS);
+  const creditsFinal = serverCredits?.unlimited ? coachCreditsState({ tier: "premium" }, 0) : credits;
+  const chatExhausted = !creditsFinal.unlimited && creditsFinal.exhausted;
+  const buyUrl = purchaseUrl();
   const [tab, setTab] = useState(initialTab);
   const [turns, setTurns] = useState([]);
   const [drafts, setDrafts] = useState({ chat: "", practice: "" });
@@ -136,6 +150,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
   }
   async function submitText(text, mode, retryTurn = null) {
     if (mode !== "chat" && needsLicense("roleplay")) return;
+    if (mode === "chat" && chatExhausted && !retryTurn) return;
     text = text.trim();
     if (!text || text.length > 1200 || requestRef.current || action.busy || (mode === "chat" && contextUnavailable)) return;
     if (mode === "practice" && session?.status !== "active") return;
@@ -168,6 +183,9 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
         }));
         if (!tourId && !dismissedTour.current && promptIsValid(result.tour_action_prompt)) setRegistration(previous => previous || { context: text });
         onGuideEvent?.("coach");
+        // Solo cuentan las respuestas recibidas; un reintento exitoso cuenta una vez.
+        if (!isUnlimitedCoach(user)) setCoachUsed(consumeCredit(localStorage, user?.id, user));
+        if (serverCredits) loadServerCredits();
       } else {
         const result = await api(`/api/roleplay/sessions/${session.id}/turn`, {
           method: "POST", signal: controller.signal, body: JSON.stringify({ message: text }),
@@ -178,6 +196,7 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
       }
     } catch (error) {
       if (!alive.current || request.epoch !== conversationEpoch.current) return;
+      if (mode === "chat" && (error.code === "coach_credits_exhausted" || error.status === 402)) { setServerCredits({ used: COACH_FREE_CREDITS, total: COACH_FREE_CREDITS, unlimited: false }); }
       if (mode === "chat" && tourId && (error.code === "visit_not_found" || error.status === 404)) { setTurns([]); setDrafts({ chat: "", practice: "" }); linkedVisit.retry(); return; }
       const errorText = request.timedOut
         ? "El Coach tardó demasiado. Tu mensaje sigue aquí; puedes reintentar."
@@ -219,6 +238,11 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
         <a href="#feedback">Evaluaciones</a>
         <button type="button" className="coach-register-button" aria-label="Abrir Smart Diary" title="Smart Diary" onClick={() => { if (data?.goalsheetLocked) { onLocked?.("premium"); return; } dismissedTour.current = false; changeTab("chat"); setRegistration({ context: tourId ? "" : turns.at(-1)?.question || "" }); latest(); }}><Plus size={16} />Smart Diary</button>
       </header>
+      {tab === "chat" && (
+        <p className={"coach-credits" + (chatExhausted ? " exhausted" : "") + (credits.unlimited ? " unlimited" : "")} role="status" data-testid="coach-credits">
+          {creditsFinal.label}
+        </p>
+      )}
       <div className="coach-tabs" role="group" aria-label="Modo de entrenamiento">
         <button type="button" aria-pressed={tab === "chat"} onClick={() => changeTab("chat")}>Conversar</button>
         <button type="button" aria-pressed={tab === "practice"} onClick={() => changeTab("practice")}>Roleplay</button>
@@ -260,7 +284,20 @@ export function Coach({ api, data, revision, tourId, refresh, initialTab = "chat
             {busyMode === tab && <div className="coach-thinking" role="status"><LoaderCircle size={16} className="spin" aria-hidden="true" />{tab === "chat" ? "Coach está respondiendo…" : "Preparando respuesta…"}</div>}
           </div>
           {hasLatest && <button type="button" className="coach-latest" onClick={latest}><ArrowDown size={16} />Ir al último mensaje</button>}
-          {tab !== "chat" && session.status === "active" && lockOf?.("roleplay") ? <LicenseBanner compact onActivate={onLicense} /> : (tab === "chat" || session.status === "active") && <form className="coach-composer" onSubmit={send}>
+          {tab === "chat" && chatExhausted ? (
+            <section className="coach-upsell" aria-labelledby="coach-upsell-title" data-testid="coach-upsell">
+              <strong id="coach-upsell-title">{COACH_UPSELL_COPY.title}</strong>
+              <p>{COACH_UPSELL_COPY.body}</p>
+              <div className="coach-upsell-actions">
+                {buyUrl ? (
+                  <a className="button" href={buyUrl} target="_blank" rel="noopener noreferrer">{COACH_UPSELL_COPY.buy}</a>
+                ) : (
+                  <button type="button" className="button" onClick={onLicense}>{COACH_UPSELL_COPY.buy}</button>
+                )}
+                <button type="button" className="button secondary" onClick={onLicense}>{COACH_UPSELL_COPY.license}</button>
+              </div>
+            </section>
+          ) : tab !== "chat" && session.status === "active" && lockOf?.("roleplay") ? <LicenseBanner compact onActivate={onLicense} /> : (tab === "chat" || session.status === "active") && <form className="coach-composer" onSubmit={send}>
             <label className="coach-visually-hidden" htmlFor="coach-message">Tu mensaje</label>
             <textarea id="coach-message" ref={inputRef} rows={1} maxLength={1200} value={message} onChange={event => setDrafts(previous => ({ ...previous, [tab]: event.target.value }))} placeholder="Escribe tu mensaje…" enterKeyHint="send" onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(event); }
