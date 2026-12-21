@@ -20,7 +20,7 @@ export function LevelTag({ level, allowed = true }) {
   );
 }
 
-export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, onSignIn, roleLabel = "", roleNote = "" }) {
+export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, onSignIn, onGuestGoalsheet, roleLabel = "", roleNote = "" }) {
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
     [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE),
@@ -110,6 +110,11 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
         {onSignIn && (
           <button className="text-button" onClick={onSignIn}>
             ¿Ya tienes cuenta? Inicia sesión
+          </button>
+        )}
+        {onGuestGoalsheet && (
+          <button type="button" className="text-button gs-guest-access-link" data-testid="register-guest-goalsheet" onClick={onGuestGoalsheet}>
+            Usar el Goal Sheet sin registrarme
           </button>
         )}
         {onBack && (

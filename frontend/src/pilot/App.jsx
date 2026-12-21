@@ -47,6 +47,15 @@ import { resolveAccessView } from "./signup-role-model.mjs";
 import { readVisitor, rememberVisitor, initialVisitor, VISITOR_CTA, VISITOR_LANDING } from "./visitor-model.mjs";
 import { TourDiary } from "./TourVisits";
 import LeadContact from "./LeadContact";
+import GuestGoalsheet from "./GuestGoalsheet";
+import {
+  initialGuestGoalsheet,
+  isGoalsheetRoute,
+  migrateGuestGoalsheet,
+  readGuestGoalsheetMode,
+  rememberGuestGoalsheetMode,
+  GUEST_GOALSHEET_HASH,
+} from "./guest-goalsheet-model.mjs";
 import PremiumInvite from "./PremiumInvite";
 import { needsLeadContact, readLeadLocal } from "./lead-model.mjs";
 import { Team, Admin } from "./Management";
@@ -77,6 +86,15 @@ function App() {
     [revision, setRevision] = useState(0),
     [route, setRoute] = useState(() => location.hash.slice(1) || "home");
   const [unlock, setUnlock] = useState(null);
+  // Goal Sheet sin registro (17-dic-2026): visitante sin sesión que usa el Goal Sheet en este navegador.
+  const [gsGuest, setGsGuest] = useState(() =>
+    initialGuestGoalsheet({
+      token: localStorage.getItem(SESSION) || "",
+      hash: location.hash,
+      stored: readGuestGoalsheetMode(sessionStorage),
+    }),
+  );
+  const migratedFor = useRef("");
   const [leadTick, setLeadTick] = useState(0);
   const [followupDate, setFollowupDate] = useState(null);
   useEffect(() => {
@@ -108,6 +126,10 @@ function App() {
   useEffect(() => {
     const change = () => {
       setRoute(location.hash.slice(1) || "home");
+      if (!currentToken.current && isGoalsheetRoute(location.hash)) {
+        rememberGuestGoalsheetMode(sessionStorage, true);
+        setGsGuest(true);
+      }
       if (location.hash.startsWith("#access/")) setGuest(false);
       // Visitante que fue al acceso y vuelve (p. ej. «Volver» desde el login): sigue como visitante.
       else if (!currentToken.current && readVisitor(sessionStorage)) setGuest(true);
@@ -118,6 +140,8 @@ function App() {
   }, []);
   const clear = useCallback(() => {
     currentToken.current = "";
+    setGsGuest(false);
+    rememberGuestGoalsheetMode(sessionStorage, false);
     localStorage.removeItem(SESSION);
     setToken("");
     setGuest(false);
@@ -270,6 +294,8 @@ function App() {
     setToken(value);
     setGuest(false);
     rememberVisitor(sessionStorage, false);
+    setGsGuest(false);
+    rememberGuestGoalsheetMode(sessionStorage, false);
     location.hash =
       /^(home|roadmap|courses|cms|cms\/[a-zA-Z0-9_-]+|course\/[a-zA-Z0-9_-]+|coach|roleplay|roleplay\/[a-zA-Z0-9_-]+|vault|profile|goalsheet|notebook|diary|resources|resources\/(guides|scripts|audio)|calculators|team|admin|lesson\/[a-zA-Z0-9_-]+|resource\/[a-zA-Z0-9_-]+|(?:coach|agenda|diary)\/[0-9a-fA-F-]{36})$/.test(
         target,
@@ -277,6 +303,31 @@ function App() {
         ? target
         : "home";
   }
+  function enterGuestGoalsheet() {
+    if (currentToken.current) {
+      location.hash = "goalsheet";
+      return;
+    }
+    rememberGuestGoalsheetMode(sessionStorage, true);
+    setGsGuest(true);
+    setGuest(false);
+    location.hash = GUEST_GOALSHEET_HASH.slice(1);
+  }
+  function guestGoalsheetAccess(view, destination) {
+    // Lo capturado sigue en localStorage; después del acceso vuelve al Goal Sheet (o a la sección pedida).
+    setAuthEntry({ view, destination: destination || "goalsheet" });
+    location.hash = "access/" + view;
+  }
+  // Al entrar con cuenta, los tours del invitado pasan a su cuenta (sin pisar lo que ya tenía).
+  useEffect(() => {
+    if (!token || !user || !data || migratedFor.current === token) return;
+    migratedFor.current = token;
+    migrateGuestGoalsheet(api, localStorage)
+      .then((result) => {
+        if (result.uploaded > 0) refresh();
+      })
+      .catch(() => {});
+  }, [token, user, data, api]);
   function enterCover(action) {
     const entry = coverAuthEntry(action, sessionStorage);
     setAuthEntry(entry);
@@ -301,6 +352,16 @@ function App() {
     setGuest(true);
     location.hash = VISITOR_LANDING;
   }
+  if (!token && gsGuest && !location.hash.startsWith("#access/"))
+    return (
+      <GuestGoalsheet
+        route={route}
+        theme={theme}
+        toggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+        onRegister={(destination) => guestGoalsheetAccess(resolveAccessView("register"), destination)}
+        onLogin={(destination) => guestGoalsheetAccess("login", destination)}
+      />
+    );
   if (!token && guest)
     return (
       <GuestWorkspace
@@ -335,7 +396,7 @@ function App() {
     );
   if (!token && showPublicCover({ token, route, guest }))
     return (
-      <PublicHome onEnter={enterCover} />
+      <PublicHome onEnter={enterCover} onGuestGoalsheet={enterGuestGoalsheet} />
     );
   if (!token)
     return (
@@ -345,6 +406,7 @@ function App() {
         initialView={authEntry.view}
         initialDestination={authEntry.destination}
         onVisitor={enterVisitor}
+        onGuestGoalsheet={enterGuestGoalsheet}
         theme={theme}
         toggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />

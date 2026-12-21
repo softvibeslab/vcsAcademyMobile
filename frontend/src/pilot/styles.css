@@ -1612,3 +1612,35 @@ html[data-theme="light"] .entry-number {
 .pilot-register-role{margin:0 0 14px;font-size:14px;color:var(--muted)}
 .pilot-register-role strong{color:var(--accent);font-weight:650}
 .pilot-register-role small{display:block;margin-top:4px;font-size:12px;line-height:1.45}
+
+/* Goal Sheet sin registro (17-dic-2026) */
+.gs-guest-banner {
+  display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: start;
+  margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--raised); color: var(--text);
+}
+.gs-guest-banner-icon {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent);
+}
+html[data-theme="light"] .gs-guest-banner-icon { color: #2f6b1f; }
+.gs-guest-banner-text strong { display: block; font-size: 14px; }
+.gs-guest-banner-text p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.gs-guest-banner-text small { display: block; margin-top: 6px; color: var(--accent); font-size: 12px; font-weight: 700; }
+html[data-theme="light"] .gs-guest-banner-text small { color: #2f6b1f; }
+.gs-guest-banner-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.gs-guest-banner-actions .button { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+.gs-guest-banner-actions .text-button { min-height: 40px; }
+@media (min-width: 760px) {
+  .gs-guest-banner { grid-template-columns: auto 1fr auto; align-items: center; }
+  .gs-guest-banner-actions { grid-column: auto; justify-content: flex-end; }
+}
+.gs-guest-gate {
+  max-width: 520px; margin: 24px auto; padding: 24px 20px; text-align: center;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--panel);
+  display: grid; justify-items: center; gap: 12px;
+}
+.gs-guest-gate h1 { font-size: 22px; margin: 0; }
+.gs-guest-gate p { margin: 0; color: var(--muted); line-height: 1.45; }
+.gs-guest-gate-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.gs-guest-access-link { margin-top: 6px; }

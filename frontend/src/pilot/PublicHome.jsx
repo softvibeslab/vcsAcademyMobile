@@ -10,6 +10,7 @@ import {
   readCoverLang,
   rememberCoverLang,
 } from "./public-home-model.mjs";
+import { GUEST_GOALSHEET_COPY } from "./guest-goalsheet-model.mjs";
 import "./public-home.css";
 
 function Brand({ compact = false }) {
@@ -33,7 +34,7 @@ function LangSwitch({ lang, copy, onChoose }) {
   );
 }
 
-export default function PublicHome({ onEnter }) {
+export default function PublicHome({ onEnter, onGuestGoalsheet }) {
   const [lang, setLang] = useState(() => readCoverLang(sessionStorage));
   const robotRef = useRef(null);
   const copy = coverCopy(lang);
@@ -115,6 +116,12 @@ export default function PublicHome({ onEnter }) {
             </ul>
             <p className="public-status"><span className="public-status-dot" aria-hidden="true" /><span className="public-status-prefix" aria-hidden="true">›_</span> {copy.heroStatus}<span className="public-cursor" aria-hidden="true" /></p>
             <button type="button" className="public-btn" onClick={() => onEnter("practice")}>{copy.practice} <span aria-hidden="true">→</span></button>
+            {onGuestGoalsheet && (
+              <div className="public-guest-goalsheet">
+                <button type="button" className="public-btn public-btn-guest" data-testid="cover-guest-goalsheet" onClick={onGuestGoalsheet}>{lang === "en" ? "Try the Goal Sheet without signing up" : GUEST_GOALSHEET_COPY.coverCta} <span aria-hidden="true">→</span></button>
+                <p className="public-guest-note">{lang === "en" ? "Free, no account needed. Saved in this browser." : GUEST_GOALSHEET_COPY.coverNote}</p>
+              </div>
+            )}
             <p className="public-have">{copy.have} <button type="button" onClick={() => onEnter("login")}>{copy.signIn}</button></p>
             <p className="public-by">{copy.by}</p>
           </div>

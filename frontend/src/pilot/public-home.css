@@ -132,3 +132,11 @@
   .public-wordmark-text { font-size: 18px; }
   .public-logo .public-mark { width: 30px; height: 30px; }
 }
+
+/* Goal Sheet sin registro (17-dic-2026) */
+.public-guest-goalsheet { display: grid; justify-items: center; gap: 4px; width: 100%; margin-top: 4px; }
+.public-home .public-btn.public-btn-guest {
+  background: transparent; color: var(--home-mint-text, var(--text));
+  border: 1.5px solid currentColor; min-height: 48px; font-size: 16px;
+}
+.public-guest-note { margin: 0; color: var(--muted); font-size: 13px; }

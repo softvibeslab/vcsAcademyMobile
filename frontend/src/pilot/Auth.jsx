@@ -10,6 +10,7 @@ import {
 import { Button, Field, useAction, ActionStatus } from "./ui";
 import { RegisterForm } from "./Access";
 import GoogleButton from "./GoogleButton";
+import { GUEST_GOALSHEET_COPY } from "./guest-goalsheet-model.mjs";
 import { readSignupRole, rememberSignupRole, signupRoleInfo, SHOW_REGISTER_SCREEN, SKIP_AUTH_AFTER_PROFILE, resolveAccessView } from "./signup-role-model.mjs";
 const views = [
   "welcome",
@@ -33,6 +34,7 @@ export default function Auth({
   initialView = "welcome",
   initialDestination = "home",
   onVisitor,
+  onGuestGoalsheet,
 }) {
   const [view, setViewState] = useState(() => readView(initialView)),
     [destination, setDestination] = useState(initialDestination),
@@ -162,6 +164,7 @@ export default function Auth({
               onLogin={onLogin}
               destination={destination === "home" ? "roadmap" : destination}
               onSignIn={() => loginFrom("register")}
+              onGuestGoalsheet={onGuestGoalsheet}
               onBack={() => setView("profile")}
               roleLabel={signupRoleInfo(role).short}
               roleNote={role === "manager" ? "Tu cuenta empieza con acceso de representante; el acceso de equipo lo habilita un administrador." : ""}
@@ -309,6 +312,14 @@ export default function Auth({
                     onClick={() => setView("register")}
                   >
                     Crear cuenta gratis
+                  </button>
+                </>
+              )}
+              {view === "login" && onGuestGoalsheet && (
+                <>
+                  <br />
+                  <button type="button" className="text-button gs-guest-access-link" data-testid="login-guest-goalsheet" onClick={onGuestGoalsheet}>
+                    {GUEST_GOALSHEET_COPY.accessCta}
                   </button>
                 </>
               )}

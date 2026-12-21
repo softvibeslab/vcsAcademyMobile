@@ -15,6 +15,7 @@ import {
   newRequestId,
   tourHeading,
 } from "./goalsheet-model.mjs";
+import { clearGuestDraft, draftHasContent, formIsPristine, readGuestDraft, saveGuestDraft } from "./guest-goalsheet-model.mjs";
 
 const OUTCOMES = [
   ["qualified", "Q · Calificado"],
@@ -23,12 +24,21 @@ const OUTCOMES = [
   ["no_tour", "Sin tour"],
 ];
 
-export function GoalSheet({ api, data, refresh, initialDate, recordId, followupDate, lockOf, onLicense }) {
+export function GoalSheet({ api, data, refresh, initialDate, recordId, followupDate, lockOf, onLicense, guest = false, guestBanner = null, guestStorage }) {
   const locked = Boolean(lockOf?.("goalsheet"));
   const routeDate = /^\d{4}-\d{2}-\d{2}$/.test(initialDate || "") ? initialDate : localDate();
-  const [form, setForm] = useState(() => blankTour(routeDate));
-  const [followDate, setFollowDate] = useState("");
-  const [followNote, setFollowNote] = useState("");
+  const store = guestStorage || (typeof localStorage !== "undefined" ? localStorage : null);
+  const [form, setForm] = useState(() => {
+    // Invitado: recupera lo que escribió y no alcanzó a guardar (sobrevive a recargar o a ir a crear cuenta).
+    if (guest && (!recordId || recordId === "nuevo")) {
+      const draft = readGuestDraft(store);
+      if (draft?.form && (!recordId || draft.form.date === routeDate) && draftHasContent(draft)) return { ...blankTour(routeDate), ...draft.form, id: draft.form.id || null };
+    }
+    return blankTour(routeDate);
+  });
+  const draftReady = useRef(false);
+  const [followDate, setFollowDate] = useState(() => (guest && (!recordId || recordId === "nuevo") ? readGuestDraft(store)?.followDate || "" : ""));
+  const [followNote, setFollowNote] = useState(() => (guest && (!recordId || recordId === "nuevo") ? readGuestDraft(store)?.followNote || "" : ""));
   const [blocker, setBlocker] = useState(null);
   const followupInput = useRef(null);
   const saving = useRef(false);
@@ -45,8 +55,22 @@ export function GoalSheet({ api, data, refresh, initialDate, recordId, followupD
       setForm((current) => (current.id === found.id ? current : formFrom(found)));
       return;
     }
-    setForm((current) => (current.id || current.date !== routeDate ? blankTour(routeDate) : current));
+    setForm((current) => {
+      if (guest && !initialDate && (current.id ? (data.entries || []).some((e) => e.id === current.id) : current.date !== routeDate)) return current; // borrador del invitado
+      return current.id || current.date !== routeDate ? blankTour(routeDate) : current;
+    });
   }, [recordId, routeDate, data.entries]);
+
+  // Invitado: guarda el borrador en este navegador mientras escribe.
+  useEffect(() => {
+    if (!guest) return;
+    if (!draftReady.current) {
+      draftReady.current = true;
+      return;
+    }
+    if (formIsPristine(form, data.entries || [], blankTour(form.date)) && !followNote.trim()) clearGuestDraft(store);
+    else saveGuestDraft(store, { form, followDate, followNote });
+  }, [guest, form, followDate, followNote]);
 
   useEffect(() => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(followupDate || "")) {
@@ -70,6 +94,7 @@ export function GoalSheet({ api, data, refresh, initialDate, recordId, followupD
         : (await api("/api/goalsheet", { method: "POST", body: JSON.stringify(payload) })).entry;
       setFollowDate("");
       setFollowNote("");
+      if (guest) clearGuestDraft(store);
       refresh();
       if (andAnother) {
         setForm(blankTour(saved.date));
@@ -87,13 +112,14 @@ export function GoalSheet({ api, data, refresh, initialDate, recordId, followupD
   }
 
   function submit(andAnother) {
-    return action.run(() => persist(andAnother), andAnother ? "Tour guardado. Puedes capturar otro." : "Tour guardado.");
+    return action.run(() => persist(andAnother), andAnother ? "Tour guardado. Puedes capturar otro." : guest ? "Tour guardado en este navegador." : "Tour guardado.");
   }
 
   async function removeTour() {
     if (!form.id || !window.confirm("¿Eliminar este tour? Dejará de contar en tus métricas.")) return;
     await action.run(async () => {
       await api(`/api/goalsheet/${form.id}`, { method: "DELETE" });
+      if (guest) clearGuestDraft(store);
       setForm(blankTour(form.date));
       location.hash = `goalsheet/${form.date}/nuevo`;
       refresh();
@@ -110,8 +136,8 @@ export function GoalSheet({ api, data, refresh, initialDate, recordId, followupD
   }
 
   return (
-    <div className="gs-page">
-      <Back to="vault">Bóveda</Back>
+    <div className={"gs-page" + (guest ? " gs-page--guest" : "")}>
+      {guest ? guestBanner : <Back to="vault">Bóveda</Back>}
       <Header
         eyebrow="SMART GOAL SHEET"
         title="Cada tour cuenta."
@@ -207,7 +233,7 @@ export function GoalSheet({ api, data, refresh, initialDate, recordId, followupD
           <h2>Un tour, una venta.</h2>
           <p>Q, CT y un NQ que sí vendió cuentan como tour calificado. El cierre es ventas entre esos tours.</p>
           <p className="fine-print">Agencia o Socios es opcional. Sin canal no se reparte entre los dos.</p>
-          <a className="inline-link" href="#home">Ver mi desempeño <ArrowRight size={16} /></a>
+          {guest ? <p className="fine-print">Tus tours quedan guardados en este navegador hasta que crees tu cuenta.</p> : <a className="inline-link" href="#home">Ver mi desempeño <ArrowRight size={16} /></a>}
         </Card>
       </div>
     </div>
@@ -229,7 +255,7 @@ function emptyCatchRow() {
   return { q: 0, ct: 0, nq: 0, sold: 0, volume: "" };
 }
 
-export function CatchUp({ api, data, refresh, lockOf, onLicense }) {
+export function CatchUp({ api, data, refresh, lockOf, onLicense, guest = false, guestBanner = null }) {
   const locked = Boolean(lockOf?.("goalsheet"));
   const dates = useMemo(() => catchUpDates(localDate()), []);
   const [rows, setRows] = useState(() => Object.fromEntries(dates.map((date) => [date, { agency: emptyCatchRow(), partners: emptyCatchRow(), noTour: false }])));
@@ -270,8 +296,8 @@ export function CatchUp({ api, data, refresh, lockOf, onLicense }) {
   }
 
   return (
-    <div className="gs-page">
-      <Back to="agenda">Agenda</Back>
+    <div className={"gs-page" + (guest ? " gs-page--guest" : "")}>
+      {guest ? guestBanner : <Back to="agenda">Agenda</Back>}
       <Header eyebrow="GOAL SHEET" title="Ponerte al día" subtitle="Los últimos 14 días. Cuántos tours hubo y cuántos de ellos vendieron. Se agregan; no reemplazan lo ya registrado." />
       {locked && <LicenseBanner onActivate={onLicense} />}
       <form onSubmit={(event) => { if (locked) { event.preventDefault(); onLicense?.(); return; } save(event); }}>
