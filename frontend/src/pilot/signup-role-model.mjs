@@ -1,3 +1,4 @@
+import { ACCOUNT_REQUIRED } from "./license-model.mjs";
 // Perfil que el visitante elige antes de registrarse (representante o gerente/coach).
 // El backend (/api/auth/register y Google) no recibe rol: toda cuenta nueva nace como sales_rep.
 // Por eso el perfil es solo una preferencia local (localStorage) que se muestra en el registro.
@@ -42,14 +43,15 @@ export function signupRoleInfo(role) {
 // ningún botón lleva al registro y quien abra #access/register directo cae en #access/login.
 // Para volver a mostrarla basta con poner true.
 // 16-dic-2026: vuelve a mostrarse como lead magnet (registro con correo + WhatsApp).
-export const SHOW_REGISTER_SCREEN = true;
+// 21-dic-2026: sigue la bandera ACCOUNT_REQUIRED (license-model.mjs): apagada = no se pide cuenta.
+export const SHOW_REGISTER_SCREEN = ACCOUNT_REQUIRED;
 
 /** Vista que sigue después de elegir perfil. */
 export const AFTER_PROFILE_VIEW = SHOW_REGISTER_SCREEN ? "register" : "login";
 
 /** Vista de acceso pedida (hash, entrada desde invitado…): el registro oculto se convierte en inicio de sesión. */
-export function resolveAccessView(view) {
-  return view === "register" && !SHOW_REGISTER_SCREEN ? "login" : view;
+export function resolveAccessView(view, showRegister = SHOW_REGISTER_SCREEN) {
+  return view === "register" && !showRegister ? "login" : view;
 }
 
 // Después del perfil, ni crear cuenta ni iniciar sesión (Roger, 15-dic-2026: «vamos a quitar la 4a
@@ -57,4 +59,5 @@ export function resolveAccessView(view) {
 // como VISITANTE (sin sesión), en modo vista. La pantalla #access/login sigue existiendo fuera del
 // flujo principal (enlace «Inicia sesión» de la portada y CTA del visitante).
 // 16-dic-2026: el lead magnet pide correo y WhatsApp, así que después del perfil se va al registro.
-export const SKIP_AUTH_AFTER_PROFILE = false;
+// 21-dic-2026: con ACCOUNT_REQUIRED apagado, «Continuar» en el perfil entra directo a la app (sesión de invitado abierta por el front).
+export const SKIP_AUTH_AFTER_PROFILE = !ACCOUNT_REQUIRED;

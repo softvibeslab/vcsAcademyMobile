@@ -2,13 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { SHOW_REGISTER_SCREEN, AFTER_PROFILE_VIEW, resolveAccessView } from "./signup-role-model.mjs";
+import { ACCOUNT_REQUIRED } from "./license-model.mjs";
 
 const source = (name) => readFile(new URL("./" + name, import.meta.url), "utf8");
 
 test("la pantalla de registro vuelve a mostrarse como lead magnet (16-dic-2026)", () => {
-  assert.equal(SHOW_REGISTER_SCREEN, true);
-  assert.equal(AFTER_PROFILE_VIEW, "register");
-  assert.equal(resolveAccessView("register"), "register");
+  // Sigue la bandera ACCOUNT_REQUIRED (21-dic-2026): con ella prendida vuelve el registro; apagada, #access/register cae en el login.
+  assert.equal(SHOW_REGISTER_SCREEN, ACCOUNT_REQUIRED);
+  assert.equal(AFTER_PROFILE_VIEW, ACCOUNT_REQUIRED ? "register" : "login");
+  assert.equal(resolveAccessView("register", true), "register");
+  assert.equal(resolveAccessView("register", false), "login");
+  assert.equal(resolveAccessView("register"), ACCOUNT_REQUIRED ? "register" : "login");
   assert.equal(resolveAccessView("login"), "login");
   assert.equal(resolveAccessView("intro"), "intro");
   assert.equal(resolveAccessView("profile"), "profile");

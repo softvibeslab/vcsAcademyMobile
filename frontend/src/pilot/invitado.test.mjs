@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { SHOW_REGISTER_SCREEN, SKIP_AUTH_AFTER_PROFILE } from "./signup-role-model.mjs";
+import { ACCOUNT_REQUIRED } from "./license-model.mjs";
 import { VISITOR_CTA, VISITOR_LANDING, readVisitor, rememberVisitor, initialVisitor } from "./visitor-model.mjs";
 
 const source = (name) => readFile(new URL("./" + name, import.meta.url), "utf8");
@@ -11,8 +12,9 @@ function memory() {
 }
 
 test("después del perfil se va al registro (lead magnet con correo y WhatsApp, 16-dic-2026)", async () => {
-  assert.equal(SKIP_AUTH_AFTER_PROFILE, false);
-  assert.equal(SHOW_REGISTER_SCREEN, true);
+  // Con ACCOUNT_REQUIRED prendido: después del perfil va al registro. Apagado (21-dic-2026): entra directo a la app.
+  assert.equal(SKIP_AUTH_AFTER_PROFILE, !ACCOUNT_REQUIRED);
+  assert.equal(SHOW_REGISTER_SCREEN, ACCOUNT_REQUIRED);
   const onboarding = await source("Onboarding.jsx");
   assert.match(onboarding, /SKIP_AUTH_AFTER_PROFILE&&onVisitor\?onVisitor\(\)/);
   assert.equal(VISITOR_LANDING, "home");

@@ -23,7 +23,8 @@ import { InstallButton } from "./Install";
 import { GuideSheet, GuideCard, GuideProfileCard } from "./Guide";
 import { guideKey, emptyGuide, shouldAutoOpen, markGuide, routeEvent } from "./guide-model.mjs";
 import { planError, itemAccess } from "./access-model.mjs";
-import { hasActiveLicense, isLocked, purchaseUrl, LICENSE_GATES_ENABLED } from "./license-model.mjs";
+import { hasActiveLicense, isLocked, purchaseUrl, LICENSE_GATES_ENABLED, ACCOUNT_REQUIRED } from "./license-model.mjs";
+import { openGuestSession, shouldAutoOpenSession } from "./open-session-model.mjs";
 import { LicenseBanner } from "./License";
 import { Header, Loading, ErrorBox, Button } from "./ui";
 import { canManage, localDate, roleLabel } from "./model.mjs";
@@ -88,13 +89,16 @@ function App() {
   const [unlock, setUnlock] = useState(null);
   // Goal Sheet sin registro (17-dic-2026): visitante sin sesión que usa el Goal Sheet en este navegador.
   const [gsGuest, setGsGuest] = useState(() =>
-    initialGuestGoalsheet({
+    ACCOUNT_REQUIRED && initialGuestGoalsheet({
       token: localStorage.getItem(SESSION) || "",
       hash: location.hash,
       stored: readGuestGoalsheetMode(sessionStorage),
     }),
   );
   const migratedFor = useRef("");
+  const openBusy = useRef(false);
+  const [opening, setOpening] = useState(false);
+  const [openFailed, setOpenFailed] = useState(false);
   const [leadTick, setLeadTick] = useState(0);
   const [followupDate, setFollowupDate] = useState(null);
   useEffect(() => {
@@ -126,7 +130,7 @@ function App() {
   useEffect(() => {
     const change = () => {
       setRoute(location.hash.slice(1) || "home");
-      if (!currentToken.current && isGoalsheetRoute(location.hash)) {
+      if (ACCOUNT_REQUIRED && !currentToken.current && isGoalsheetRoute(location.hash)) {
         rememberGuestGoalsheetMode(sessionStorage, true);
         setGsGuest(true);
       }
@@ -342,16 +346,54 @@ function App() {
       location.hash = "home";
     }
   }
+  // Entrada abierta (ACCOUNT_REQUIRED = false): abre la sesión de invitado sin pedir nada y entra a la app completa.
+  async function startOpenSession(destination = "home") {
+    if (currentToken.current || openBusy.current) return;
+    openBusy.current = true;
+    setOpening(true);
+    try {
+      const { token: opened } = await openGuestSession(api, localStorage);
+      login(opened, destination);
+    } catch {
+      // Sin servidor (o límite de altas por minuto): se cae al modo visitante de siempre, sin tumbar la app.
+      setOpenFailed(true);
+      rememberVisitor(sessionStorage, true);
+      setGuest(true);
+      location.hash = VISITOR_LANDING;
+    } finally {
+      openBusy.current = false;
+      setOpening(false);
+    }
+  }
   function enterVisitor() {
     // Con sesión abierta nunca se pasa a visitante.
     if (currentToken.current) {
       location.hash = VISITOR_LANDING;
       return;
     }
+    if (!ACCOUNT_REQUIRED) {
+      takePracticeIntent(sessionStorage); // entra al Tablero, no al Coach
+      startOpenSession(VISITOR_LANDING);
+      return;
+    }
     rememberVisitor(sessionStorage, true);
     setGuest(true);
     location.hash = VISITOR_LANDING;
   }
+  // Entrada abierta: cualquier ruta de la app sin sesión abre la sesión de invitado sola (la portada y #access quedan como están).
+  const autoOpen = shouldAutoOpenSession({ accountRequired: ACCOUNT_REQUIRED, token, route, cover: route.split("/")[0] === "home", failed: openFailed });
+  useEffect(() => {
+    if (autoOpen) startOpenSession(route.split("/")[0] === "access" ? "home" : route);
+  }, [autoOpen, route]);
+  if (!token && (opening || autoOpen))
+    return (
+      <div className="startup" data-testid="open-session-loading">
+        <a className="brand" href="pilot.html">
+          <span className="brand-mark">sa</span>Sales Academy
+        </a>
+        <Loading />
+      </div>
+    );
   if (!token && gsGuest && !location.hash.startsWith("#access/"))
     return (
       <GuestGoalsheet
@@ -396,7 +438,7 @@ function App() {
     );
   if (!token && showPublicCover({ token, route, guest }))
     return (
-      <PublicHome onEnter={enterCover} onGuestGoalsheet={enterGuestGoalsheet} />
+      <PublicHome onEnter={enterCover} onGuestGoalsheet={ACCOUNT_REQUIRED ? enterGuestGoalsheet : undefined} />
     );
   if (!token)
     return (
@@ -406,7 +448,7 @@ function App() {
         initialView={authEntry.view}
         initialDestination={authEntry.destination}
         onVisitor={enterVisitor}
-        onGuestGoalsheet={enterGuestGoalsheet}
+        onGuestGoalsheet={ACCOUNT_REQUIRED ? enterGuestGoalsheet : undefined}
         theme={theme}
         toggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />
@@ -431,7 +473,7 @@ function App() {
     );
   // Plan gratis a cambio de correo + WhatsApp: si falta el WhatsApp (Google o cuentas previas), se pide antes de entrar.
   void leadTick;
-  if (needsLeadContact(user, readLeadLocal(localStorage, user.id)) && !/^cms(?:\/|$)/.test(route))
+  if (ACCOUNT_REQUIRED && needsLeadContact(user, readLeadLocal(localStorage, user.id)) && !/^cms(?:\/|$)/.test(route))
     return <LeadContact api={api} user={user} onDone={() => { setLeadTick((n) => n + 1); refresh(); }} onLogout={logout} />;
   const routeParts = route.split("/");
   const page = routeParts[0];

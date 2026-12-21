@@ -7,6 +7,13 @@
 // true  = vuelve todo como estaba (plan gratis con licencia para Agenda, Smart Diary, Notebook y Roleplay; 20 mensajes del Coach).
 export const LICENSE_GATES_ENABLED = false;
 
+// ─── SEGUNDA BANDERA (21-dic-2026, Roger: «por ahora no solicitemos crear cuentas o requerir licencia») ───
+// false = la app abre directo, sin pedir crear cuenta, correo ni WhatsApp: ni «Crea tu cuenta gratis», ni «Completa tus datos»,
+//         ni «Probar el Goal Sheet sin registro», ni avisos de invitado. El front abre en silencio una cuenta de invitado
+//         anónima (open-session-model.mjs). Quien ya tiene sesión sigue normal.
+// true  = vuelve el registro gratis con correo + WhatsApp, el paso «Completa tus datos» y el Goal Sheet sin registro.
+export const ACCOUNT_REQUIRED = false;
+
 const STAFF = ["admin", "manager", "to_manager", "trainer", "coach"];
 
 /** Funciones que piden licencia para capturar datos. Cambiar aquí si Roger decide otra lista.
