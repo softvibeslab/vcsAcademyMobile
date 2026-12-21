@@ -23,7 +23,7 @@ import { InstallButton } from "./Install";
 import { GuideSheet, GuideCard, GuideProfileCard } from "./Guide";
 import { guideKey, emptyGuide, shouldAutoOpen, markGuide, routeEvent } from "./guide-model.mjs";
 import { planError, itemAccess } from "./access-model.mjs";
-import { hasActiveLicense, isLocked, purchaseUrl } from "./license-model.mjs";
+import { hasActiveLicense, isLocked, purchaseUrl, LICENSE_GATES_ENABLED } from "./license-model.mjs";
 import { LicenseBanner } from "./License";
 import { Header, Loading, ErrorBox, Button } from "./ui";
 import { canManage, localDate, roleLabel } from "./model.mjs";
@@ -273,7 +273,7 @@ function App() {
             reminders: reminders.reminders,
             catalog,
             cmsSession,
-            goalsheetLocked: Boolean(history.locked),
+            goalsheetLocked: LICENSE_GATES_ENABLED && Boolean(history.locked),
           });
         }
       } catch (e) {
@@ -463,10 +463,12 @@ function App() {
       setFollowupDate(date);
       location.hash = "goalsheet/" + followupOriginDate(date, localDate()) + "/nuevo";
     },
-    onLocked: (level) => setUnlock({ level }),
-    viewOnly: !hasActiveLicense(user),
+    // Licencia desactivada: «Premium» no abre la hoja de activación; «gratis» (crear cuenta) sí.
+    onLocked: (level) => { if (LICENSE_GATES_ENABLED || level === "gratis") setUnlock({ level }); },
+    viewOnly: LICENSE_GATES_ENABLED && !hasActiveLicense(user),
     lockOf: (feature) => isLocked(user, feature),
     onLicense: () => {
+      if (!LICENSE_GATES_ENABLED) return;
       // Con página de compra: se abre en otra pestaña y la hoja queda detrás con «Ya tengo un código».
       const url = purchaseUrl();
       if (url) window.open(url, "_blank", "noopener");
@@ -477,7 +479,7 @@ function App() {
   // Funciones que viven solo en el navegador: su nivel se aplica aquí con el catálogo del servidor.
   const gate = (itemId) => {
     const decision = itemAccess(data.catalog, itemId);
-    if (decision.kind === "plan")
+    if (decision.kind === "plan" && (LICENSE_GATES_ENABLED || decision.level !== "premium"))
       return <LockedPanel level={decision.level} onLocked={props.onLocked} back="vault" backLabel="Bóveda" />;
     if (decision.kind === "hidden")
       return <ErrorBox error="Este módulo no está disponible en tu academia." />;

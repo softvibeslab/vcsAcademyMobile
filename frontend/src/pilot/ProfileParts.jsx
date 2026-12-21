@@ -6,6 +6,7 @@ import {
 import { InstallButton } from "./Install";
 import { tierLabel } from "./access-model.mjs";
 import { tierOf } from "./license-tier.mjs";
+import { LICENSE_GATES_ENABLED } from "./license-model.mjs";
 import "./profile-v2.css";
 import "./profile-credencial.css";
 
@@ -175,7 +176,8 @@ export function ProfileScore({ completed = 0, totalSteps = 11, monthlyGoal = 0, 
 
 /** Bloque de licencia con medalla (datos reales del catálogo). */
 export function LicenseMedal({ tier, summary, expiresAt, onUnlock }) {
-  const title = tier === "staff" ? "Acceso completo del equipo" : tier === "premium" ? "Licencia Premium activa" : "Modo vista";
+  const open = !LICENSE_GATES_ENABLED && tier === "gratis"; // licencia desactivada temporalmente
+  const title = tier === "staff" ? "Acceso completo del equipo" : tier === "premium" ? "Licencia Premium activa" : open ? "Acceso abierto" : "Modo vista";
   return (
     <section className={"pfc-lic pfc-lic-" + tier} aria-label="Licencia">
       <div className="pfc-lic-row">
@@ -183,12 +185,13 @@ export function LicenseMedal({ tier, summary, expiresAt, onUnlock }) {
         <div className="pfc-lc">
           <small>LICENCIA · {tierLabel(tier).toUpperCase()}</small>
           <strong>{title}</strong>
-          {summary && <p>Tienes acceso a {summary.open} de {summary.total} módulos.</p>}
+          {summary && !open && <p>Tienes acceso a {summary.open} de {summary.total} módulos.</p>}
           {tier === "premium" && <p>{expiresAt ? "Premium vence el " + expiresAt + "." : "Premium sin vencimiento."}</p>}
-          {tier === "gratis" && <p>Puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
+          {tier === "gratis" && !open && <p>Puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
+          {open && <p>Todo está abierto temporalmente para revisar los flujos completos.</p>}
         </div>
       </div>
-      {tier === "gratis" && <button type="button" className="button pfc-lic-cta" onClick={onUnlock}><Sparkles size={16} aria-hidden="true" /> Activar mi licencia</button>}
+      {tier === "gratis" && !open && <button type="button" className="button pfc-lic-cta" onClick={onUnlock}><Sparkles size={16} aria-hidden="true" /> Activar mi licencia</button>}
     </section>
   );
 }

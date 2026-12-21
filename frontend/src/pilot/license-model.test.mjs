@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasActiveLicense, isLocked, licenseCopy, licenseLang, LICENSE_LOCKS, LICENSE_PURCHASE_URL, purchaseUrl } from "./license-model.mjs";
+import { hasActiveLicense, isLocked as isLockedRaw, licenseCopy, licenseLang, LICENSE_LOCKS, LICENSE_PURCHASE_URL, purchaseUrl } from "./license-model.mjs";
+
+// Estas pruebas verifican la lógica con la bandera PRENDIDA (LICENSE_GATES_ENABLED = true).
+const isLocked = (user, feature, locks = LICENSE_LOCKS) => isLockedRaw(user, feature, locks, true);
 
 test("tier del servidor manda", () => {
   assert.equal(hasActiveLicense({ tier: "gratis" }), false);

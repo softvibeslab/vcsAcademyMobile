@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Home, Route, Bot, LayoutGrid, User, Sun, Moon, Target, ArrowRight } from "lucide-react";
 import { InstallButton } from "./Install";
 import { GoalSheet, CatchUp } from "./Goalsheet.jsx";
-import { createGuestGoalsheetApi, readGuestEntries, GUEST_GOALSHEET_COPY } from "./guest-goalsheet-model.mjs";
+import { createGuestGoalsheetApi, readGuestEntries, guestBannerBody, GUEST_GOALSHEET_COPY } from "./guest-goalsheet-model.mjs";
 
 const nav = [
   ["home", "Home", Home],
@@ -38,7 +38,7 @@ export function GuestGoalsheetBanner({ onRegister, onLogin, tourCount = 0 }) {
       <span className="gs-guest-banner-icon" aria-hidden="true"><Target size={18} /></span>
       <div className="gs-guest-banner-text">
         <strong>{GUEST_GOALSHEET_COPY.bannerTitle}</strong>
-        <p>{GUEST_GOALSHEET_COPY.bannerBody}</p>
+        <p>{guestBannerBody()}</p>
         {tourCount > 0 && <small data-testid="guest-goalsheet-count">{tourCount} {tourCount === 1 ? "tour guardado" : "tours guardados"} en este navegador</small>}
       </div>
       <div className="gs-guest-banner-actions">

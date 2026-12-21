@@ -6,6 +6,7 @@ import { CourseContent } from "./CourseReader";
 import { CourseCatalog, CoursePage } from "./Courses";
 import { LevelTag } from "./Access";
 import { itemAccess } from "./access-model.mjs";
+import { LICENSE_GATES_ENABLED } from "./license-model.mjs";
 import { InstallButton } from "./Install";
 import { Calculators } from "./Workspace";
 import { VISITOR_CTA, VISITOR_TOP_CTA, VISITOR_COPY } from "./visitor-model.mjs";
@@ -53,7 +54,7 @@ function VisitorBanner({ onSignIn }) {
 
 /** Sección que necesita cuenta: estado bloqueado de modo vista con el CTA del visitante. */
 function VisitorLocked({ level = "gratis", onSignIn, back = "vault", backLabel = "Bóveda", title }) {
-  const license = level === "premium";
+  const license = level === "premium" && LICENSE_GATES_ENABLED;
   return (
     <>
       {back && <Back to={back}>{backLabel}</Back>}
@@ -71,7 +72,7 @@ function VisitorLocked({ level = "gratis", onSignIn, back = "vault", backLabel =
 
 /** Hoja inferior cuando el visitante toca un paso bloqueado del Roadmap. */
 function VisitorSheet({ level, onClose, onSignIn }) {
-  const license = level === "premium";
+  const license = level === "premium" && LICENSE_GATES_ENABLED;
   return (
     <div className="pilot-sheet-backdrop" role="presentation" onClick={onClose}>
       <section className="pilot-sheet" role="dialog" aria-modal="true" aria-labelledby="visitor-sheet-title" onClick={(e) => e.stopPropagation()}>
@@ -149,7 +150,7 @@ function GuestCoach({ api, onSignIn, roleplay = false, destination = "roleplay" 
       </Card>
       <Card>
         <h2>Roleplay</h2>
-        <p className="notice">El roleplay con evaluación se abre con tu cuenta y licencia activa.</p>
+        <p className="notice">{LICENSE_GATES_ENABLED ? "El roleplay con evaluación se abre con tu cuenta y licencia activa." : "El roleplay con evaluación se abre con tu cuenta."}</p>
         <VisitorCta onSignIn={() => onSignIn("roleplay")} secondary />
       </Card>
     </>

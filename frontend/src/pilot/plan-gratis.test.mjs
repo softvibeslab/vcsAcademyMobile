@@ -2,8 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { AVISO_PRIVACIDAD_URL, COUNTRY_CODES, DEFAULT_COUNTRY_CODE, validateWhatsapp, leadPayload, needsLeadContact, saveLeadLocal, readLeadLocal } from "./lead-model.mjs";
-import { COACH_FREE_CREDITS, coachCreditsState, consumeCredit, readUsed, isUnlimitedCoach } from "./coach-credits-model.mjs";
-import { LICENSE_LOCKS, isLocked } from "./license-model.mjs";
+import { COACH_FREE_CREDITS, coachCreditsState as coachCreditsStateRaw, consumeCredit as consumeCreditRaw, readUsed, isUnlimitedCoach as isUnlimitedCoachRaw } from "./coach-credits-model.mjs";
+import { LICENSE_LOCKS, isLocked as isLockedRaw } from "./license-model.mjs";
+
+// El plan gratis se prueba con la bandera PRENDIDA (LICENSE_GATES_ENABLED = true); con la bandera apagada ver licencia-desactivada.test.mjs.
+const isLocked = (user, feature, locks = LICENSE_LOCKS) => isLockedRaw(user, feature, locks, true);
+const coachCreditsState = (user, used, total = COACH_FREE_CREDITS) => coachCreditsStateRaw(user, used, total, true);
+const isUnlimitedCoach = (user) => isUnlimitedCoachRaw(user, true);
+const consumeCredit = (storage, id, user) => consumeCreditRaw(storage, id, user, true);
 
 const source = (name) => readFile(new URL("./" + name, import.meta.url), "utf8");
 function memory() {

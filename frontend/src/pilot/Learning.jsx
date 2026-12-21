@@ -28,11 +28,23 @@ import { noteKey, localDate } from "./model.mjs";
 import { LevelTag } from "./Access";
 import { stepAction, premiumLockedCount } from "./access-model.mjs";
 import { LicenseBanner } from "./License";
+import { LICENSE_GATES_ENABLED } from "./license-model.mjs";
 import { LatestVisitLearning } from "./TourVisits";
 import { CourseContent } from "./CourseReader";
 
 /** Panel cuando el servidor responde «requiere plan»: explica y ofrece desbloquear. */
 export function LockedPanel({ level, onLocked, back = "roadmap", backLabel = "Roadmap" }) {
+  // Licencia desactivada: si el servidor todavía lo marca Premium, se avisa sin ofrecer «Activar licencia».
+  if (!LICENSE_GATES_ENABLED && level !== "gratis")
+    return (
+      <>
+        <Back to={back}>{backLabel}</Back>
+        <Card className="pilot-locked-panel" data-testid="server-still-locked">
+          <h2>El servidor todavía marca este contenido como Premium.</h2>
+          <p>La licencia está desactivada temporalmente en esta versión, pero el servidor de esta academia aún no lo abre para tu cuenta.</p>
+        </Card>
+      </>
+    );
   return (
     <>
       <Back to={back}>{backLabel}</Back>
@@ -47,9 +59,10 @@ export function LockedPanel({ level, onLocked, back = "roadmap", backLabel = "Ro
 }
 /** Ruta de aprendizaje. Sin `course` es el Blueprint Top Producer; con `course` muestra ese curso. */
 export function Roadmap({ api, data, revision, onLocked, course, user, lockedLabel }) {
+  const openPremium=!LICENSE_GATES_ENABLED&&Boolean(user);
   const completed=data.steps.filter(s=>s.status==='completed').length;
-  const next=data.steps.find(s=>s.status!=='completed'&&stepAction(s).kind==='open')||data.steps.find(s=>s.status!=='completed')||data.steps[0];
-  const lockedCount=premiumLockedCount(data.steps);
+  const next=data.steps.find(s=>s.status!=='completed'&&stepAction(s,openPremium).kind==='open')||data.steps.find(s=>s.status!=='completed')||data.steps[0];
+  const lockedCount=premiumLockedCount(data.steps,openPremium);
   const percent=data.steps.length?Math.round(completed/data.steps.length*100):0;
   if(!data.steps.length) return <>
     <Header title={course?.title||'Tu Roadmap'}/>
@@ -65,7 +78,7 @@ export function Roadmap({ api, data, revision, onLocked, course, user, lockedLab
     </section>
     {user&&api&&<LatestVisitLearning api={api} data={data} revision={revision} />}
     <div className="pilot-list-heading"><h2>{!course||course.id==='top-producer'?'TU BLUEPRINT':'TU RUTA'} DE {data.steps.length} MÓDULOS</h2><span>{completed} / {data.steps.length} listos</span></div>
-    <div className="roadmap">{data.steps.map((step,i)=>{const act=stepAction(step);const cls='roadmap-step '+(step.status==='completed'?'completed':'')+(step===next?' current':'')+(act.kind!=='open'?' locked lock-'+act.kind:'');const inner=<><span className="step-number">{step.status==='completed'?<Check size={18}/>:act.kind==='plan'?<Lock size={16}/>:i+1}</span><div><h2>{i+1}. {step.title}</h2><small>{step.status==='completed'?'COMPLETADO':act.kind==='progress'?'COMPLETA EL PASO ANTERIOR':act.kind==='plan'?'BLOQUEADO':'DISPONIBLE'} <LevelTag level={step.level} allowed={act.kind!=='plan'}/></small><p>{step.description}</p></div><span className="pilot-step-action">{act.kind === 'plan' && lockedLabel ? lockedLabel(act) : act.label}</span></>;return act.kind==='open'?<a className={cls} href={'#lesson/'+step.id} key={step.id}>{inner}</a>:act.kind==='plan'?<button type="button" className={cls} key={step.id} onClick={()=>onLocked?.(act.level)}>{inner}</button>:<div className={cls} key={step.id} aria-disabled="true">{inner}</div>})}</div>
+    <div className="roadmap">{data.steps.map((step,i)=>{const act=stepAction(step,openPremium);const cls='roadmap-step '+(step.status==='completed'?'completed':'')+(step===next?' current':'')+(act.kind!=='open'?' locked lock-'+act.kind:'');const inner=<><span className="step-number">{step.status==='completed'?<Check size={18}/>:act.kind==='plan'?<Lock size={16}/>:i+1}</span><div><h2>{i+1}. {step.title}</h2><small>{step.status==='completed'?'COMPLETADO':act.kind==='progress'?'COMPLETA EL PASO ANTERIOR':act.kind==='plan'?'BLOQUEADO':'DISPONIBLE'} <LevelTag level={step.level} allowed={act.kind!=='plan'}/></small><p>{step.description}</p></div><span className="pilot-step-action">{act.kind === 'plan' && lockedLabel ? lockedLabel(act) : act.label}</span></>;return act.kind==='open'?<a className={cls} href={'#lesson/'+step.id} key={step.id}>{inner}</a>:act.kind==='plan'?<button type="button" className={cls} key={step.id} onClick={()=>onLocked?.(act.level)}>{inner}</button>:<div className={cls} key={step.id} aria-disabled="true">{inner}</div>})}</div>
     {lockedCount>0&&<section className="pilot-unlock-cta"><div><strong>{lockedCount} {lockedCount===1?'paso más':'pasos más'} con Premium</strong><small>Activa tu licencia con el código de tu academia.</small></div><button className="button" onClick={()=>onLocked?.('premium')}>Desbloquear premium</button></section>}
   </div>;
 }

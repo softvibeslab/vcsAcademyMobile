@@ -1,6 +1,12 @@
 // Licencia activa = puede capturar y guardar datos. Sin licencia la app queda en «modo vista»:
 // se puede recorrer todo, pero los formularios y guardados piden activar la licencia.
 // Lógica pura (se prueba con node --test). El servidor sigue siendo la fuente de verdad del plan.
+// ─── BANDERA MAESTRA (21-dic-2026, Roger: «quitar lo de activar licencia por ahora para revisar flujos completos») ───
+// false = ninguna sección se bloquea ni muestra «Activar licencia», «Modo vista», candados, tarjetas PREMIUM ni el muro
+//         de créditos del AI Coach. La lógica de licencia sigue intacta debajo.
+// true  = vuelve todo como estaba (plan gratis con licencia para Agenda, Smart Diary, Notebook y Roleplay; 20 mensajes del Coach).
+export const LICENSE_GATES_ENABLED = false;
+
 const STAFF = ["admin", "manager", "to_manager", "trainer", "coach"];
 
 /** Funciones que piden licencia para capturar datos. Cambiar aquí si Roger decide otra lista.
@@ -38,8 +44,14 @@ export function purchaseUrl(url = LICENSE_PURCHASE_URL) {
   }
 }
 
-export function isLocked(user, feature, locks = LICENSE_LOCKS) {
+export function isLocked(user, feature, locks = LICENSE_LOCKS, enabled = LICENSE_GATES_ENABLED) {
+  if (!enabled) return false;
   return Boolean(locks[feature]) && !hasActiveLicense(user);
+}
+
+/** ¿Se muestra el modo vista / avisos de licencia? Con la bandera apagada, nunca. */
+export function showLicenseUi(user, enabled = LICENSE_GATES_ENABLED) {
+  return Boolean(enabled) && !hasActiveLicense(user);
 }
 
 export const LICENSE_COPY = Object.freeze({

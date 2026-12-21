@@ -1,7 +1,7 @@
 // Invitación visible a lo Premium dentro de la zona gratis (metas y métricas). Roger, 16-dic-2026.
 import React from "react";
 import { Lock, Sparkles } from "lucide-react";
-import { hasActiveLicense } from "./license-model.mjs";
+import { hasActiveLicense, LICENSE_GATES_ENABLED } from "./license-model.mjs";
 
 const ITEMS = [
   ["Academia", "Lecciones y método completo", "#roadmap"],
@@ -11,7 +11,7 @@ const ITEMS = [
 ];
 
 export default function PremiumInvite({ user, onLicense }) {
-  if (!user || hasActiveLicense(user)) return null;
+  if (!LICENSE_GATES_ENABLED || !user || hasActiveLicense(user)) return null;
   return (
     <section className="pilot-premium-invite" aria-label="Contenido Premium">
       <div className="pilot-premium-invite-head">

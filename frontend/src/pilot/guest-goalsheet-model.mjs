@@ -5,6 +5,12 @@
 
 import { goalPayload, localDate } from "./model.mjs";
 import { newRequestId } from "./goalsheet-model.mjs";
+import { LICENSE_GATES_ENABLED } from "./license-model.mjs";
+
+/** Texto del aviso: con la licencia desactivada no promete mensajes gratis (el Coach es libre). */
+export function guestBannerBody(enabled = LICENSE_GATES_ENABLED) {
+  return enabled ? GUEST_GOALSHEET_COPY.bannerBody : GUEST_GOALSHEET_COPY.bannerBodyOpen;
+}
 
 /** Tours y borrador del invitado en localStorage. */
 export const GUEST_GOALSHEET_KEY = "sa.pilot.guestGoalsheet.v1";
@@ -20,6 +26,7 @@ export const GUEST_GOALSHEET_COPY = Object.freeze({
   accessCta: "Usar el Goal Sheet sin registrarme",
   bannerTitle: "Estás usando el Goal Sheet sin cuenta",
   bannerBody: "Tus tours se guardan solo en este navegador. Crea tu cuenta gratis con tu correo y WhatsApp para guardarlos en la nube, ver Mis métricas y recibir 20 mensajes gratis del AI Coach.",
+  bannerBodyOpen: "Tus tours se guardan solo en este navegador. Crea tu cuenta gratis con tu correo y WhatsApp para guardarlos en la nube, ver Mis métricas y usar el AI Coach.",
   bannerRegister: "Crear cuenta gratis",
   bannerLogin: "Ya tengo cuenta",
   savedLocal: "Tour guardado en este navegador.",

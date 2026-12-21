@@ -2,15 +2,16 @@
 // Usuarios con licencia o del equipo (staff): ilimitado.
 // Persistencia: el contador vive en localStorage por usuario (solo en este navegador) mientras el API
 // no tenga un contador en el servidor. Si el API expone /api/me/coach-credits, se usa ese valor.
-import { hasActiveLicense } from "./license-model.mjs";
+import { hasActiveLicense, LICENSE_GATES_ENABLED } from "./license-model.mjs";
 
 /** Mensajes gratis que se regalan al empezar. Cambiar solo aquí. */
 export const COACH_FREE_CREDITS = 20;
 
 export const coachCreditsKey = (userId) => "sa.pilot.coachCredits." + userId;
 
-export function isUnlimitedCoach(user) {
-  return hasActiveLicense(user);
+// Con LICENSE_GATES_ENABLED = false el Coach es ilimitado para todos (no hay contador ni muro).
+export function isUnlimitedCoach(user, enabled = LICENSE_GATES_ENABLED) {
+  return !enabled || hasActiveLicense(user);
 }
 
 export function readUsed(storage, userId) {
@@ -31,8 +32,9 @@ export function writeUsed(storage, userId, used) {
 }
 
 /** Estado del contador. used = mensajes ya respondidos por el Coach. */
-export function coachCreditsState(user, used, total = COACH_FREE_CREDITS) {
-  if (isUnlimitedCoach(user)) return { unlimited: true, total, used: 0, remaining: Infinity, exhausted: false, label: "Mensajes ilimitados con tu licencia" };
+export function coachCreditsState(user, used, total = COACH_FREE_CREDITS, enabled = LICENSE_GATES_ENABLED) {
+  if (!enabled) return { unlimited: true, hidden: true, total, used: 0, remaining: Infinity, exhausted: false, label: "" };
+  if (isUnlimitedCoach(user, enabled)) return { unlimited: true, total, used: 0, remaining: Infinity, exhausted: false, label: "Mensajes ilimitados con tu licencia" };
   const safeUsed = Math.max(0, Math.min(total, Number(used) || 0));
   const remaining = Math.max(0, total - safeUsed);
   return {
@@ -46,8 +48,8 @@ export function coachCreditsState(user, used, total = COACH_FREE_CREDITS) {
 }
 
 /** Suma un mensaje usado (solo cuentas gratis). Devuelve el nuevo used. */
-export function consumeCredit(storage, userId, user) {
-  if (isUnlimitedCoach(user)) return readUsed(storage, userId);
+export function consumeCredit(storage, userId, user, enabled = LICENSE_GATES_ENABLED) {
+  if (isUnlimitedCoach(user, enabled)) return readUsed(storage, userId);
   const next = readUsed(storage, userId) + 1;
   writeUsed(storage, userId, next);
   return next;

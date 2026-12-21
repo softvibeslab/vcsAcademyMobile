@@ -2,7 +2,7 @@
 // Roger pidió (15-dic-2026) dejar SOLO el botón «Activar licencia», compacto y arriba, en todos los lugares
 // donde aparecía el aviso. La acción es la misma (onActivate).
 import React from "react";
-import { licenseCopy, licenseLang } from "./license-model.mjs";
+import { licenseCopy, licenseLang, LICENSE_GATES_ENABLED } from "./license-model.mjs";
 
 function copy() {
   return licenseCopy(licenseLang(typeof sessionStorage === "undefined" ? null : sessionStorage));
@@ -10,7 +10,7 @@ function copy() {
 
 export function LicenseBanner({ onActivate, compact = false }) {
   const t = copy();
-  if (!onActivate) return null;
+  if (!LICENSE_GATES_ENABLED || !onActivate) return null;
   return (
     <div className={"pilot-viewmode-cta" + (compact ? " compact" : "")}>
       <button type="button" className="button" onClick={onActivate}>

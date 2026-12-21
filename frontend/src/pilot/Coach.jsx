@@ -6,7 +6,7 @@ import { boundedHistory, compactReply, safeCoachActions, updateCoachTurn } from 
 import { TourRegistrationPrompt, TourVisitDialog, useTourVisit } from "./TourVisits";
 import { promptIsValid, shouldOfferTour, TOUR_STATUS, visitLabel } from "./tour-model.mjs";
 import { LicenseBanner } from "./License";
-import { purchaseUrl } from "./license-model.mjs";
+import { purchaseUrl, LICENSE_GATES_ENABLED } from "./license-model.mjs";
 import { COACH_FREE_CREDITS, coachCreditsState, readUsed, consumeCredit, isUnlimitedCoach, COACH_UPSELL_COPY } from "./coach-credits-model.mjs";
 
 const STARTERS = [
@@ -41,7 +41,7 @@ export function Coach({ api, user, data, revision, tourId, refresh, initialTab =
   // Si el API lleva el contador (/api/me/coach-credits), manda el servidor; si no existe, se usa el del navegador.
   const [serverCredits, setServerCredits] = useState(null);
   const loadServerCredits = () => api("/api/me/coach-credits").then((d) => { if (d && typeof d.used === "number") setServerCredits(d); }).catch(() => setServerCredits(null));
-  useEffect(() => { setCoachUsed(readUsed(localStorage, user?.id)); setServerCredits(null); if (user?.id) loadServerCredits(); }, [user?.id]);
+  useEffect(() => { setCoachUsed(readUsed(localStorage, user?.id)); setServerCredits(null); if (user?.id && LICENSE_GATES_ENABLED) loadServerCredits(); }, [user?.id]);
   const credits = serverCredits && !isUnlimitedCoach(user)
     ? coachCreditsState(user, serverCredits.unlimited ? 0 : serverCredits.used, serverCredits.total || COACH_FREE_CREDITS)
     : coachCreditsState(user, coachUsed, COACH_FREE_CREDITS);
@@ -238,7 +238,7 @@ export function Coach({ api, user, data, revision, tourId, refresh, initialTab =
         <a href="#feedback">Evaluaciones</a>
         <button type="button" className="coach-register-button" aria-label="Abrir Smart Diary" title="Smart Diary" onClick={() => { if (data?.goalsheetLocked) { onLocked?.("premium"); return; } dismissedTour.current = false; changeTab("chat"); setRegistration({ context: tourId ? "" : turns.at(-1)?.question || "" }); latest(); }}><Plus size={16} />Smart Diary</button>
       </header>
-      {tab === "chat" && (
+      {tab === "chat" && !creditsFinal.hidden && (
         <p className={"coach-credits" + (chatExhausted ? " exhausted" : "") + (credits.unlimited ? " unlimited" : "")} role="status" data-testid="coach-credits">
           {creditsFinal.label}
         </p>
@@ -253,9 +253,9 @@ export function Coach({ api, user, data, revision, tourId, refresh, initialTab =
           {r.busy ? <Loading /> : r.error ? <ErrorBox error={r.error} retry={r.retry} /> : <>
             <Field label="Escenario"><select value={scenarioId} onChange={event => setScenarioId(event.target.value)}>
               <option value="">Selecciona una práctica</option>
-              {r.data.scenarios.map(item => <option key={item.id} value={item.id} disabled={item.allowed === false}>{item.allowed === false ? "🔒 " : ""}{item.title} · {item.difficulty}{item.allowed === false ? " · Premium" : ""}</option>)}
+              {r.data.scenarios.map(item => <option key={item.id} value={item.id} disabled={LICENSE_GATES_ENABLED && item.allowed === false}>{LICENSE_GATES_ENABLED && item.allowed === false ? "🔒 " : ""}{item.title} · {item.difficulty}{LICENSE_GATES_ENABLED && item.allowed === false ? " · Premium" : ""}</option>)}
             </select></Field>
-            {r.data.scenarios.some(item => item.allowed === false) && onLocked && <p className="fine-print">Algunas prácticas son Premium. <button type="button" className="text-button" onClick={() => onLocked("premium")}>Desbloquear premium</button></p>}
+            {LICENSE_GATES_ENABLED && r.data.scenarios.some(item => item.allowed === false) && onLocked && <p className="fine-print">Algunas prácticas son Premium. <button type="button" className="text-button" onClick={() => onLocked("premium")}>Desbloquear premium</button></p>}
             {scenario && <div className="coach-scenario-context"><p>{scenario.buyer_context}</p><p><strong>Objetivo:</strong> {scenario.objective}</p></div>}
             <Button disabled={!scenario || busy} onClick={() => needsLicense("roleplay") || action.run(async () => {
               const result = await api("/api/roleplay/sessions", { method: "POST", body: JSON.stringify({ scenario_id: scenario.id, blueprint_step_id: scenario.blueprint_step_id }) });

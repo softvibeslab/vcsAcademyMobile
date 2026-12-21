@@ -5,13 +5,14 @@ import React, { useState } from "react";
 import { Lock, Sparkles, X, Copy, ShieldCheck, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button, Card, Field, Loading, ErrorBox, Empty, useAction, ActionStatus, useRemote } from "./ui";
 import { LEVEL_LABEL, tierLabel, planSummary } from "./access-model.mjs";
-import { purchaseUrl } from "./license-model.mjs";
+import { purchaseUrl, LICENSE_GATES_ENABLED } from "./license-model.mjs";
 import GoogleButton from "./GoogleButton";
 import WhatsappField from "./WhatsappField";
 import { AVISO_PRIVACIDAD_URL, DEFAULT_COUNTRY_CODE, validateWhatsapp, leadPayload, saveLeadLocal, syncLeadContact } from "./lead-model.mjs";
 
 export function LevelTag({ level, allowed = true }) {
   if (!level) return null;
+  if (!LICENSE_GATES_ENABLED && level === "premium") return null; // licencia desactivada: sin etiqueta PREMIUM
   return (
     <span className={"pilot-level " + level + (allowed ? "" : " locked")}>
       {!allowed && <Lock size={12} aria-hidden="true" />}
@@ -202,8 +203,8 @@ export function PlanCard({ user, data, onUnlock }) {
       <h2>{tierLabel(user.tier)}</h2>
       {summary && <p>Tienes acceso a {summary.open} de {summary.total} módulos.</p>}
       {user.tier === "premium" && <p>{user.plan_expires_at ? "Premium vence el " + user.plan_expires_at + "." : "Premium sin vencimiento."}</p>}
-      {user.tier === "gratis" && <p>Modo vista: puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
-      {user.tier === "gratis" && (
+      {LICENSE_GATES_ENABLED && user.tier === "gratis" && <p>Modo vista: puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
+      {LICENSE_GATES_ENABLED && user.tier === "gratis" && (
         <Button onClick={onUnlock}>
           <Sparkles size={16} /> Activar mi licencia
         </Button>
