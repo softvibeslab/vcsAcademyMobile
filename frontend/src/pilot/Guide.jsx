@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { X, Route, Bot, BarChart3, NotebookPen, Check, ArrowRight, ArrowLeft, Compass, Target } from "lucide-react";
 import { Button, Card, Field, useAction, ActionStatus } from "./ui";
 import { localDate, metricsFor, periodEntries, money, noteKey } from "./model.mjs";
-import { guideProgress } from "./guide-model.mjs";
+import { guideProgress, HOME_GUIDE_CARD_ENABLED } from "./guide-model.mjs";
 
 export function readGoal(userId) {
   try {
@@ -203,7 +203,7 @@ export function GuideProfileCard({ user, data, guide, setGuide, onOpen }) {
       <p>{progress.done} de {progress.total} pasos hechos.</p>
       <div className="pilot-guide-card-actions">
         <button className="button" onClick={onOpen}><Compass size={16} /> Ver la guía</button>
-        {guide.hidden && <button className="button secondary" onClick={() => setGuide({ ...guide, hidden: false })}>Mostrar en Home</button>}
+        {HOME_GUIDE_CARD_ENABLED && guide.hidden && <button className="button secondary" onClick={() => setGuide({ ...guide, hidden: false })}>Mostrar en Home</button>}
       </div>
     </Card>
   );

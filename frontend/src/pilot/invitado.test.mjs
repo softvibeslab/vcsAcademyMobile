@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { SHOW_REGISTER_SCREEN, SKIP_AUTH_AFTER_PROFILE } from "./signup-role-model.mjs";
 import { ACCOUNT_REQUIRED } from "./license-model.mjs";
+import { HOME_GUIDE_CARD_ENABLED } from "./guide-model.mjs";
 import { VISITOR_CTA, VISITOR_LANDING, readVisitor, rememberVisitor, initialVisitor } from "./visitor-model.mjs";
 
 const source = (name) => readFile(new URL("./" + name, import.meta.url), "utf8");
@@ -60,8 +61,21 @@ test("el aviso de modo vista es solo un botón: «Regístrate» para el visitant
   assert.match(license, /\{t\.cta\}/);
 });
 
-test("la tarjeta de la guía en Home se llama «Comienza aquí»", async () => {
+test("el componente de la tarjeta «Comienza aquí» se conserva, pero el Home ya no la muestra (21-dic-2026)", async () => {
   const guide = await source("Guide.jsx");
   assert.match(guide, /: "Comienza aquí"\}/);
   assert.doesNotMatch(guide, /: "Tus primeros pasos"\}/);
+  assert.equal(HOME_GUIDE_CARD_ENABLED, false);
+  const app = await source("App.jsx");
+  // La tarjeta solo se pinta con la bandera prendida; Perfil sigue abriendo la guía completa.
+  assert.match(app, /\{HOME_GUIDE_CARD_ENABLED && <GuideCard /);
+  assert.doesNotMatch(app, /\n\s*<GuideCard /);
+  assert.match(app, /<GuideProfileCard /);
+  assert.match(app, /<GuideSheet /);
+});
+
+test("Perfil no ofrece «Mostrar en Home» mientras la tarjeta esté quitada", async () => {
+  const guide = await source("Guide.jsx");
+  assert.match(guide, /HOME_GUIDE_CARD_ENABLED && guide\.hidden && <button/);
+  assert.match(guide, /Ver la guía/);
 });

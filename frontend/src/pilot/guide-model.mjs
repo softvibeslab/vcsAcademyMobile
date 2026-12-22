@@ -4,6 +4,11 @@
 export const guideKey = (userId) => "sa.pilot.guide." + userId;
 
 /** seen: ya se abrió sola una vez · hidden: tarjeta de Home oculta · events: pasos hechos por visita o acción. */
+// Tarjeta «Comienza aquí» en el Home (Roger, 21-dic-2026: «quitar Comienza aquí del Home»).
+// false = el Home no la muestra (y Perfil no ofrece «Mostrar en Home»). La guía completa sigue en Perfil («Ver la guía»).
+// true = vuelve la tarjeta tal como estaba.
+export const HOME_GUIDE_CARD_ENABLED = false;
+
 export const emptyGuide = () => ({ seen: false, hidden: false, events: {} });
 
 export function shouldAutoOpen(guide, page) {

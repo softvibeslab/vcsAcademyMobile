@@ -21,7 +21,7 @@ import GuestWorkspace from "./GuestWorkspace";
 import { UnlockSheet } from "./Access";
 import { InstallButton } from "./Install";
 import { GuideSheet, GuideCard, GuideProfileCard } from "./Guide";
-import { guideKey, emptyGuide, shouldAutoOpen, markGuide, routeEvent } from "./guide-model.mjs";
+import { guideKey, emptyGuide, shouldAutoOpen, markGuide, routeEvent, HOME_GUIDE_CARD_ENABLED } from "./guide-model.mjs";
 import { planError, itemAccess } from "./access-model.mjs";
 import { hasActiveLicense, isLocked, purchaseUrl, LICENSE_GATES_ENABLED, ACCOUNT_REQUIRED } from "./license-model.mjs";
 import { openGuestSession, shouldAutoOpenSession } from "./open-session-model.mjs";
@@ -533,7 +533,7 @@ function App() {
       content = (
         <>
           {props.viewOnly && <LicenseBanner onActivate={props.onLicense} />}
-          <GuideCard user={user} data={data} guide={guide} setGuide={setGuide} onOpen={() => setGuideOpen(true)} />
+          {HOME_GUIDE_CARD_ENABLED && <GuideCard user={user} data={data} guide={guide} setGuide={setGuide} onOpen={() => setGuideOpen(true)} />}
           <HomeView {...props} />
           <PremiumInvite user={user} onLicense={props.onLicense} />
         </>
