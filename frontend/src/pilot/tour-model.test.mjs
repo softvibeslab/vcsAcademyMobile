@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cancunParts, buildSmartDiaryPayload, buildVisitPayload, smartDiaryPrompt, visitEvents, recommendationLinks, shouldOfferTour, promptIsValid } from './tour-model.mjs';
+import { cancunParts, buildSmartDiaryPayload, buildVisitPayload, smartDiaryPrompt, visitEvents, recommendationLinks, shouldOfferTour, promptIsValid, DIARY_OPTIONAL_QUESTIONS, diaryAnswerList } from './tour-model.mjs';
 const now = new Date('2026-11-23T02:30:00Z');
 const fields = { title:' Visita mañana ', date:'2026-11-23', time:'10:00', context:'Contexto confirmado', happened:'Expuse la propuesta', worked:'Escuchar', improve_next:'Una pregunta abierta' };
 
@@ -91,4 +91,28 @@ test('finalization at the exact starting minute preserves actual elapsed seconds
  const completed=buildVisitPayload({...fields,date:'2026-11-22',time:'21:30'},'reflect',visit,new Date('2026-11-23T02:30:45Z'));
  assert.equal(completed.completed_at,'2026-11-23T02:30:45.000Z');
  assert.throws(()=>buildVisitPayload({...fields,date:'2026-11-22',time:'21:30',timeEdited:true},'reflect',visit,new Date('2026-11-23T02:30:45Z')),/posterior al inicio/);
+});
+
+test('cuestionario único de smart diary manda las preguntas opcionales de A y B sólo si tienen texto', () => {
+  const captured = new Date('2026-12-24T18:00:00Z');
+  const empty = buildSmartDiaryPayload({ date: '2026-12-24', sold: 'yes', title: '  ', happened: '', worked: ' ', improve_next: '', learned: '', extra: '' }, null, captured);
+  assert.deepEqual(empty, { intent: 'reflect', title: 'Smart Diary', context: '', diary: { event_date: '2026-12-24', sold: true, seller_why: '' } });
+  const full = buildSmartDiaryPayload({ date: '2026-12-24', sold: 'no', reason: 'uso', reply: 'directo', why: 'No mostré el uso.', title: ' Tour de la mañana ', happened: ' Llegaron tarde. ', worked: 'El saludo', improve_next: 'Preguntar antes', learned: 'Escuchar más', extra: 'Traer folleto', lastName: '' }, null, captured);
+  assert.equal(full.title, 'Tour de la mañana');
+  assert.deepEqual(full.diary, { event_date: '2026-12-24', sold: false, seller_why: 'No mostré el uso.', no_sale_reason: 'uso', client_reply: 'directo', title: 'Tour de la mañana', happened: 'Llegaron tarde.', worked: 'El saludo', improve_next: 'Preguntar antes', learned: 'Escuchar más', extra: 'Traer folleto' });
+  assert.equal(full.diary.client_last_name, undefined);
+  assert.deepEqual(DIARY_OPTIONAL_QUESTIONS.map(([, label]) => label), ['Título', '¿Qué pasó?', '¿Qué funcionó?', '¿Qué mejorarías o harías después?', '¿Qué aprendiste hoy?', '¿Algo más que quieras aportar?']);
+  assert.throws(() => buildSmartDiaryPayload({ date: '2026-12-24', sold: 'yes', title: 'x'.repeat(121) }, null, captured), /máximo 120/);
+  assert.throws(() => buildSmartDiaryPayload({ date: '2026-12-24', sold: 'yes', happened: 'x'.repeat(4000), worked: 'y'.repeat(2000), improve_next: 'z'.repeat(2000), learned: 'w'.repeat(2000) }, null, captured), /demasiado largo/);
+});
+
+test('cuestionario único: la recomendación aprovecha lo que aprendiste hoy y el detalle lista lo registrado', () => {
+  const sold = { event_date: '2026-12-24', sold: true, learned: 'Confirmar el valor antes de cerrar' };
+  assert.match(smartDiaryPrompt(sold), /Lo que aprendiste hoy: Confirmar el valor antes de cerrar\. Llévalo contigo\.$/);
+  const lost = { event_date: '2026-12-24', sold: false, no_sale_reason: 'enganche', client_reply: 'pensar', seller_why: 'Alto.', learned: 'Preguntar el presupuesto.' };
+  assert.match(smartDiaryPrompt(lost), /Tu lectura: Alto\..*Lo que aprendiste hoy: Preguntar el presupuesto\./);
+  assert.doesNotMatch(smartDiaryPrompt({ event_date: '2026-12-24', sold: true }), /aprendiste/);
+  assert.deepEqual(diaryAnswerList({ diary_answers: { happened: 'Llegaron tarde.', worked: '', improve_next: '', learned: 'Escuchar más', extra: '' } }), [['¿Qué pasó?', 'Llegaron tarde.'], ['¿Qué aprendiste hoy?', 'Escuchar más']]);
+  assert.deepEqual(diaryAnswerList({ diary_answers: null }), []);
+  assert.deepEqual(diaryAnswerList({}), []);
 });

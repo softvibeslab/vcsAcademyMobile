@@ -65,10 +65,34 @@ export function diaryDayLabel(date) {
 export function smartDiaryPrompt(diary) {
   const name = String(diary?.client_last_name || '').trim();
   const intro = name ? `Para tu próxima visita con la familia ${name} (${diaryDayLabel(diary?.event_date)}): ` : `Para tu próxima visita (${diaryDayLabel(diary?.event_date)}): `;
-  if (diary?.sold) return intro + 'repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte.';
+  if (diary?.sold) return intro + 'repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte.' + learnedSuffix(diary);
   const detail = NO_SALE_PROMPT[diary?.no_sale_reason]?.[diary?.client_reply];
   if (!detail) return '';
-  return `${intro}${detail} Tu lectura: ${String(diary.seller_why || '').trim()} Úsala como la primera frase que vas a practicar.`;
+  return `${intro}${detail} Tu lectura: ${String(diary.seller_why || '').trim()} Úsala como la primera frase que vas a practicar.${learnedSuffix(diary)}`;
+}
+
+function learnedSuffix(diary) {
+  let learned = String(diary?.learned || '').trim();
+  if (!learned) return '';
+  if (!/[.!?…]$/.test(learned)) learned += '.';
+  return ` Lo que aprendiste hoy: ${learned} Llévalo contigo.`;
+}
+
+/** Preguntas opcionales del cuestionario único de Smart Diary (A + B), en el orden en que se muestran y se guardan. */
+export const DIARY_OPTIONAL_QUESTIONS = Object.freeze([
+  ['title', 'Título', 120],
+  ['happened', '¿Qué pasó?', 4000],
+  ['worked', '¿Qué funcionó?', 2000],
+  ['improve_next', '¿Qué mejorarías o harías después?', 2000],
+  ['learned', '¿Qué aprendiste hoy?', 2000],
+  ['extra', '¿Algo más que quieras aportar?', 2000],
+]);
+
+/** Respuestas del cuestionario único guardadas en un registro, con su etiqueta, sólo las que tienen texto. */
+export function diaryAnswerList(visit) {
+  const answers = visit?.diary_answers;
+  if (!answers || typeof answers !== 'object') return [];
+  return DIARY_OPTIONAL_QUESTIONS.filter(([key]) => key !== 'title').map(([key, label]) => [label, typeof answers[key] === 'string' ? answers[key].trim() : '']).filter(([, value]) => value);
 }
 
 export function buildSmartDiaryPayload(fields, visit = null, now = new Date()) {
@@ -89,7 +113,18 @@ export function buildSmartDiaryPayload(fields, visit = null, now = new Date()) {
     diary.client_reply = fields.reply;
     diary.seller_why = why;
   }
-  return visit ? { action: 'reflect', diary } : { intent: 'reflect', title: lastName || 'Smart Diary', context: '', diary };
+  // Cuestionario único: las preguntas de texto libre son opcionales y sólo se envían si tienen texto.
+  const optional = {};
+  for (const [key, label, max] of DIARY_OPTIONAL_QUESTIONS) {
+    const value = text(fields[key] || '', max, label.replace(/^¿|\?$/g, '')).trim();
+    if (value) optional[key] = value;
+  }
+  Object.assign(diary, optional);
+  // Mismo límite que el servidor: contexto + feedback hasta 10 000 caracteres y 24 000 bytes.
+  const narrative = [fields.why || '', ...DIARY_OPTIONAL_QUESTIONS.filter(([key]) => key !== 'title').map(([key]) => optional[key] || '')].join('');
+  if (narrative.length > 9000) throw Error('El texto es demasiado largo. Reduce un poco tus respuestas.');
+  if (new TextEncoder().encode(narrative).length > 22000) throw Error('El texto es demasiado largo. Reduce un poco tus respuestas.');
+  return visit ? { action: 'reflect', diary } : { intent: 'reflect', title: optional.title || lastName || 'Smart Diary', context: '', diary };
 }
 
 export function shouldOfferTour(message, linked, dismissed) { return !linked&&!dismissed&&/\b(tour|tours|visita|visitas)\b/i.test(message); }

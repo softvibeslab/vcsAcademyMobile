@@ -85,9 +85,18 @@ def build_diary_prompt(diary: "SmartDiary") -> str:
     name = diary.client_last_name.strip()
     intro = f"Para tu próxima visita con la familia {name} ({diary_day_label(diary.event_date)}): " if name else f"Para tu próxima visita ({diary_day_label(diary.event_date)}): "
     if diary.sold:
-        return intro + "repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte."
+        return intro + "repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte." + _learned_suffix(diary)
     detail = NO_SALE_PROMPT[diary.no_sale_reason][diary.client_reply]
-    return f"{intro}{detail} Tu lectura: {diary.seller_why.strip()} Úsala como la primera frase que vas a practicar."
+    return f"{intro}{detail} Tu lectura: {diary.seller_why.strip()} Úsala como la primera frase que vas a practicar.{_learned_suffix(diary)}"
+
+
+def _learned_suffix(diary: "SmartDiary") -> str:
+    learned = diary.learned.strip()
+    if not learned:
+        return ""
+    if learned[-1] not in ".!?…":
+        learned += "."
+    return f" Lo que aprendiste hoy: {learned} Llévalo contigo."
 
 
 class SmartDiary(StrictInput):
@@ -97,6 +106,18 @@ class SmartDiary(StrictInput):
     no_sale_reason: Literal["enganche", "uso", "desconfianza"] | None = None
     client_reply: Literal["pensar", "directo"] | None = None
     seller_why: str = Field(default="", max_length=2000, strict=True)
+    # Cuestionario único (A + B), 24-dic-2026: todos opcionales.
+    title: str = Field(default="", max_length=120, strict=True)
+    happened: str = Field(default="", max_length=4000, strict=True)
+    worked: str = Field(default="", max_length=2000, strict=True)
+    improve_next: str = Field(default="", max_length=2000, strict=True)
+    learned: str = Field(default="", max_length=2000, strict=True)
+    extra: str = Field(default="", max_length=2000, strict=True)
+
+    @field_validator("title", "happened", "worked", "improve_next", "learned", "extra")
+    @classmethod
+    def optional_text(cls, value):
+        return value.strip()
 
     @field_validator("client_last_name")
     @classmethod
@@ -220,6 +241,7 @@ def init_schema() -> None:
             ("client_reply", "TEXT"),
             ("seller_why", "TEXT"),
             ("diary_prompt", "TEXT"),
+            ("diary_answers_json", "TEXT"),
         ):
             if name not in columns:
                 db.execute(f"ALTER TABLE tour_visits ADD COLUMN {name} {definition}")
@@ -254,6 +276,8 @@ def _view(db, row, detail=True):
             result["client_reply"] = row["client_reply"]
             result["seller_why"] = row["seller_why"]
             result["diary_prompt"] = row["diary_prompt"]
+        if "diary_answers_json" in keys:
+            result["diary_answers"] = json.loads(row["diary_answers_json"]) if row["diary_answers_json"] else None
     return result
 
 
@@ -330,21 +354,47 @@ def _diary_instant(event_date: date, now: datetime, started_at: datetime | None 
     return instant
 
 
+DIARY_ANSWER_LABELS = (
+    ("happened", "¿Qué pasó?"),
+    ("worked", "¿Qué funcionó?"),
+    ("improve_next", "¿Qué mejorarías o harías después?"),
+    ("learned", "¿Qué aprendiste hoy?"),
+    ("extra", "¿Algo más que quieras aportar?"),
+)
+
+
+def _diary_answers(diary: SmartDiary) -> dict | None:
+    answers = {key: getattr(diary, key).strip() for key, _ in DIARY_ANSWER_LABELS}
+    return answers if any(answers.values()) else None
+
+
 def _diary_feedback(diary: SmartDiary) -> dict:
     name = diary.client_last_name.strip()
     if diary.sold:
         happened = f"Vendí. Familia {name}." if name else "Vendí."
     else:
         happened = diary.seller_why.strip()
-    return {"happened": happened, "worked": "", "improve_next": ""}
+    return {"happened": diary.happened.strip() or happened, "worked": diary.worked.strip(), "improve_next": diary.improve_next.strip()}
 
 
 def _diary_context(diary: SmartDiary) -> str:
     name = diary.client_last_name.strip()
     family = f" Familia {name}." if name else ""
     if diary.sold:
-        return f"Smart Diary. Vendí.{family} Día {diary.event_date.isoformat()}."
-    return f"Smart Diary. No vendí.{family} Motivo: {diary.no_sale_reason}. Respuesta: {diary.client_reply}. {diary.seller_why.strip()}"
+        return _with_diary_answers(f"Smart Diary. Vendí.{family} Día {diary.event_date.isoformat()}.", diary)
+    base = f"Smart Diary. No vendí.{family} Motivo: {diary.no_sale_reason}. Respuesta: {diary.client_reply}. {diary.seller_why.strip()}"
+    return _with_diary_answers(base, diary)
+
+
+def _with_diary_answers(base: str, diary: SmartDiary) -> str:
+    # Lo aprendido y el aporte extra van al contexto para que el Coach y el análisis los lean.
+    parts = [base]
+    for key in ("learned", "extra"):
+        value = getattr(diary, key).strip()
+        if value:
+            label = dict(DIARY_ANSWER_LABELS)[key]
+            parts.append(f"{label} {value}")
+    return "\n\n".join(parts)
 
 
 def _diary_columns(diary: SmartDiary, prompt: str) -> dict:
@@ -355,7 +405,8 @@ def _diary_columns(diary: SmartDiary, prompt: str) -> dict:
         "client_reply": None if diary.sold else diary.client_reply,
         "seller_why": "" if diary.sold else diary.seller_why.strip(),
         "diary_prompt": prompt,
-        "title": diary.client_last_name.strip() or "Smart Diary",
+        "title": diary.title.strip() or diary.client_last_name.strip() or "Smart Diary",
+        "diary_answers_json": json.dumps(_diary_answers(diary), ensure_ascii=False) if _diary_answers(diary) else None,
     }
 
 

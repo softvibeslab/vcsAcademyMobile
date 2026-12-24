@@ -343,6 +343,55 @@ class TourVisitsContract(unittest.TestCase):
         self.assertIn("diary_prompt", columns)
         self.assertIn("client_last_name", columns)
 
+    def test_smart_diary_unified_questionnaire_keeps_every_optional_answer(self):
+        from zoneinfo import ZoneInfo
+        from backend.app import tour_visits
+        today = datetime.now(timezone.utc).astimezone(ZoneInfo("America/Cancun")).date().isoformat()
+        # Sin las preguntas opcionales: igual que antes.
+        plain = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {"event_date": today, "sold": True}})
+        self.assertEqual(plain.status_code, 201, plain.text)
+        plain_visit = plain.json()["data"]["visit"]
+        self.assertEqual(plain_visit["title"], "Smart Diary")
+        self.assertIsNone(plain_visit["diary_answers"])
+        self.assertNotIn("aprendiste", plain_visit["diary_prompt"])
+        # Cuestionario único completo, sin apellido.
+        full = {"request_id": rid(), "intent": "reflect", "title": "Tour de la mañana", "diary": {
+            "event_date": today, "sold": False, "no_sale_reason": "uso", "client_reply": "directo", "seller_why": "No mostré el uso.",
+            "title": "Tour de la mañana", "happened": "Llegaron tarde.", "worked": "El saludo", "improve_next": "Preguntar antes",
+            "learned": "Escuchar más", "extra": "Traer folleto",
+        }}
+        created = self.client.post("/api/tour-visits", headers=self.rep, json=full)
+        self.assertEqual(created.status_code, 201, created.text)
+        visit = created.json()["data"]["visit"]
+        self.assertEqual(visit["title"], "Tour de la mañana")
+        self.assertEqual(visit["client_last_name"], "")
+        self.assertEqual(visit["diary_answers"], {"happened": "Llegaron tarde.", "worked": "El saludo", "improve_next": "Preguntar antes", "learned": "Escuchar más", "extra": "Traer folleto"})
+        self.assertEqual(visit["feedback"], {"happened": "Llegaron tarde.", "worked": "El saludo", "improve_next": "Preguntar antes"})
+        self.assertIn("¿Qué aprendiste hoy? Escuchar más", visit["context"])
+        self.assertIn("¿Algo más que quieras aportar? Traer folleto", visit["context"])
+        self.assertIn("Lo que aprendiste hoy: Escuchar más. Llévalo contigo.", visit["diary_prompt"])
+        self.assertNotIn("Familia", visit["context"])
+        detail = self.client.get("/api/tour-visits/" + visit["id"], headers=self.rep).json()["data"]["visit"]
+        self.assertEqual(detail["diary_answers"]["learned"], "Escuchar más")
+        # Registro viejo con apellido sigue funcionando y conserva su título.
+        old = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {"event_date": today, "client_last_name": "López", "sold": True}})
+        self.assertEqual(old.status_code, 201, old.text)
+        self.assertEqual(old.json()["data"]["visit"]["title"], "López")
+        # Campos desconocidos siguen rechazados.
+        bad = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {"event_date": today, "sold": True, "nickname": "x"}})
+        self.assertEqual(bad.status_code, 422)
+        # Migración aditiva: una base sin la columna nueva la recibe sin perder registros.
+        with persistence.connect() as db:
+            db.execute("ALTER TABLE tour_visits DROP COLUMN diary_answers_json")
+            before = db.execute("SELECT COUNT(*) FROM tour_visits").fetchone()[0]
+        tour_visits.init_schema()
+        with persistence.connect() as db:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(tour_visits)")}
+            self.assertIn("diary_answers_json", columns)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM tour_visits").fetchone()[0], before)
+        again = self.client.get("/api/tour-visits/" + plain_visit["id"], headers=self.rep).json()["data"]["visit"]
+        self.assertIsNone(again["diary_answers"])
+
     def test_invalid_unicode_rejected_before_hash_or_persistence(self):
         for field in ("context", "title"):
             payload = {"request_id": rid(), "intent": "start", field: "\ud800"}
