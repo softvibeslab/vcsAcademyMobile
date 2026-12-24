@@ -119,7 +119,6 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
         {!diary && selected.error && <ErrorBox error={selected.error} retry={selected.retry} />}
         {diary ? (saved ? <section className="tour-diary-prompt" aria-live="polite"><h3>Para tu próxima visita</h3><p>{saved.diary_prompt}</p></section> : <>
           <Field label="Día de la visita"><input type="date" required value={fields.date} disabled={busy} onChange={event => set("date", event.target.value)} /></Field>
-          <Field label="Apellido del cliente" required value={fields.lastName || ""} maxLength={80} disabled={busy} onChange={event => set("lastName", event.target.value)} />
           <fieldset className="tour-choice" disabled={busy}><legend>¿Vendiste?</legend>{[["yes", "Sí vendí"], ["no", "No vendí"]].map(([value, label]) => <label key={value}><input type="radio" name="sold" required checked={fields.sold === value} onChange={() => set("sold", value)} />{label}</label>)}</fieldset>
           {fields.sold === "no" && <>
             <fieldset className="tour-choice" disabled={busy}><legend>Motivo de no venta</legend>{NO_SALE_REASONS.map(([value, label]) => <label key={value}><input type="radio" name="reason" required checked={fields.reason === value} onChange={() => set("reason", value)} />{label}</label>)}</fieldset>

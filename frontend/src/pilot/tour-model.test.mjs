@@ -57,6 +57,14 @@ test('smart diary guarda el día, el apellido y el resultado sin hora ni referen
   assert.equal(buildSmartDiaryPayload({ date: '2026-12-15', lastName: 'López', sold: 'yes' }, { id: 'v' }, captured).action, 'reflect');
 });
 
+test('smart diary ya no pide el apellido del cliente', () => {
+  const captured = new Date('2026-12-15T18:00:00Z');
+  const sold = buildSmartDiaryPayload({ date: '2026-12-15', sold: 'yes' }, null, captured);
+  assert.deepEqual(sold, { intent: 'reflect', title: 'Smart Diary', context: '', diary: { event_date: '2026-12-15', sold: true, seller_why: '' } });
+  const lost = buildSmartDiaryPayload({ date: '2026-12-14', sold: 'no', reason: 'enganche', reply: 'pensar', why: 'El enganche se les hizo alto.' }, null, captured);
+  assert.match(smartDiaryPrompt(lost.diary), /^Para tu próxima visita \(14 de diciembre de 2026\): /);
+});
+
 test('lesson links use current catalog and preserve plan/progress restrictions',()=>{
  const analysis={status:'ready',recommended_steps:[{step_id:'step_1',title:'inventado',reason:'Saludo'},{step_id:'step_4',title:'Discovery',reason:'Preguntas'},{step_id:'bogus',title:'Inventado',reason:'nada'}]};
  const result=recommendationLinks(analysis,[{id:'step_1',title:'Meet & Greet',allowed:true,status:'completed'},{id:'step_4',title:'Discovery',allowed:false,lock:'plan',level:'premium'}]);
