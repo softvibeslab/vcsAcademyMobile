@@ -144,7 +144,15 @@ class SmartDiary(StrictInput):
 
     @property
     def branched(self) -> bool:
-        return self.tour_type is not None
+        if self.tour_type is not None:
+            return True
+        # Venta del cuestionario bifurcado: ya no manda tipo de tour (es Q en automático).
+        if not self.sold:
+            return False
+        return bool(self.manager or self.notes) or any(value is not None for value in (
+            self.channel, self.volume_usd, self.down_payment_pct, self.follow_up_date,
+            self.spp_enabled, self.spp_amount, self.spiff_enabled, self.spiff_amount,
+        ))
 
     @field_validator("title", "happened", "worked", "improve_next", "learned", "extra", "manager", "notes")
     @classmethod
@@ -177,6 +185,8 @@ class SmartDiary(StrictInput):
                 missing = [name for name, value in (("canal", self.channel), ("volumen USD", self.volume_usd), ("% de enganche", self.down_payment_pct), ("manager", self.manager), ("día de follow up", self.follow_up_date)) if value is None or value == ""]
                 if missing:
                     raise ValueError("Si fue venta, captura " + ", ".join(missing) + ".")
+                # Roger, 25-dic-2026: «si es venta es Q en automático».
+                self.tour_type = "Q"
                 for label, enabled, amount in (("SPP", self.spp_enabled, self.spp_amount), ("Spiff", self.spiff_enabled, self.spiff_amount)):
                     if enabled is True and amount is None:
                         raise ValueError(f"Indica cuánto fue de {label}.")

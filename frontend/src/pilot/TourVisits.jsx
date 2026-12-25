@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { X, LoaderCircle, CalendarDays, ArrowRight } from "lucide-react";
 import { Button, Card, ErrorBox, Field, Header, useRemote } from "./ui";
-import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, DIARY_TOUR_TYPES_SALE, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
+import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
 import { analysisTaskForVisit, contributionCapacity, runAnalysisTask } from "./tour-analysis.mjs";
 import "./tour-visits.css";
 
@@ -132,7 +132,6 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
           <fieldset className="tour-choice tour-path" disabled={busy}><legend>¿Fue venta o no venta?</legend>{[["yes", "Venta"], ["no", "No venta"]].map(([value, label]) => <button type="button" key={value} className="tour-path-button" aria-pressed={fields.sold === value} onClick={() => { set("sold", value); setError(""); }}>{label}</button>)}</fieldset>
           {fields.sold === "yes" && <div className="tour-path-fields" aria-label="Formulario de venta">
             <Field label="Fecha de venta"><input type="date" required value={fields.date} disabled={busy} onChange={event => set("date", event.target.value)} /></Field>
-            <fieldset className="tour-choice" disabled={busy}><legend>Tipo de tour</legend>{DIARY_TOUR_TYPES_SALE.map(([value, label]) => <label key={value}><input type="radio" name="tourType" required checked={fields.tourType === value} onChange={() => set("tourType", value)} />{label}</label>)}</fieldset>
             <fieldset className="tour-choice" disabled={busy}><legend>Canal</legend>{DIARY_CHANNELS.map(([value, label]) => <label key={value}><input type="radio" name="channel" required checked={fields.channel === value} onChange={() => set("channel", value)} />{label}</label>)}</fieldset>
             <div className="tour-date-fields"><Field label="Volumen USD"><input type="number" inputMode="decimal" min="0" step="0.01" required value={fields.volume} disabled={busy} onChange={event => set("volume", event.target.value)} /></Field><Field label="% Enganche"><input type="number" inputMode="decimal" min="0" max="100" step="0.01" required value={fields.downPayment} disabled={busy} onChange={event => set("downPayment", event.target.value)} /></Field></div>
             <Field label="Manager"><input required maxLength={120} value={fields.manager} disabled={busy} onChange={event => set("manager", event.target.value)} /></Field>

@@ -62,7 +62,8 @@ const NO_SALE_REASON_PROMPT = {
 };
 
 /** Tipo de tour y canal: mismos valores y etiquetas que el Goal Sheet. */
-export const DIARY_TOUR_TYPES_SALE = Object.freeze([['Q', 'Q'], ['CT', 'CT'], ['NQ', 'NQ'], ['sin_tour', 'Sin tour']]);
+// Venta: el tipo de tour es Q en automático (Roger, 25-dic-2026); ya no se pregunta.
+export const DIARY_SALE_TOUR_TYPE = 'Q';
 export const DIARY_TOUR_TYPES_NO_SALE = Object.freeze([['Q', 'Q'], ['CT', 'CT'], ['NQ', 'NQ']]);
 export const DIARY_CHANNELS = Object.freeze([['agency', 'Agencia'], ['partners', 'Socios']]);
 const TOUR_TYPE_LABEL = Object.freeze({ Q: 'Q', CT: 'CT', NQ: 'NQ', sin_tour: 'Sin tour' });
@@ -134,7 +135,7 @@ export function diaryDetailRows(visit) {
     if (visit.sold) {
       add('Resultado', 'Venta');
       add('Fecha de venta', diaryDayLabel(visit.event_date));
-      add('Tipo de tour', TOUR_TYPE_LABEL[a.tour_type]);
+      add('Tipo de tour', TOUR_TYPE_LABEL[a.tour_type] || DIARY_SALE_TOUR_TYPE);
       add('Canal', CHANNEL_LABEL[a.channel]);
       if (a.volume_usd != null) add('Volumen USD', money(a.volume_usd));
       if (a.down_payment_pct != null) add('% Enganche', percent(a.down_payment_pct));
@@ -200,14 +201,13 @@ export function buildSmartDiaryPayload(fields, visit = null, now = new Date()) {
   const lastName = text(fields.lastName || '', 80, 'Apellido').trim();
   const diary = { event_date: fields.date, ...(lastName ? { client_last_name: lastName } : {}), sold, seller_why: '' };
   if (sold) {
-    if (!DIARY_TOUR_TYPES_SALE.some(([value]) => value === fields.tourType)) throw Error('Elige el tipo de tour.');
     if (!DIARY_CHANNELS.some(([value]) => value === fields.channel)) throw Error('Elige el canal: Agencia o Socios.');
     const volume = numberField(fields.volume, 'el volumen en USD');
     const down = numberField(fields.downPayment, 'el % de enganche', { max: 100 });
     const manager = text(fields.manager || '', 120, 'Manager').trim();
     if (!manager) throw Error('Captura el manager.');
     if (!isDateKey(fields.followUp)) throw Error('Confirma el día de follow up.');
-    diary.tour_type = fields.tourType;
+    diary.tour_type = DIARY_SALE_TOUR_TYPE;
     diary.channel = fields.channel;
     diary.volume_usd = volume;
     diary.down_payment_pct = down;

@@ -398,7 +398,7 @@ class TourVisitsContract(unittest.TestCase):
         today = today_date.isoformat()
         follow = (today_date + timedelta(days=5)).isoformat()
         sale = {"request_id": rid(), "intent": "reflect", "title": "Venta", "context": "", "diary": {
-            "event_date": today, "sold": True, "seller_why": "", "tour_type": "Q", "channel": "agency",
+            "event_date": today, "sold": True, "seller_why": "", "channel": "agency",
             "volume_usd": 12500.5, "down_payment_pct": 30, "manager": "Ana Ruiz", "follow_up_date": follow,
             "spp_enabled": True, "spp_amount": 150, "spiff_enabled": False, "notes": "Cierre en sala.",
         }}
@@ -441,12 +441,22 @@ class TourVisitsContract(unittest.TestCase):
         self.assertEqual(alias.status_code, 201, alias.text)
         self.assertEqual(alias.json()["data"]["visit"]["seller_why"], "No vieron el uso.")
         minimal = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {
-            "event_date": today, "sold": True, "tour_type": "sin_tour", "channel": "partners", "volume_usd": 0,
+            "event_date": today, "sold": True, "channel": "partners", "volume_usd": 0,
             "down_payment_pct": 0, "manager": "Luis", "follow_up_date": today}})
         self.assertEqual(minimal.status_code, 201, minimal.text)
-        self.assertEqual(minimal.json()["data"]["visit"]["diary_answers"]["tour_type"], "sin_tour")
+        self.assertEqual(minimal.json()["data"]["visit"]["diary_answers"]["tour_type"], "Q")
+        # Si es venta es Q en automático, aunque se mande otro tipo de tour.
+        forced = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {
+            "event_date": today, "sold": True, "tour_type": "NQ", "channel": "agency", "volume_usd": 500,
+            "down_payment_pct": 20, "manager": "Luis", "follow_up_date": today}})
+        self.assertEqual(forced.status_code, 201, forced.text)
+        self.assertEqual(forced.json()["data"]["visit"]["diary_answers"]["tour_type"], "Q")
+        # Venta bifurcada incompleta sin tipo de tour sigue validando sus obligatorios.
+        incomplete = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {
+            "event_date": today, "sold": True, "channel": "agency", "volume_usd": 500}})
+        self.assertEqual(incomplete.status_code, 422, incomplete.text)
 
-        base_sale = {"event_date": today, "sold": True, "tour_type": "Q", "channel": "agency", "volume_usd": 100, "down_payment_pct": 10, "manager": "Ana", "follow_up_date": today}
+        base_sale = {"event_date": today, "sold": True, "channel": "agency", "volume_usd": 100, "down_payment_pct": 10, "manager": "Ana", "follow_up_date": today}
         for broken in (
             {**base_sale, "manager": ""},
             {k: v for k, v in base_sale.items() if k != "follow_up_date"},

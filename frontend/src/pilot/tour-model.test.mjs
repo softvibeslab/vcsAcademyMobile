@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cancunParts, buildSmartDiaryPayload, buildVisitPayload, smartDiaryPrompt, visitEvents, recommendationLinks, shouldOfferTour, promptIsValid, diaryDetailRows, DIARY_TOUR_TYPES_SALE, DIARY_TOUR_TYPES_NO_SALE } from './tour-model.mjs';
+import { cancunParts, buildSmartDiaryPayload, buildVisitPayload, smartDiaryPrompt, visitEvents, recommendationLinks, shouldOfferTour, promptIsValid, diaryDetailRows, DIARY_TOUR_TYPES_NO_SALE } from './tour-model.mjs';
 const now = new Date('2026-11-23T02:30:00Z');
 const fields = { title:' Visita mañana ', date:'2026-11-23', time:'10:00', context:'Contexto confirmado', happened:'Expuse la propuesta', worked:'Escuchar', improve_next:'Una pregunta abierta' };
 
@@ -66,7 +66,7 @@ test('finalization at the exact starting minute preserves actual elapsed seconds
  assert.throws(()=>buildVisitPayload({...fields,date:'2026-11-22',time:'21:30',timeEdited:true},'reflect',visit,new Date('2026-11-23T02:30:45Z')),/posterior al inicio/);
 });
 
-const saleFields = { date: '2026-12-15', sold: 'yes', tourType: 'Q', channel: 'agency', volume: '12500.50', downPayment: '30', manager: ' Ana Ruiz ', followUp: '2026-12-20', spp: 'yes', sppAmount: '150', spiff: 'no', notes: ' Cierre en sala. ' };
+const saleFields = { date: '2026-12-15', sold: 'yes', channel: 'agency', volume: '12500.50', downPayment: '30', manager: ' Ana Ruiz ', followUp: '2026-12-20', spp: 'yes', sppAmount: '150', spiff: 'no', notes: ' Cierre en sala. ' };
 const noSaleFields = { date: '2026-12-14', sold: 'no', tourType: 'CT', reason: 'enganche', why: ' El enganche se les hizo alto. ', notes: '' };
 
 test('smart diary bifurcado: sin elegir Venta o No venta no se arma el registro', () => {
@@ -83,9 +83,10 @@ test('smart diary bifurcado · VENTA: guarda los campos de venta que pidió Roge
   } });
   assert.equal(sold.scheduled_at, undefined);
   assert.equal(sold.diary.client_last_name, undefined);
-  assert.deepEqual(DIARY_TOUR_TYPES_SALE.map(([, label]) => label), ['Q', 'CT', 'NQ', 'Sin tour']);
+  // Si es venta es Q en automático, aunque llegue otro tipo de tour.
   const minimal = buildSmartDiaryPayload({ ...saleFields, tourType: 'sin_tour', spp: '', spiff: '', notes: '' }, null, captured);
-  assert.equal(minimal.diary.tour_type, 'sin_tour');
+  assert.equal(minimal.diary.tour_type, 'Q');
+  assert.equal(buildSmartDiaryPayload({ ...saleFields, tourType: 'NQ' }, null, captured).diary.tour_type, 'Q');
   assert.equal(minimal.diary.spp_enabled, undefined);
   assert.equal(minimal.diary.notes, undefined);
   assert.equal(buildSmartDiaryPayload(saleFields, { id: 'v' }, captured).action, 'reflect');
@@ -94,7 +95,6 @@ test('smart diary bifurcado · VENTA: guarda los campos de venta que pidió Roge
 
 test('smart diary bifurcado · VENTA: exige obligatorios y valida números', () => {
   const captured = new Date('2026-12-15T18:00:00Z');
-  assert.throws(() => buildSmartDiaryPayload({ ...saleFields, tourType: '' }, null, captured), /tipo de tour/);
   assert.throws(() => buildSmartDiaryPayload({ ...saleFields, channel: '' }, null, captured), /canal/);
   assert.throws(() => buildSmartDiaryPayload({ ...saleFields, volume: '' }, null, captured), /volumen/);
   assert.throws(() => buildSmartDiaryPayload({ ...saleFields, volume: '-5' }, null, captured), /número válido/);
@@ -128,9 +128,9 @@ test('smart diary bifurcado · NO VENTA: guarda fecha, tipo de tour, motivo, por
 });
 
 test('smart diary bifurcado: «Lo que registraste» lista exactamente lo guardado por camino', () => {
-  const sale = { event_date: '2026-12-15', sold: true, diary_answers: { form: 'bifurcado', tour_type: 'NQ', channel: 'partners', volume_usd: 8000, down_payment_pct: 25, manager: 'Luis', follow_up_date: '2026-12-22', spp_enabled: true, spp_amount: 100, spiff_enabled: false, spiff_amount: null, notes: 'Ok' } };
+  const sale = { event_date: '2026-12-15', sold: true, diary_answers: { form: 'bifurcado', tour_type: 'Q', channel: 'partners', volume_usd: 8000, down_payment_pct: 25, manager: 'Luis', follow_up_date: '2026-12-22', spp_enabled: true, spp_amount: 100, spiff_enabled: false, spiff_amount: null, notes: 'Ok' } };
   assert.deepEqual(diaryDetailRows(sale), [
-    ['Resultado', 'Venta'], ['Fecha de venta', '15 de diciembre de 2026'], ['Tipo de tour', 'NQ'], ['Canal', 'Socios'], ['Volumen USD', 'USD 8,000'],
+    ['Resultado', 'Venta'], ['Fecha de venta', '15 de diciembre de 2026'], ['Tipo de tour', 'Q'], ['Canal', 'Socios'], ['Volumen USD', 'USD 8,000'],
     ['% Enganche', '25 %'], ['Manager', 'Luis'], ['Día de follow up', '22 de diciembre de 2026'], ['SPP', 'Sí · USD 100'], ['Spiff', 'No'], ['Notas', 'Ok'],
   ]);
   const lost = { event_date: '2026-12-14', sold: false, no_sale_reason: 'uso', seller_why: 'No mostré el uso.', diary_answers: { form: 'bifurcado', tour_type: 'Q' } };
