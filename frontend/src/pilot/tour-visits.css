@@ -111,3 +111,15 @@ html[data-theme="light"] .tour-analyze-button:not(:disabled) { color: #fff; }
 :is(.tour-dialog, .tour-detail, .tour-diary-page, .tour-registration-prompt, .tour-roadmap-learning, .coach-tour-context) :is(button, a, input, textarea, select, summary):focus-visible { outline: 2px solid var(--tour-action); outline-offset: 2px; }
 @media(max-width:420px) { .coach-topline { gap: 6px; } .coach-topline .coach-avatar { display: none; } .tour-dialog form > footer { padding-inline: 12px; } .tour-dialog form > footer button { flex: 1; padding-inline: 10px; } }
 @media(prefers-reduced-motion:reduce) { :is(.tour-dialog,.tour-detail) .spin { animation: none; } }
+/* Smart Diary bifurcado: Venta / No venta */
+.tour-choice.tour-path { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tour-choice.tour-path legend { font-size: 17px; font-weight: 750; margin-bottom: 10px; }
+.tour-dialog .tour-path-button { min-height: 56px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font-size: 17px; font-weight: 700; cursor: pointer; }
+.tour-dialog .tour-path-button[aria-pressed="true"] { border-color: var(--tour-action); background: color-mix(in srgb, var(--tour-action) 18%, var(--bg)); box-shadow: inset 0 0 0 1px var(--tour-action); }
+.tour-path-fields { border-top: 1px solid var(--line); padding-top: 14px; }
+.tour-bonus .tour-choice { margin-bottom: 8px; }
+.tour-diary-saved dl { margin: 0; display: grid; gap: 10px; }
+.tour-diary-saved dl > div { display: grid; gap: 2px; }
+.tour-diary-saved dt { font-size: 13px; font-weight: 650; color: var(--muted); }
+.tour-diary-saved dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.tour-dialog .tour-diary-saved { margin-bottom: 14px; }

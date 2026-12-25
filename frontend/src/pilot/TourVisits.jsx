@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { X, LoaderCircle, CalendarDays, ArrowRight } from "lucide-react";
 import { Button, Card, ErrorBox, Field, Header, useRemote } from "./ui";
-import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryAnswerList, CLIENT_REPLIES, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
+import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, DIARY_TOUR_TYPES_SALE, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
 import { analysisTaskForVisit, contributionCapacity, runAnalysisTask } from "./tour-analysis.mjs";
 import "./tour-visits.css";
 
@@ -61,14 +61,21 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
   const [fields, setFields] = useState(() => ({
     ...initialVisitFields(intent, initialContext, visit),
     lastName: visit?.client_last_name || "",
+    // Cuestionario bifurcado (Roger, 25-dic-2026): primero «¿Fue venta o no venta?», sin camino desplegado.
     sold: visit?.sold == null ? "" : visit.sold ? "yes" : "no",
+    tourType: visit?.diary_answers?.tour_type || "",
+    channel: visit?.diary_answers?.channel || "",
+    volume: visit?.diary_answers?.volume_usd ?? "",
+    downPayment: visit?.diary_answers?.down_payment_pct ?? "",
+    manager: visit?.diary_answers?.manager || "",
+    followUp: visit?.diary_answers?.follow_up_date || "",
+    spp: visit?.diary_answers?.spp_enabled == null ? "" : visit.diary_answers.spp_enabled ? "yes" : "no",
+    sppAmount: visit?.diary_answers?.spp_amount ?? "",
+    spiff: visit?.diary_answers?.spiff_enabled == null ? "" : visit.diary_answers.spiff_enabled ? "yes" : "no",
+    spiffAmount: visit?.diary_answers?.spiff_amount ?? "",
     reason: visit?.no_sale_reason || "",
-    reply: visit?.client_reply || "",
     why: visit?.seller_why || (intent === "reflect" ? initialContext : ""),
-    // Título del cuestionario único: vacío en un registro nuevo (los registros de diario traen "Smart Diary" por defecto).
-    ...(intent === "reflect" && !visit ? { title: "" } : {}),
-    learned: visit?.diary_answers?.learned || "",
-    extra: visit?.diary_answers?.extra || "",
+    notes: visit?.diary_answers?.notes || "",
   }));
   const [selectedId, setSelectedId] = useState(visit?.id || "");
   const selected = useTourVisit(api, intent === "reflect" && selectedId !== visit?.id ? selectedId : null);
@@ -121,20 +128,28 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
         {!diary && intent === "reflect" && !visit && <Field label="Visita"><select value={selectedId} disabled={busy} onChange={event => { setSelectedId(event.target.value); setError(""); }}><option value="">Otra visita</option>{choices.visits.filter(item => ["scheduled", "in_progress"].includes(item.status)).map(item => <option key={item.id} value={item.id}>{visitLabel(item)} · {TOUR_STATUS[item.status]}</option>)}</select></Field>}
         {!diary && choices.error && <ErrorBox error={choices.error} retry={choices.retry} />}
         {!diary && selected.error && <ErrorBox error={selected.error} retry={selected.retry} />}
-        {diary ? (saved ? <section className="tour-diary-prompt" aria-live="polite"><h3>Para tu próxima visita</h3><p>{saved.diary_prompt}</p></section> : <>
-          <Field label="Día de la visita"><input type="date" required value={fields.date} disabled={busy} onChange={event => set("date", event.target.value)} /></Field>
-          <Field label="Título · opcional"><input value={fields.title || ""} maxLength={120} disabled={busy} placeholder="Visita de la mañana" onChange={event => set("title", event.target.value)} /></Field>
-          <fieldset className="tour-choice" disabled={busy}><legend>¿Vendiste?</legend>{[["yes", "Sí vendí"], ["no", "No vendí"]].map(([value, label]) => <label key={value}><input type="radio" name="sold" required checked={fields.sold === value} onChange={() => set("sold", value)} />{label}</label>)}</fieldset>
-          {fields.sold === "no" && <>
+        {diary ? (saved ? <div aria-live="polite"><DiarySavedRows visit={saved} />{saved.diary_prompt && <section className="tour-diary-prompt"><h3>Para tu próxima visita</h3><p>{saved.diary_prompt}</p></section>}</div> : <>
+          <fieldset className="tour-choice tour-path" disabled={busy}><legend>¿Fue venta o no venta?</legend>{[["yes", "Venta"], ["no", "No venta"]].map(([value, label]) => <button type="button" key={value} className="tour-path-button" aria-pressed={fields.sold === value} onClick={() => { set("sold", value); setError(""); }}>{label}</button>)}</fieldset>
+          {fields.sold === "yes" && <div className="tour-path-fields" aria-label="Formulario de venta">
+            <Field label="Fecha de venta"><input type="date" required value={fields.date} disabled={busy} onChange={event => set("date", event.target.value)} /></Field>
+            <fieldset className="tour-choice" disabled={busy}><legend>Tipo de tour</legend>{DIARY_TOUR_TYPES_SALE.map(([value, label]) => <label key={value}><input type="radio" name="tourType" required checked={fields.tourType === value} onChange={() => set("tourType", value)} />{label}</label>)}</fieldset>
+            <fieldset className="tour-choice" disabled={busy}><legend>Canal</legend>{DIARY_CHANNELS.map(([value, label]) => <label key={value}><input type="radio" name="channel" required checked={fields.channel === value} onChange={() => set("channel", value)} />{label}</label>)}</fieldset>
+            <div className="tour-date-fields"><Field label="Volumen USD"><input type="number" inputMode="decimal" min="0" step="0.01" required value={fields.volume} disabled={busy} onChange={event => set("volume", event.target.value)} /></Field><Field label="% Enganche"><input type="number" inputMode="decimal" min="0" max="100" step="0.01" required value={fields.downPayment} disabled={busy} onChange={event => set("downPayment", event.target.value)} /></Field></div>
+            <Field label="Manager"><input required maxLength={120} value={fields.manager} disabled={busy} onChange={event => set("manager", event.target.value)} /></Field>
+            <Field label="Día de follow up"><input type="date" required value={fields.followUp} disabled={busy} onChange={event => set("followUp", event.target.value)} /></Field>
+            {[["spp", "sppAmount", "SPP"], ["spiff", "spiffAmount", "Spiff"]].map(([flag, amount, label]) => <div className="tour-bonus" key={flag}>
+              <fieldset className="tour-choice" disabled={busy}><legend>{label} · opcional</legend>{[["yes", "Sí"], ["no", "No"]].map(([value, text]) => <label key={value}><input type="radio" name={flag} checked={fields[flag] === value} onClick={() => { if (fields[flag] === value) set(flag, ""); }} onChange={() => set(flag, value)} />{text}</label>)}</fieldset>
+              {fields[flag] === "yes" && <Field label={`Cuánto de ${label} (USD)`}><input type="number" inputMode="decimal" min="0" step="0.01" required value={fields[amount]} disabled={busy} onChange={event => set(amount, event.target.value)} /></Field>}
+            </div>)}
+            <Field label="Notas · opcional"><textarea rows={3} maxLength={2000} value={fields.notes || ""} disabled={busy} onChange={event => set("notes", event.target.value)} /></Field>
+          </div>}
+          {fields.sold === "no" && <div className="tour-path-fields" aria-label="Cuestionario de no venta">
+            <Field label="Fecha de tour"><input type="date" required value={fields.date} disabled={busy} onChange={event => set("date", event.target.value)} /></Field>
+            <fieldset className="tour-choice" disabled={busy}><legend>Tipo de tour</legend>{DIARY_TOUR_TYPES_NO_SALE.map(([value, label]) => <label key={value}><input type="radio" name="tourType" required checked={fields.tourType === value} onChange={() => set("tourType", value)} />{label}</label>)}</fieldset>
             <fieldset className="tour-choice" disabled={busy}><legend>Motivo de no venta</legend>{NO_SALE_REASONS.map(([value, label]) => <label key={value}><input type="radio" name="reason" required checked={fields.reason === value} onChange={() => set("reason", value)} />{label}</label>)}</fieldset>
-            <fieldset className="tour-choice" disabled={busy}><legend>¿Pidió pensarlo o dijo un no directo?</legend>{CLIENT_REPLIES.map(([value, label]) => <label key={value}><input type="radio" name="reply" required checked={fields.reply === value} onChange={() => set("reply", value)} />{label}</label>)}</fieldset>
-            <Field label="¿Por qué crees tú que no vendiste?"><textarea rows={3} required maxLength={2000} value={fields.why || ""} disabled={busy} onChange={event => set("why", event.target.value)} /></Field>
-          </>}
-          <Field label="¿Qué pasó? · opcional"><textarea rows={3} maxLength={4000} value={fields.happened || ""} disabled={busy} onChange={event => set("happened", event.target.value)} /></Field>
-          <Field label="¿Qué funcionó? · opcional"><textarea rows={2} maxLength={2000} value={fields.worked || ""} disabled={busy} onChange={event => set("worked", event.target.value)} /></Field>
-          <Field label="¿Qué mejorarías o harías después? · opcional"><textarea rows={2} maxLength={2000} value={fields.improve_next || ""} disabled={busy} onChange={event => set("improve_next", event.target.value)} /></Field>
-          <Field label="¿Qué aprendiste hoy? · opcional"><textarea rows={2} maxLength={2000} value={fields.learned || ""} disabled={busy} onChange={event => set("learned", event.target.value)} /></Field>
-          <Field label="¿Algo más que quieras aportar? · opcional"><textarea rows={2} maxLength={2000} value={fields.extra || ""} disabled={busy} onChange={event => set("extra", event.target.value)} /></Field>
+            <Field label="¿Por qué crees que no vendiste?"><textarea rows={3} required maxLength={2000} value={fields.why || ""} disabled={busy} onChange={event => set("why", event.target.value)} /></Field>
+            <Field label="Nota · opcional"><textarea rows={2} maxLength={2000} value={fields.notes || ""} disabled={busy} onChange={event => set("notes", event.target.value)} /></Field>
+          </div>}
         </>) : <>
         {readExisting ? <div className="tour-existing-context"><strong>{chosen ? visitLabel(chosen) : "Cargando visita…"}</strong><p>{chosen?.context || "Sin contexto previo."}</p></div> : <Field label="Referencia · opcional"><input value={fields.title} maxLength={120} disabled={busy} onChange={event => set("title", event.target.value)} placeholder="Visita de la mañana" /></Field>}
         <div className="tour-date-fields"><Field label="Fecha"><input type="date" required value={fields.date} readOnly={immutableTime} disabled={busy} onChange={event => set("date", event.target.value)} /></Field><Field label="Hora"><input type="time" required value={fields.time} readOnly={immutableTime} disabled={busy} onChange={event => setFields(previous => ({ ...previous, time: event.target.value, timeEdited: true }))} /></Field></div>
@@ -147,11 +162,11 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
         </>}
         <p className="tour-help">{count.toLocaleString("es-MX")}/10 000 caracteres. Revisa el contexto antes de guardarlo.</p>
         </>}
-        {diary && !saved && <p className="tour-help">Al guardar, Smart Diary deja una recomendación para tu próxima visita. Si no hay un servicio de IA, la recomendación se arma con lo que capturaste.</p>}
+        {diary && !saved && fields.sold && <p className="tour-help">Al guardar, Smart Diary deja una recomendación para tu próxima visita. Si no hay un servicio de IA, la recomendación se arma con lo que capturaste.</p>}
         <ErrorBox error={error} />
         {phase && <p className="tour-status" role="status"><LoaderCircle size={16} className={busy ? "spin" : ""} />{phase}</p>}
       </div>
-      <footer><button type="button" className="tour-secondary" disabled={busy && !saved} onClick={close}>{saved ? (diary ? "Listo" : "Ver registro guardado") : "Cancelar"}</button>{!saved && <button type="submit" disabled={busy || (!diary && readExisting && (!chosen || selected.busy))}>{busy ? "Guardando…" : diary ? "Guardar" : intent === "start" ? "Guardar e iniciar" : intent === "schedule" ? "Guardar tour" : intent === "edit" ? "Guardar cambios" : "Guardar feedback"}</button>}</footer>
+      <footer><button type="button" className="tour-secondary" disabled={busy && !saved} onClick={close}>{saved ? (diary ? "Listo" : "Ver registro guardado") : "Cancelar"}</button>{!saved && (!diary || fields.sold) && <button type="submit" disabled={busy || (!diary && readExisting && (!chosen || selected.busy))}>{busy ? "Guardando…" : diary ? "Guardar" : intent === "start" ? "Guardar e iniciar" : intent === "schedule" ? "Guardar tour" : intent === "edit" ? "Guardar cambios" : "Guardar feedback"}</button>}</footer>
     </form>
   </dialog>;
 }
@@ -215,6 +230,13 @@ export function TourAnalysis({ api, visit, onChanged }) {
   </section>;
 }
 
+/** «Lo que registraste»: los datos guardados del Smart Diary, una sola vez y según Venta o No venta. */
+export function DiarySavedRows({ visit }) {
+  const rows = diaryDetailRows(visit);
+  if (!rows.length) return null;
+  return <section className="tour-feedback tour-diary-saved" aria-label="Lo que registraste"><h3>Lo que registraste</h3><dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="tour-preserve">{value}</dd></div>)}</dl></section>;
+}
+
 export function TourVisitDetail({ api, visitId, revision = 0, onChanged, onDeleted, onClose, compact = false }) {
   const detail = useTourVisit(api, visitId, revision);
   const [form, setForm] = useState(null), [confirm, setConfirm] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
@@ -236,9 +258,8 @@ export function TourVisitDetail({ api, visitId, revision = 0, onChanged, onDelet
   if (!visit) return <section className="tour-detail" aria-label="Detalle de visita">{detail.busy ? <p role="status">Cargando visita…</p> : <><ErrorBox error={detail.error || "Esta visita no está disponible."} retry={detail.code === "visit_not_found" ? undefined : detail.retry} /><a href="#agenda">Volver a Agenda</a></>}{onClose && <button type="button" className="tour-secondary" onClick={onClose}>Cerrar detalle</button>}</section>;
   return <article className={`tour-detail${compact ? " is-compact" : ""}`} aria-label="Detalle de visita">
     <header><div><span className={`tour-status-chip is-${visit.status}`}>{TOUR_STATUS[visit.status]}</span><h2>{visitLabel(visit)}</h2><p>{visit.event_date} · {visitTime(visit)} · Cancún</p></div>{onClose && <button type="button" aria-label="Cerrar detalle de visita" onClick={onClose}><X size={18} /></button>}</header>
-    <div className="tour-detail-body"><strong>Contexto guardado</strong><p className="tour-preserve">{visit.context || "Sin contexto adicional."}</p>
+    <div className="tour-detail-body">{visit.diary_prompt && visit.sold != null ? <DiarySavedRows visit={visit} /> : <><strong>Contexto guardado</strong><p className="tour-preserve">{visit.context || "Sin contexto adicional."}</p></>}
       {visit.diary_prompt && <section className="tour-diary-prompt"><h3>Para tu próxima visita</h3><p>{visit.diary_prompt}</p></section>}
-      {visit.diary_prompt && diaryAnswerList(visit).length > 0 && <section className="tour-feedback" aria-label="Respuestas de Smart Diary"><h3>Lo que registraste</h3>{diaryAnswerList(visit).map(([label, value]) => <div key={label}><strong>{label}</strong><p className="tour-preserve">{value}</p></div>)}</section>}
       {visit.feedback && !visit.diary_prompt && <section className="tour-feedback"><h3>Smart Diary</h3>{[["Qué pasó", "happened"], ["Qué funcionó", "worked"], ["Qué mejorarías o harías después", "improve_next"]].map(([label, field]) => visit.feedback[field] && <div key={field}><strong>{label}</strong><p className="tour-preserve">{visit.feedback[field]}</p></div>)}</section>}
       <TourAnalysis key={visit.id} api={api} visit={visit} onChanged={changed} />
       <div className="tour-record-actions"><a href={`#coach/${visit.id}`}>Continuar con el Coach</a>

@@ -54,6 +54,21 @@ const NO_SALE_PROMPT = {
     directo: 'dijeron que no por desconfianza. Reconoce la duda, muestra una prueba concreta y deja una pregunta abierta en lugar de un discurso.',
   },
 };
+// Cuestionario bifurcado (25-dic-2026): ya no se pregunta si pidió pensarlo o dijo un no directo.
+const NO_SALE_REASON_PROMPT = {
+  enganche: 'el freno fue el enganche. No repitas el mismo número: pregunta qué monto sí podrían apartar y practica esa alternativa antes de volver a pedir la decisión.',
+  uso: 'el freno fue el uso. Pregunta en qué sí lo usarían y escucha esa frase antes de explicar el producto otra vez.',
+  desconfianza: 'la duda fue de confianza. Reconoce la duda, muestra una prueba concreta y deja una pregunta abierta en lugar de un discurso.',
+};
+
+/** Tipo de tour y canal: mismos valores y etiquetas que el Goal Sheet. */
+export const DIARY_TOUR_TYPES_SALE = Object.freeze([['Q', 'Q'], ['CT', 'CT'], ['NQ', 'NQ'], ['sin_tour', 'Sin tour']]);
+export const DIARY_TOUR_TYPES_NO_SALE = Object.freeze([['Q', 'Q'], ['CT', 'CT'], ['NQ', 'NQ']]);
+export const DIARY_CHANNELS = Object.freeze([['agency', 'Agencia'], ['partners', 'Socios']]);
+const TOUR_TYPE_LABEL = Object.freeze({ Q: 'Q', CT: 'CT', NQ: 'NQ', sin_tour: 'Sin tour' });
+const CHANNEL_LABEL = Object.freeze({ agency: 'Agencia', partners: 'Socios' });
+const REASON_LABEL = Object.freeze(Object.fromEntries(NO_SALE_REASONS));
+const REPLY_LABEL = Object.freeze(Object.fromEntries(CLIENT_REPLIES));
 
 export function diaryDayLabel(date) {
   const [year, month, day] = String(date || '').split('-').map(Number);
@@ -61,24 +76,33 @@ export function diaryDayLabel(date) {
   return `${day} de ${DIARY_MONTHS[month - 1]} de ${year}`;
 }
 
+function answersOf(diary) { return diary?.diary_answers && typeof diary.diary_answers === 'object' ? diary.diary_answers : diary || {}; }
+
 /** Recomendación local. No llama a un servicio externo: si no hay IA, el texto no queda vacío. */
 export function smartDiaryPrompt(diary) {
   const name = String(diary?.client_last_name || '').trim();
   const intro = name ? `Para tu próxima visita con la familia ${name} (${diaryDayLabel(diary?.event_date)}): ` : `Para tu próxima visita (${diaryDayLabel(diary?.event_date)}): `;
-  if (diary?.sold) return intro + 'repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte.' + learnedSuffix(diary);
-  const detail = NO_SALE_PROMPT[diary?.no_sale_reason]?.[diary?.client_reply];
+  const answers = answersOf(diary);
+  if (diary?.sold) {
+    let follow = '';
+    if (answers.follow_up_date) follow = ` Tu follow up es el ${diaryDayLabel(answers.follow_up_date)}: confírmalo antes de ese día.`;
+    return intro + 'repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte.' + follow + learnedSuffix(diary);
+  }
+  const why = String(diary?.seller_why || '').trim();
+  const detail = NO_SALE_PROMPT[diary?.no_sale_reason]?.[diary?.client_reply]
+    || (why ? NO_SALE_REASON_PROMPT[diary?.no_sale_reason] : '');
   if (!detail) return '';
-  return `${intro}${detail} Tu lectura: ${String(diary.seller_why || '').trim()} Úsala como la primera frase que vas a practicar.${learnedSuffix(diary)}`;
+  return `${intro}${detail} Tu lectura: ${why} Úsala como la primera frase que vas a practicar.${learnedSuffix(diary)}`;
 }
 
 function learnedSuffix(diary) {
-  let learned = String(diary?.learned || '').trim();
+  let learned = String(diary?.learned || diary?.diary_answers?.learned || '').trim();
   if (!learned) return '';
   if (!/[.!?…]$/.test(learned)) learned += '.';
   return ` Lo que aprendiste hoy: ${learned} Llévalo contigo.`;
 }
 
-/** Preguntas opcionales del cuestionario único de Smart Diary (A + B), en el orden en que se muestran y se guardan. */
+/** Preguntas opcionales del cuestionario único anterior (A + B), sólo para leer registros viejos. */
 export const DIARY_OPTIONAL_QUESTIONS = Object.freeze([
   ['title', 'Título', 120],
   ['happened', '¿Qué pasó?', 4000],
@@ -88,43 +112,124 @@ export const DIARY_OPTIONAL_QUESTIONS = Object.freeze([
   ['extra', '¿Algo más que quieras aportar?', 2000],
 ]);
 
-/** Respuestas del cuestionario único guardadas en un registro, con su etiqueta, sólo las que tienen texto. */
+const money = value => `USD ${Number(value).toLocaleString('es-MX', { maximumFractionDigits: 2 })}`;
+const percent = value => `${Number(value).toLocaleString('es-MX', { maximumFractionDigits: 2 })} %`;
+function bonus(enabled, amount) {
+  if (enabled === true) return amount == null ? 'Sí' : `Sí · ${money(amount)}`;
+  if (enabled === false) return 'No';
+  return '';
+}
+
+/**
+ * «Lo que registraste»: filas [etiqueta, valor] del registro guardado, según sea Venta o No venta.
+ * Los registros del cuestionario bifurcado traen diary_answers.form === 'bifurcado'.
+ * Los registros anteriores muestran lo que guardaron, sin repetir el contexto.
+ */
+export function diaryDetailRows(visit) {
+  if (!visit || visit.sold == null) return [];
+  const a = visit.diary_answers && typeof visit.diary_answers === 'object' ? visit.diary_answers : {};
+  const rows = [];
+  const add = (label, value) => { if (value !== '' && value != null) rows.push([label, String(value)]); };
+  if (a.form === 'bifurcado') {
+    if (visit.sold) {
+      add('Resultado', 'Venta');
+      add('Fecha de venta', diaryDayLabel(visit.event_date));
+      add('Tipo de tour', TOUR_TYPE_LABEL[a.tour_type]);
+      add('Canal', CHANNEL_LABEL[a.channel]);
+      if (a.volume_usd != null) add('Volumen USD', money(a.volume_usd));
+      if (a.down_payment_pct != null) add('% Enganche', percent(a.down_payment_pct));
+      add('Manager', a.manager);
+      if (a.follow_up_date) add('Día de follow up', diaryDayLabel(a.follow_up_date));
+      add('SPP', bonus(a.spp_enabled, a.spp_amount));
+      add('Spiff', bonus(a.spiff_enabled, a.spiff_amount));
+      add('Notas', typeof a.notes === 'string' ? a.notes.trim() : '');
+    } else {
+      add('Resultado', 'No venta');
+      add('Fecha de tour', diaryDayLabel(visit.event_date));
+      add('Tipo de tour', TOUR_TYPE_LABEL[a.tour_type]);
+      add('Motivo de no venta', REASON_LABEL[visit.no_sale_reason]);
+      add('¿Por qué crees que no vendiste?', String(visit.seller_why || '').trim());
+      add('Nota', typeof a.notes === 'string' ? a.notes.trim() : '');
+    }
+    return rows;
+  }
+  // Registros anteriores al cuestionario bifurcado.
+  add('Resultado', visit.sold ? 'Venta' : 'No venta');
+  add('Día de la visita', diaryDayLabel(visit.event_date));
+  if (visit.client_last_name) add('Apellido del cliente', String(visit.client_last_name).trim());
+  if (!visit.sold) {
+    add('Motivo de no venta', REASON_LABEL[visit.no_sale_reason]);
+    add('Respuesta del cliente', REPLY_LABEL[visit.client_reply]);
+    add('¿Por qué crees que no vendiste?', String(visit.seller_why || '').trim());
+  }
+  for (const [key, label] of DIARY_OPTIONAL_QUESTIONS) {
+    if (key === 'title') continue;
+    add(label, typeof a[key] === 'string' ? a[key].trim() : '');
+  }
+  return rows;
+}
+
+/** Compatibilidad: respuestas opcionales del cuestionario único anterior, con su etiqueta. */
 export function diaryAnswerList(visit) {
   const answers = visit?.diary_answers;
   if (!answers || typeof answers !== 'object') return [];
   return DIARY_OPTIONAL_QUESTIONS.filter(([key]) => key !== 'title').map(([key, label]) => [label, typeof answers[key] === 'string' ? answers[key].trim() : '']).filter(([, value]) => value);
 }
 
+function numberField(value, label, { min = 0, max = Infinity, required = true } = {}) {
+  const raw = typeof value === 'number' ? String(value) : String(value ?? '').trim().replace(',', '.');
+  if (!raw) { if (required) throw Error(`Captura ${label}.`); return null; }
+  if (!/^\d+(\.\d+)?$/.test(raw)) throw Error(`${label}: escribe un número válido.`);
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < min) throw Error(`${label} no puede ser menor que ${min}.`);
+  if (n > max) throw Error(`${label} no puede ser mayor que ${max}.`);
+  return Math.round(n * 100) / 100;
+}
+
+function yesNo(value) { return value === 'yes' ? true : value === 'no' ? false : null; }
+
+/** Cuestionario bifurcado: la primera pregunta (Venta / No venta) define los campos que se guardan. */
 export function buildSmartDiaryPayload(fields, visit = null, now = new Date()) {
-  if (!isDateKey(fields?.date)) throw Error('Confirma el día de la visita.');
+  if (fields?.sold !== 'yes' && fields?.sold !== 'no') throw Error('Indica si fue venta o no venta.');
+  const sold = fields.sold === 'yes';
+  if (!isDateKey(fields?.date)) throw Error(sold ? 'Confirma la fecha de venta.' : 'Confirma la fecha de tour.');
   const today = cancunParts(now).date;
-  if (fields.date > today) throw Error('El día de la visita no puede ser futuro.');
+  if (fields.date > today) throw Error(sold ? 'La fecha de venta no puede ser futura.' : 'La fecha de tour no puede ser futura.');
   if (fields.date < shiftDate(today, -30)) throw Error('Los registros son de los últimos 30 días.');
   // El apellido del cliente ya no se pide (Roger, 24-dic-2026). Se conserva si un registro viejo lo trae.
   const lastName = text(fields.lastName || '', 80, 'Apellido').trim();
-  if (fields.sold !== 'yes' && fields.sold !== 'no') throw Error('Indica si vendiste o no.');
-  const diary = { event_date: fields.date, ...(lastName ? { client_last_name: lastName } : {}), sold: fields.sold === 'yes', seller_why: '' };
-  if (fields.sold === 'no') {
-    if (!NO_SALE_PROMPT[fields.reason]) throw Error('Elige el motivo de no venta.');
-    if (fields.reply !== 'pensar' && fields.reply !== 'directo') throw Error('Indica si pidió pensarlo o dijo un no directo.');
+  const diary = { event_date: fields.date, ...(lastName ? { client_last_name: lastName } : {}), sold, seller_why: '' };
+  if (sold) {
+    if (!DIARY_TOUR_TYPES_SALE.some(([value]) => value === fields.tourType)) throw Error('Elige el tipo de tour.');
+    if (!DIARY_CHANNELS.some(([value]) => value === fields.channel)) throw Error('Elige el canal: Agencia o Socios.');
+    const volume = numberField(fields.volume, 'el volumen en USD');
+    const down = numberField(fields.downPayment, 'el % de enganche', { max: 100 });
+    const manager = text(fields.manager || '', 120, 'Manager').trim();
+    if (!manager) throw Error('Captura el manager.');
+    if (!isDateKey(fields.followUp)) throw Error('Confirma el día de follow up.');
+    diary.tour_type = fields.tourType;
+    diary.channel = fields.channel;
+    diary.volume_usd = volume;
+    diary.down_payment_pct = down;
+    diary.manager = manager;
+    diary.follow_up_date = fields.followUp;
+    for (const [flag, amount, label, key] of [['spp', 'sppAmount', 'SPP', 'spp'], ['spiff', 'spiffAmount', 'Spiff', 'spiff']]) {
+      const enabled = yesNo(fields[flag]);
+      if (enabled !== null) diary[`${key}_enabled`] = enabled;
+      if (enabled === true) diary[`${key}_amount`] = numberField(fields[amount], `cuánto fue de ${label}`);
+    }
+  } else {
+    if (!DIARY_TOUR_TYPES_NO_SALE.some(([value]) => value === fields.tourType)) throw Error('Elige el tipo de tour: Q, CT o NQ.');
+    if (!NO_SALE_REASON_PROMPT[fields.reason]) throw Error('Elige el motivo de no venta.');
     const why = text(fields.why, 2000, 'Por qué no vendiste').trim();
     if (!why) throw Error('Cuéntanos por qué crees que no vendiste.');
+    diary.tour_type = fields.tourType;
     diary.no_sale_reason = fields.reason;
-    diary.client_reply = fields.reply;
     diary.seller_why = why;
   }
-  // Cuestionario único: las preguntas de texto libre son opcionales y sólo se envían si tienen texto.
-  const optional = {};
-  for (const [key, label, max] of DIARY_OPTIONAL_QUESTIONS) {
-    const value = text(fields[key] || '', max, label.replace(/^¿|\?$/g, '')).trim();
-    if (value) optional[key] = value;
-  }
-  Object.assign(diary, optional);
-  // Mismo límite que el servidor: contexto + feedback hasta 10 000 caracteres y 24 000 bytes.
-  const narrative = [fields.why || '', ...DIARY_OPTIONAL_QUESTIONS.filter(([key]) => key !== 'title').map(([key]) => optional[key] || '')].join('');
-  if (narrative.length > 9000) throw Error('El texto es demasiado largo. Reduce un poco tus respuestas.');
-  if (new TextEncoder().encode(narrative).length > 22000) throw Error('El texto es demasiado largo. Reduce un poco tus respuestas.');
-  return visit ? { action: 'reflect', diary } : { intent: 'reflect', title: optional.title || lastName || 'Smart Diary', context: '', diary };
+  const notes = text(fields.notes || '', 2000, sold ? 'Notas' : 'Nota').trim();
+  if (notes) diary.notes = notes;
+  return visit ? { action: 'reflect', diary } : { intent: 'reflect', title: lastName || (sold ? 'Venta' : 'No venta'), context: '', diary };
 }
 
 export function shouldOfferTour(message, linked, dismissed) { return !linked&&!dismissed&&/\b(tour|tours|visita|visitas)\b/i.test(message); }

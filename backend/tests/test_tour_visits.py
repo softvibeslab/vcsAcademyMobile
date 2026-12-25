@@ -392,6 +392,75 @@ class TourVisitsContract(unittest.TestCase):
         again = self.client.get("/api/tour-visits/" + plain_visit["id"], headers=self.rep).json()["data"]["visit"]
         self.assertIsNone(again["diary_answers"])
 
+    def test_smart_diary_branched_sale_and_no_sale_paths(self):
+        from zoneinfo import ZoneInfo
+        today_date = datetime.now(timezone.utc).astimezone(ZoneInfo("America/Cancun")).date()
+        today = today_date.isoformat()
+        follow = (today_date + timedelta(days=5)).isoformat()
+        sale = {"request_id": rid(), "intent": "reflect", "title": "Venta", "context": "", "diary": {
+            "event_date": today, "sold": True, "seller_why": "", "tour_type": "Q", "channel": "agency",
+            "volume_usd": 12500.5, "down_payment_pct": 30, "manager": "Ana Ruiz", "follow_up_date": follow,
+            "spp_enabled": True, "spp_amount": 150, "spiff_enabled": False, "notes": "Cierre en sala.",
+        }}
+        created = self.client.post("/api/tour-visits", headers=self.rep, json=sale)
+        self.assertEqual(created.status_code, 201, created.text)
+        visit = created.json()["data"]["visit"]
+        self.assertEqual(visit["title"], "Venta")
+        self.assertTrue(visit["sold"])
+        self.assertEqual(visit["client_last_name"], "")
+        self.assertEqual(visit["diary_answers"], {
+            "form": "bifurcado", "tour_type": "Q", "channel": "agency", "volume_usd": 12500.5, "down_payment_pct": 30.0,
+            "manager": "Ana Ruiz", "follow_up_date": follow, "spp_enabled": True, "spp_amount": 150.0,
+            "spiff_enabled": False, "spiff_amount": None, "notes": "Cierre en sala.",
+        })
+        self.assertIn("sí cerró la venta", visit["diary_prompt"])
+        self.assertIn("follow up", visit["diary_prompt"])
+        self.assertIn("Manager: Ana Ruiz", visit["context"])
+        detail = self.client.get("/api/tour-visits/" + visit["id"], headers=self.rep).json()["data"]["visit"]
+        self.assertEqual(detail["diary_answers"]["volume_usd"], 12500.5)
+
+        lost = {"request_id": rid(), "intent": "reflect", "title": "No venta", "context": "", "diary": {
+            "event_date": today, "sold": False, "tour_type": "CT", "no_sale_reason": "enganche",
+            "seller_why": "El enganche se les hizo alto.", "notes": "Llamar la próxima semana.",
+        }}
+        saved = self.client.post("/api/tour-visits", headers=self.rep, json=lost)
+        self.assertEqual(saved.status_code, 201, saved.text)
+        lost_visit = saved.json()["data"]["visit"]
+        self.assertEqual(lost_visit["title"], "No venta")
+        self.assertFalse(lost_visit["sold"])
+        self.assertIsNone(lost_visit["client_reply"])
+        self.assertEqual(lost_visit["no_sale_reason"], "enganche")
+        self.assertEqual(lost_visit["seller_why"], "El enganche se les hizo alto.")
+        self.assertEqual(lost_visit["diary_answers"], {"form": "bifurcado", "tour_type": "CT", "notes": "Llamar la próxima semana."})
+        self.assertIn("Tu lectura: El enganche se les hizo alto.", lost_visit["diary_prompt"])
+        self.assertTrue(lost_visit["diary_prompt"].strip())
+
+        # Alias why_no_sale y venta mínima sin SPP/Spiff/notas.
+        alias = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {
+            "event_date": today, "sold": False, "tour_type": "NQ", "no_sale_reason": "uso", "why_no_sale": "No vieron el uso."}})
+        self.assertEqual(alias.status_code, 201, alias.text)
+        self.assertEqual(alias.json()["data"]["visit"]["seller_why"], "No vieron el uso.")
+        minimal = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {
+            "event_date": today, "sold": True, "tour_type": "sin_tour", "channel": "partners", "volume_usd": 0,
+            "down_payment_pct": 0, "manager": "Luis", "follow_up_date": today}})
+        self.assertEqual(minimal.status_code, 201, minimal.text)
+        self.assertEqual(minimal.json()["data"]["visit"]["diary_answers"]["tour_type"], "sin_tour")
+
+        base_sale = {"event_date": today, "sold": True, "tour_type": "Q", "channel": "agency", "volume_usd": 100, "down_payment_pct": 10, "manager": "Ana", "follow_up_date": today}
+        for broken in (
+            {**base_sale, "manager": ""},
+            {k: v for k, v in base_sale.items() if k != "follow_up_date"},
+            {**base_sale, "down_payment_pct": 140},
+            {**base_sale, "volume_usd": -1},
+            {**base_sale, "spp_enabled": True},
+            {**base_sale, "channel": "otro"},
+            {"event_date": today, "sold": False, "tour_type": "sin_tour", "no_sale_reason": "uso", "seller_why": "x"},
+            {"event_date": today, "sold": False, "tour_type": "Q", "no_sale_reason": "uso"},
+            {"event_date": today, "sold": False, "tour_type": "Q", "no_sale_reason": "uso", "seller_why": "x", "volume_usd": 5},
+        ):
+            response = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": broken})
+            self.assertEqual(response.status_code, 422, (broken, response.text))
+
     def test_invalid_unicode_rejected_before_hash_or_persistence(self):
         for field in ("context", "title"):
             payload = {"request_id": rid(), "intent": "start", field: "\ud800"}

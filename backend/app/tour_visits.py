@@ -61,6 +61,15 @@ class StrictInput(BaseModel):
 
 
 DIARY_MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+NO_SALE_REASON_PROMPT = {
+    "enganche": "el freno fue el enganche. No repitas el mismo número: pregunta qué monto sí podrían apartar y practica esa alternativa antes de volver a pedir la decisión.",
+    "uso": "el freno fue el uso. Pregunta en qué sí lo usarían y escucha esa frase antes de explicar el producto otra vez.",
+    "desconfianza": "la duda fue de confianza. Reconoce la duda, muestra una prueba concreta y deja una pregunta abierta en lugar de un discurso.",
+}
+TOUR_TYPE_LABEL = {"Q": "Q", "CT": "CT", "NQ": "NQ", "sin_tour": "Sin tour"}
+CHANNEL_LABEL = {"agency": "Agencia", "partners": "Socios"}
+NO_SALE_REASON_LABEL = {"enganche": "Enganche", "uso": "Uso", "desconfianza": "Desconfianza"}
+
 NO_SALE_PROMPT = {
     "enganche": {
         "pensar": "el freno fue el enganche y pidieron pensarlo. Lleva dos caminos claros de enganche, confirma cuál les deja tranquilos y cierra con una pregunta de decisión.",
@@ -85,8 +94,13 @@ def build_diary_prompt(diary: "SmartDiary") -> str:
     name = diary.client_last_name.strip()
     intro = f"Para tu próxima visita con la familia {name} ({diary_day_label(diary.event_date)}): " if name else f"Para tu próxima visita ({diary_day_label(diary.event_date)}): "
     if diary.sold:
-        return intro + "repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte." + _learned_suffix(diary)
-    detail = NO_SALE_PROMPT[diary.no_sale_reason][diary.client_reply]
+        follow = f" Tu follow up es el {diary_day_label(diary.follow_up_date)}: confírmalo antes de ese día." if diary.follow_up_date else ""
+        return intro + "repite lo que sí cerró la venta. Abre confirmando el valor que ya aceptaron y pide un siguiente paso concreto antes de despedirte." + follow + _learned_suffix(diary)
+    if diary.client_reply:
+        detail = NO_SALE_PROMPT[diary.no_sale_reason][diary.client_reply]
+    else:
+        # Cuestionario bifurcado: ya no se pregunta si pidió pensarlo o dijo un no directo.
+        detail = NO_SALE_REASON_PROMPT[diary.no_sale_reason]
     return f"{intro}{detail} Tu lectura: {diary.seller_why.strip()} Úsala como la primera frase que vas a practicar.{_learned_suffix(diary)}"
 
 
@@ -106,15 +120,33 @@ class SmartDiary(StrictInput):
     no_sale_reason: Literal["enganche", "uso", "desconfianza"] | None = None
     client_reply: Literal["pensar", "directo"] | None = None
     seller_why: str = Field(default="", max_length=2000, strict=True)
-    # Cuestionario único (A + B), 24-dic-2026: todos opcionales.
+    # Cuestionario único (A + B), 24-dic-2026: todos opcionales. Se siguen aceptando para no romper registros anteriores.
     title: str = Field(default="", max_length=120, strict=True)
     happened: str = Field(default="", max_length=4000, strict=True)
     worked: str = Field(default="", max_length=2000, strict=True)
     improve_next: str = Field(default="", max_length=2000, strict=True)
     learned: str = Field(default="", max_length=2000, strict=True)
     extra: str = Field(default="", max_length=2000, strict=True)
+    # Cuestionario bifurcado (Roger, 25-dic-2026). Si viene tour_type, es el formulario nuevo y se exigen sus obligatorios.
+    tour_type: Literal["Q", "CT", "NQ", "sin_tour"] | None = None
+    channel: Literal["agency", "partners"] | None = None
+    volume_usd: float | None = Field(default=None, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    down_payment_pct: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    manager: str = Field(default="", max_length=120, strict=True)
+    follow_up_date: date | None = None
+    spp_enabled: bool | None = Field(default=None, strict=True)
+    spp_amount: float | None = Field(default=None, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    spiff_enabled: bool | None = Field(default=None, strict=True)
+    spiff_amount: float | None = Field(default=None, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    notes: str = Field(default="", max_length=2000, strict=True)
+    # Alias aceptado para «¿Por qué crees que no vendiste?»; se guarda en seller_why.
+    why_no_sale: str | None = Field(default=None, max_length=2000, strict=True)
 
-    @field_validator("title", "happened", "worked", "improve_next", "learned", "extra")
+    @property
+    def branched(self) -> bool:
+        return self.tour_type is not None
+
+    @field_validator("title", "happened", "worked", "improve_next", "learned", "extra", "manager", "notes")
     @classmethod
     def optional_text(cls, value):
         return value.strip()
@@ -131,11 +163,35 @@ class SmartDiary(StrictInput):
 
     @model_validator(mode="after")
     def outcome_rules(self):
+        if self.why_no_sale is not None and not self.seller_why.strip():
+            self.seller_why = self.why_no_sale.strip()
+        sale_only = {
+            "channel": self.channel, "volume_usd": self.volume_usd, "down_payment_pct": self.down_payment_pct,
+            "follow_up_date": self.follow_up_date, "spp_enabled": self.spp_enabled, "spp_amount": self.spp_amount,
+            "spiff_enabled": self.spiff_enabled, "spiff_amount": self.spiff_amount,
+        }
         if self.sold:
             if self.no_sale_reason or self.client_reply or self.seller_why.strip():
                 raise ValueError("Si vendiste, no captures motivo de no venta.")
-        elif not self.no_sale_reason or not self.client_reply or not self.seller_why.strip():
-            raise ValueError("Si no vendiste, indica el motivo, si pidió pensarlo y por qué crees que no vendiste.")
+            if self.branched:
+                missing = [name for name, value in (("canal", self.channel), ("volumen USD", self.volume_usd), ("% de enganche", self.down_payment_pct), ("manager", self.manager), ("día de follow up", self.follow_up_date)) if value is None or value == ""]
+                if missing:
+                    raise ValueError("Si fue venta, captura " + ", ".join(missing) + ".")
+                for label, enabled, amount in (("SPP", self.spp_enabled, self.spp_amount), ("Spiff", self.spiff_enabled, self.spiff_amount)):
+                    if enabled is True and amount is None:
+                        raise ValueError(f"Indica cuánto fue de {label}.")
+                    if enabled is not True and amount is not None:
+                        raise ValueError(f"El monto de {label} sólo se captura si marcaste Sí.")
+        else:
+            if any(value is not None for value in sale_only.values()) or self.manager:
+                raise ValueError("Si no fue venta, no captures los datos de la venta.")
+            if self.branched:
+                if self.tour_type == "sin_tour":
+                    raise ValueError("Si no fue venta, el tipo de tour es Q, CT o NQ.")
+                if not self.no_sale_reason or not self.seller_why.strip():
+                    raise ValueError("Si no fue venta, indica el motivo y por qué crees que no vendiste.")
+            elif not self.no_sale_reason or not self.client_reply or not self.seller_why.strip():
+                raise ValueError("Si no vendiste, indica el motivo, si pidió pensarlo y por qué crees que no vendiste.")
         return self
 
 
@@ -364,22 +420,72 @@ DIARY_ANSWER_LABELS = (
 
 
 def _diary_answers(diary: SmartDiary) -> dict | None:
+    if diary.branched:
+        answers: dict = {"form": "bifurcado", "tour_type": diary.tour_type}
+        if diary.sold:
+            answers.update({
+                "channel": diary.channel,
+                "volume_usd": diary.volume_usd,
+                "down_payment_pct": diary.down_payment_pct,
+                "manager": diary.manager,
+                "follow_up_date": diary.follow_up_date.isoformat() if diary.follow_up_date else None,
+                "spp_enabled": diary.spp_enabled,
+                "spp_amount": diary.spp_amount if diary.spp_enabled else None,
+                "spiff_enabled": diary.spiff_enabled,
+                "spiff_amount": diary.spiff_amount if diary.spiff_enabled else None,
+            })
+        if diary.notes:
+            answers["notes"] = diary.notes
+        return answers
     answers = {key: getattr(diary, key).strip() for key, _ in DIARY_ANSWER_LABELS}
     return answers if any(answers.values()) else None
+
+
+def _money(value: float | None) -> str:
+    if value is None:
+        return ""
+    return f"USD {value:,.2f}".replace(".00", "")
 
 
 def _diary_feedback(diary: SmartDiary) -> dict:
     name = diary.client_last_name.strip()
     if diary.sold:
         happened = f"Vendí. Familia {name}." if name else "Vendí."
+        if diary.branched:
+            happened = f"Venta. Tour {TOUR_TYPE_LABEL[diary.tour_type]}, canal {CHANNEL_LABEL[diary.channel]}, volumen {_money(diary.volume_usd)}."
     else:
         happened = diary.seller_why.strip()
     return {"happened": diary.happened.strip() or happened, "worked": diary.worked.strip(), "improve_next": diary.improve_next.strip()}
 
 
+def _bonus_text(label: str, enabled: bool | None, amount: float | None) -> str:
+    if enabled is True:
+        return f" {label}: sí" + (f", {_money(amount)}." if amount is not None else ".")
+    if enabled is False:
+        return f" {label}: no."
+    return ""
+
+
 def _diary_context(diary: SmartDiary) -> str:
     name = diary.client_last_name.strip()
     family = f" Familia {name}." if name else ""
+    if diary.branched:
+        # Contexto para el Coach y el análisis; la pantalla muestra «Lo que registraste» en lugar de este texto.
+        if diary.sold:
+            base = (
+                f"Smart Diary. Venta. Fecha de venta {diary.event_date.isoformat()}. Tipo de tour: {TOUR_TYPE_LABEL[diary.tour_type]}."
+                f" Canal: {CHANNEL_LABEL[diary.channel]}. Volumen: {_money(diary.volume_usd)}. Enganche: {diary.down_payment_pct:g}%."
+                f" Manager: {diary.manager}. Follow up: {diary.follow_up_date.isoformat()}."
+                + _bonus_text("SPP", diary.spp_enabled, diary.spp_amount) + _bonus_text("Spiff", diary.spiff_enabled, diary.spiff_amount)
+            )
+        else:
+            base = (
+                f"Smart Diary. No venta. Fecha de tour {diary.event_date.isoformat()}. Tipo de tour: {TOUR_TYPE_LABEL[diary.tour_type]}."
+                f" Motivo: {NO_SALE_REASON_LABEL[diary.no_sale_reason]}. {diary.seller_why.strip()}"
+            )
+        if diary.notes:
+            base += f" {'Notas' if diary.sold else 'Nota'}: {diary.notes}"
+        return base
     if diary.sold:
         return _with_diary_answers(f"Smart Diary. Vendí.{family} Día {diary.event_date.isoformat()}.", diary)
     base = f"Smart Diary. No vendí.{family} Motivo: {diary.no_sale_reason}. Respuesta: {diary.client_reply}. {diary.seller_why.strip()}"
@@ -405,7 +511,7 @@ def _diary_columns(diary: SmartDiary, prompt: str) -> dict:
         "client_reply": None if diary.sold else diary.client_reply,
         "seller_why": "" if diary.sold else diary.seller_why.strip(),
         "diary_prompt": prompt,
-        "title": diary.title.strip() or diary.client_last_name.strip() or "Smart Diary",
+        "title": diary.title.strip() or diary.client_last_name.strip() or (("Venta" if diary.sold else "No venta") if diary.branched else "Smart Diary"),
         "diary_answers_json": json.dumps(_diary_answers(diary), ensure_ascii=False) if _diary_answers(diary) else None,
     }
 
