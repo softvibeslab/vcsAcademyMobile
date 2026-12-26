@@ -634,7 +634,7 @@ function App() {
       );
   }
   return (
-    <div className={"app-shell" + (page === "agenda" ? " app-shell--smart-agenda" : ["coach", "roleplay"].includes(page) ? " app-shell--coach" : "")}>
+    <div className={"app-shell" + (page === "agenda" ? " app-shell--smart-agenda" : ["coach", "roleplay"].includes(page) ? " app-shell--coach" : "") + (page === "lesson" ? " app-shell--lesson" : "")}>
       <aside className="sidebar">
         <a className="brand" href="#home">
           <span className="brand-mark">sa</span>
