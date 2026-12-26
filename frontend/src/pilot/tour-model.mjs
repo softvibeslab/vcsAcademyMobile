@@ -246,3 +246,61 @@ export function recommendationLinks(analysis, steps) {
     const action=stepAction(step);return{step_id:step.id,title:step.title,reason:typeof rec.reason==='string'?rec.reason:'',href:action.kind==='open'?`#lesson/${step.id}`:'#roadmap',notice:action.kind==='plan'?`Requiere ${action.level==='premium'?'Premium':'acceso a la lección'}.`:action.kind==='progress'?'Completa el paso anterior.':''};
   });
 }
+
+const DIARY_MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const cleanText = value => typeof value === 'string' ? value.trim() : '';
+
+/** Día legible y compacto para las tarjetas tipo nota: «25 dic 2026». */
+export function diaryNoteDay(date) {
+  const [year, month, day] = String(date || '').split('-').map(Number);
+  if (!year || !month || !day || month < 1 || month > 12) return '';
+  return day + ' ' + DIARY_MONTHS_SHORT[month - 1] + ' ' + year;
+}
+
+/** Volumen protagonista de una venta: «$25,000 USD». */
+export function diaryVolumeLabel(value) {
+  if (value == null || value === '') return '';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '';
+  return '$' + n.toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' USD';
+}
+
+/**
+ * Tarjeta tipo nota del historial de Smart Diary.
+ * «summary» es el elemento de GET /api/tour-visits (sólo resumen: id, title, status, event_date…).
+ * «detail» es GET /api/tour-visits/{id}, que trae sold, no_sale_reason, seller_why y diary_answers
+ * (volume_usd, down_payment_pct, channel, tour_type, manager, rep_name, follow_up_date, notes).
+ */
+export function diaryNoteCard(summary, detail = null) {
+  const visit = detail && typeof detail === 'object' ? { ...summary, ...detail } : (summary || {});
+  const a = visit.diary_answers && typeof visit.diary_answers === 'object' ? visit.diary_answers : {};
+  const title = cleanText(visit.title);
+  const generic = /^(venta|no venta|smart diary)$/i.test(title);
+  const custom = title && !generic ? title : '';
+  let sold = visit.sold === true ? true : visit.sold === false ? false : null;
+  if (sold == null && /^venta$/i.test(title)) sold = true;
+  if (sold == null && /^no venta$/i.test(title)) sold = false;
+  const day = diaryNoteDay(visit.event_date);
+  const notes = cleanText(a.notes);
+  const family = cleanText(visit.client_last_name);
+  const loaded = !!detail;
+  if (sold === true) {
+    const chips = [];
+    if (a.down_payment_pct != null && a.down_payment_pct !== '') chips.push(Number(a.down_payment_pct).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + '% enganche');
+    if (CHANNEL_LABEL[a.channel]) chips.push(CHANNEL_LABEL[a.channel]);
+    const rep = cleanText(a.rep_name), manager = cleanText(a.manager);
+    if (rep) chips.push('Rep ' + rep);
+    if (manager) chips.push('Manager ' + manager);
+    if (a.follow_up_date) chips.push('Follow-up ' + diaryNoteDay(a.follow_up_date));
+    if (family) chips.push('Familia ' + family);
+    const volume = diaryVolumeLabel(a.volume_usd ?? visit.volume_usd);
+    return { kind: 'sale', pill: 'Venta', tourType: '', day, headline: volume || custom || 'Venta', volume: !!volume, chips, preview: notes, pending: !loaded };
+  }
+  if (sold === false) {
+    const why = cleanText(visit.seller_why);
+    const reason = REASON_LABEL[visit.no_sale_reason] || '';
+    const tourType = ['Q', 'CT', 'NQ'].includes(a.tour_type) ? a.tour_type : a.tour_type === 'sin_tour' ? 'Sin tour' : '';
+    return { kind: 'nosale', pill: 'No venta', tourType, day, headline: reason ? 'Motivo: ' + reason : custom || 'No venta', volume: false, chips: family ? ['Familia ' + family] : [], preview: why || notes, pending: !loaded };
+  }
+  return { kind: 'unknown', pill: 'Registro', tourType: '', day, headline: custom || 'Registro de visita', volume: false, chips: [], preview: notes, pending: !loaded };
+}

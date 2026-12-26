@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import { X, LoaderCircle, CalendarDays, ArrowRight, Target } from "lucide-react";
+import { X, LoaderCircle, ArrowRight, Target } from "lucide-react";
 import { Button, Card, ErrorBox, Field, Header, useRemote } from "./ui";
-import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
+import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime, diaryNoteCard } from "./tour-model.mjs";
 import { analysisTaskForVisit, contributionCapacity, runAnalysisTask } from "./tour-analysis.mjs";
 import { readMonthlyGoal, saveMonthlyGoal, money } from "./control-model.mjs";
 import "./tour-visits.css";
@@ -47,6 +47,52 @@ export function useTourVisit(api, id, revision = 0) {
   }, [api, id, revision, tick]);
   return { ...(state.id === (id || null) ? state : { id, visit: null, busy: !!id, error: "", code: null }), retry,
     replace: visit => setState({ id, visit, busy: false, error: "", code: null }) };
+}
+
+/** Detalle de cada registro del historial (el listado sólo trae el resumen). Se guarda por id + revisión. */
+const diaryDetailCache = new Map();
+export function useDiaryNoteDetails(api, visits, revision = 0) {
+  const key = visits.map(visit => visit.id + ":" + visit.revision).join(",");
+  const [details, setDetails] = useState({});
+  useEffect(() => {
+    let live = true; const controller = new AbortController();
+    const wanted = key ? key.split(",") : [];
+    const cached = {};
+    for (const item of wanted) { const id = item.split(":")[0]; if (diaryDetailCache.has(item)) cached[id] = diaryDetailCache.get(item); }
+    setDetails(cached);
+    const missing = wanted.filter(item => !diaryDetailCache.has(item));
+    if (!missing.length) return;
+    (async () => {
+      const queue = [...missing]; const loaded = {};
+      const worker = async () => {
+        while (queue.length) {
+          const item = queue.shift(); const id = item.split(":")[0];
+          try { const data = await api(`/api/tour-visits/${id}`, { signal: controller.signal }); if (data?.visit) { diaryDetailCache.set(item, data.visit); loaded[id] = data.visit; } }
+          catch { /* La tarjeta se queda con el resumen si el detalle no carga. */ }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
+      if (live && Object.keys(loaded).length) setDetails(previous => ({ ...previous, ...loaded }));
+    })();
+    return () => { live = false; controller.abort(); };
+  }, [api, key, revision]);
+  return details;
+}
+
+export function DiaryNoteCard({ visit, detail, selected = false }) {
+  const note = diaryNoteCard(visit, detail);
+  const label = [note.pill, note.tourType, note.day, note.headline, ...note.chips].filter(Boolean).join(", ");
+  return <a href={`#diary/${visit.id}`} className={`tour-diary-note is-${note.kind}${selected ? " is-selected" : ""}`} aria-current={selected ? "true" : undefined} aria-label={label}>
+    <span className="tour-diary-note-head">
+      <span className={`tour-diary-pill is-${note.kind}`}>{note.pill}</span>
+      {note.tourType && <span className="tour-diary-tour" title="Tipo de tour">{note.tourType}</span>}
+      {selected && <span className="tour-diary-open">Abierta</span>}
+      <time className="tour-diary-day" dateTime={visit.event_date}>{note.day}</time>
+    </span>
+    <strong className={`tour-diary-headline${note.volume ? " is-volume" : ""}`}>{note.headline}</strong>
+    {note.chips.length > 0 && <span className="tour-diary-chips">{note.chips.map(chip => <span key={chip}>{chip}</span>)}</span>}
+    {note.preview && <span className="tour-diary-preview">{note.preview}</span>}
+  </a>;
 }
 
 export function TourRegistrationPrompt({ onChoose, onDismiss }) {
@@ -320,6 +366,7 @@ export function TourDiary({ api, user, data, revision, refresh, visitId, onLocke
   const [form, setForm] = useState(null), [goalOpen, setGoalOpen] = useState(false);
   const [goalValue, setGoalValue] = useState(() => readMonthlyGoal(user?.id));
   useEffect(() => { setGoalValue(readMonthlyGoal(user?.id)); }, [user?.id, revision]);
+  const noteDetails = useDiaryNoteDetails(api, list.visits.filter(visit => visit.status === "completed"), revision);
   const completed = list.visits.filter(visit => visit.status === "completed").sort((a,b) => String(visitInstant(b)).localeCompare(String(visitInstant(a))));
   const open = context => { if (lockOf?.("diary")) onLicense?.(); else if (data.goalsheetLocked) onLocked?.("premium"); else setForm({ context }); };
   return <section className="tour-diary-page"><Header title="Smart Diary" subtitle="Registra tus ventas y tours. Tus métricas y tu Home se actualizan en automático." action={<Button onClick={() => open("")}>Registrar en Smart Diary</Button>} />
@@ -330,7 +377,7 @@ export function TourDiary({ api, user, data, revision, refresh, visitId, onLocke
       {data.goalsheetLocked ? <Card><p>Los registros vinculados requieren acceso activo.</p><Button secondary onClick={() => onLocked?.("premium")}>Ver acceso</Button></Card> : <>
         <ErrorBox error={list.error} retry={list.retry} />
         {visitId && <TourVisitDetail key={visitId} api={api} visitId={visitId} revision={revision} onChanged={refresh} onDeleted={() => { location.hash = "diary"; list.retry(); }} />}
-        <div className="tour-diary-list">{completed.map(visit => <a key={visit.id} href={`#diary/${visit.id}`}><CalendarDays size={19} /><span><strong>{visitLabel(visit)}</strong><small>{visit.event_date} · {visitTime(visit)} · {visit.analysis_status === "ready" ? "Análisis disponible" : "Ver registro"}</small></span><ArrowRight size={17} /></a>)}</div>
+        <div className="tour-diary-list" aria-label="Historial de registros">{completed.map(visit => <DiaryNoteCard key={visit.id} visit={visit} detail={noteDetails[visit.id]} selected={visit.id === visitId} />)}</div>
         {list.busy && <p role="status">Cargando registros…</p>}
         {!list.busy && !completed.length && !list.error && <Card><h2>Tu próxima visita deja resultados y aprendizaje.</h2><p>Registra si fue venta o no venta para ver tus métricas en el Home.</p></Card>}
       </>}
