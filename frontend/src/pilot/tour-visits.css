@@ -123,9 +123,3 @@ html[data-theme="light"] .tour-analyze-button:not(:disabled) { color: #fff; }
 .tour-diary-saved dt { font-size: 13px; font-weight: 650; color: var(--muted); }
 .tour-diary-saved dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .tour-dialog .tour-diary-saved { margin-bottom: 14px; }
-/* Nombre del rep junto a Manager (Venta) */
-.tour-reps { display: grid; gap: 8px; margin: 0 0 14px; }
-.tour-rep-row { display: flex; align-items: flex-end; gap: 8px; }
-.tour-rep-row > :first-child { flex: 1; min-width: 0; }
-.tour-dialog .tour-rep-remove { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--muted); font-size: 13px; cursor: pointer; }
-.tour-dialog .tour-rep-add { justify-self: start; min-height: 40px; padding: 6px 12px; border: 1px dashed var(--tour-action); border-radius: 9px; background: transparent; color: var(--tour-action); font-size: 13px; font-weight: 650; cursor: pointer; }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { X, LoaderCircle, CalendarDays, ArrowRight } from "lucide-react";
 import { Button, Card, ErrorBox, Field, Header, useRemote } from "./ui";
-import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, MAX_DIARY_REPS, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
+import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
 import { analysisTaskForVisit, contributionCapacity, runAnalysisTask } from "./tour-analysis.mjs";
 import "./tour-visits.css";
 
@@ -68,8 +68,8 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
     volume: visit?.diary_answers?.volume_usd ?? "",
     downPayment: visit?.diary_answers?.down_payment_pct ?? "",
     manager: visit?.diary_answers?.manager || "",
-    // Nombre del rep junto a Manager (Roger, 25-dic-2026): un espacio por defecto, hasta 5.
-    repNames: Array.isArray(visit?.diary_answers?.rep_names) && visit.diary_answers.rep_names.length ? visit.diary_answers.rep_names.slice(0, MAX_DIARY_REPS).map(String) : [""],
+    // Nombre del rep junto a Manager (Roger, 25-dic-2026): un solo rep.
+    repName: typeof visit?.diary_answers?.rep_name === "string" ? visit.diary_answers.rep_name : "",
     followUp: visit?.diary_answers?.follow_up_date || "",
     spp: visit?.diary_answers?.spp_enabled == null ? "" : visit.diary_answers.spp_enabled ? "yes" : "no",
     sppAmount: visit?.diary_answers?.spp_amount ?? "",
@@ -137,13 +137,7 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
             <fieldset className="tour-choice" disabled={busy}><legend>Canal</legend>{DIARY_CHANNELS.map(([value, label]) => <label key={value}><input type="radio" name="channel" required checked={fields.channel === value} onChange={() => set("channel", value)} />{label}</label>)}</fieldset>
             <div className="tour-date-fields"><Field label="Volumen USD"><input type="number" inputMode="decimal" min="0" step="0.01" required value={fields.volume} disabled={busy} onChange={event => set("volume", event.target.value)} /></Field><Field label="% Enganche"><input type="number" inputMode="decimal" min="0" max="100" step="0.01" required value={fields.downPayment} disabled={busy} onChange={event => set("downPayment", event.target.value)} /></Field></div>
             <Field label="Manager"><input required maxLength={120} value={fields.manager} disabled={busy} onChange={event => set("manager", event.target.value)} /></Field>
-            <div className="tour-reps" role="group" aria-label="Nombre del rep">
-              {fields.repNames.map((name, index) => <div className="tour-rep-row" key={index}>
-                <Field label={index === 0 ? "Nombre del rep · opcional" : `Nombre del rep ${index + 1} · opcional`}><input maxLength={120} placeholder="Nombre del rep" value={name} disabled={busy} onChange={event => set("repNames", fields.repNames.map((item, i) => i === index ? event.target.value : item))} /></Field>
-                {index > 0 && <button type="button" className="tour-rep-remove" disabled={busy} aria-label={`Quitar nombre del rep ${index + 1}`} onClick={() => set("repNames", fields.repNames.filter((_, i) => i !== index))}>Quitar</button>}
-              </div>)}
-              {fields.repNames.length < MAX_DIARY_REPS && <button type="button" className="tour-rep-add" disabled={busy} onClick={() => set("repNames", [...fields.repNames, ""])}>+ Agregar otro rep</button>}
-            </div>
+            <Field label="Nombre del rep · opcional"><input maxLength={120} placeholder="Nombre del rep" value={fields.repName} disabled={busy} onChange={event => set("repName", event.target.value)} /></Field>
             <Field label="Día de follow up"><input type="date" required value={fields.followUp} disabled={busy} onChange={event => set("followUp", event.target.value)} /></Field>
             {[["spp", "sppAmount", "SPP"], ["spiff", "spiffAmount", "Spiff"]].map(([flag, amount, label]) => <div className="tour-bonus" key={flag}>
               <fieldset className="tour-choice" disabled={busy}><legend>{label} · opcional</legend>{[["yes", "Sí"], ["no", "No"]].map(([value, text]) => <label key={value}><input type="radio" name={flag} checked={fields[flag] === value} onClick={() => { if (fields[flag] === value) set(flag, ""); }} onChange={() => set(flag, value)} />{text}</label>)}</fieldset>

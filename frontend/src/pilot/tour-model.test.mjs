@@ -145,19 +145,17 @@ test('smart diary bifurcado: «Lo que registraste» lista exactamente lo guardad
   assert.deepEqual(diaryDetailRows({ sold: null }), []);
 });
 
-test('smart diary · VENTA: Nombre del rep junto a Manager (opcional, hasta 5, sin vacíos)', () => {
+test('smart diary · VENTA: un solo Nombre del rep junto a Manager (opcional)', () => {
   const captured = new Date('2026-12-15T18:00:00Z');
-  assert.equal(buildSmartDiaryPayload({ ...saleFields, repNames: [''] }, null, captured).diary.rep_names, undefined);
-  assert.equal(buildSmartDiaryPayload(saleFields, null, captured).diary.rep_names, undefined);
-  assert.deepEqual(buildSmartDiaryPayload({ ...saleFields, repNames: [' Ana López ', '', 'Luis Mora'] }, null, captured).diary.rep_names, ['Ana López', 'Luis Mora']);
-  assert.throws(() => buildSmartDiaryPayload({ ...saleFields, repNames: ['a', 'b', 'c', 'd', 'e', 'f'] }, null, captured), /hasta 5/);
-  assert.throws(() => buildSmartDiaryPayload({ ...saleFields, repNames: ['x'.repeat(121)] }, null, captured), /máximo 120/);
-  // No venta no manda nombres de rep.
-  assert.equal(buildSmartDiaryPayload({ ...noSaleFields, repNames: ['Ana'] }, null, captured).diary.rep_names, undefined);
-  const one = { event_date: '2026-12-15', sold: true, diary_answers: { form: 'bifurcado', tour_type: 'Q', manager: 'Luis', rep_names: ['Ana López'] } };
-  assert.deepEqual(diaryDetailRows(one).find(([label]) => label === 'Nombre del rep'), ['Nombre del rep', 'Ana López']);
-  const two = { ...one, diary_answers: { ...one.diary_answers, rep_names: ['Ana López', 'Luis Mora'] } };
-  const labels = diaryDetailRows(two).map(([label]) => label);
-  assert.equal(labels.indexOf('Reps'), labels.indexOf('Manager') + 1);
-  assert.deepEqual(diaryDetailRows(two).find(([label]) => label === 'Reps'), ['Reps', 'Ana López, Luis Mora']);
+  assert.equal(buildSmartDiaryPayload({ ...saleFields, repName: '  ' }, null, captured).diary.rep_name, undefined);
+  assert.equal(buildSmartDiaryPayload(saleFields, null, captured).diary.rep_name, undefined);
+  assert.equal(buildSmartDiaryPayload({ ...saleFields, repName: ' Carlos Méndez ' }, null, captured).diary.rep_name, 'Carlos Méndez');
+  assert.throws(() => buildSmartDiaryPayload({ ...saleFields, repName: 'x'.repeat(121) }, null, captured), /máximo 120/);
+  // No venta no manda nombre de rep.
+  assert.equal(buildSmartDiaryPayload({ ...noSaleFields, repName: 'Ana' }, null, captured).diary.rep_name, undefined);
+  const one = { event_date: '2026-12-15', sold: true, diary_answers: { form: 'bifurcado', tour_type: 'Q', manager: 'Luis', rep_name: 'Carlos Méndez' } };
+  const labels = diaryDetailRows(one).map(([label]) => label);
+  assert.equal(labels.indexOf('Nombre del rep'), labels.indexOf('Manager') + 1);
+  assert.deepEqual(diaryDetailRows(one).find(([label]) => label === 'Nombre del rep'), ['Nombre del rep', 'Carlos Méndez']);
+  assert.ok(!diaryDetailRows({ ...one, diary_answers: { form: 'bifurcado', tour_type: 'Q', manager: 'Luis' } }).some(([label]) => label === 'Nombre del rep'));
 });
