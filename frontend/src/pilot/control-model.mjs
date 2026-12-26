@@ -17,16 +17,74 @@ export function metricText(value, { hasData, prefix = "", suffix = "" } = {}) {
   return prefix + nf.format(Number(value)) + suffix;
 }
 
-/** Meta guardada en este navegador (misma clave y regla que Perfil y el Home anterior). */
-export function readMonthlyGoal(userId, storage, today = localDate()) {
-  if (!userId) return 0;
+export const PENDING_GOAL_KEY = "sa.pilot.pendingGoal";
+export const DEFAULT_MONTHLY_GOAL = 50000;
+
+/** Lee una meta pendiente elegida en el onboarding (antes de tener userId). */
+export function readPendingGoal(storage, today = localDate()) {
   try {
     const store = storage ?? (typeof localStorage === "undefined" ? null : localStorage);
-    const goal = JSON.parse(store?.getItem("sa.pilot.goal." + userId) || "{}");
+    const goal = JSON.parse(store?.getItem(PENDING_GOAL_KEY) || "{}");
     return goal.month === today.slice(0, 7) ? Number(goal.amount) || 0 : 0;
   } catch {
     return 0;
   }
+}
+
+/** Guarda (o limpia si amount <= 0) la meta mensual elegida en el onboarding. */
+export function savePendingGoal(amount, storage, today = localDate()) {
+  const store = storage ?? (typeof localStorage === "undefined" ? null : localStorage);
+  if (!store) return 0;
+  const num = Number(amount);
+  try {
+    if (!(num > 0) || !Number.isFinite(num)) {
+      store.removeItem(PENDING_GOAL_KEY);
+      return 0;
+    }
+    store.setItem(PENDING_GOAL_KEY, JSON.stringify({ month: today.slice(0, 7), amount: String(num) }));
+    return num;
+  } catch {
+    return 0;
+  }
+}
+
+/** Guarda la meta mensual del usuario (misma clave que Perfil y el Home). */
+export function saveMonthlyGoal(userId, amount, storage, today = localDate()) {
+  const num = Number(amount);
+  if (!(num > 0) || !Number.isFinite(num)) throw Error("Escribe una meta mayor a cero.");
+  if (!userId) return savePendingGoal(num, storage, today);
+  const store = storage ?? (typeof localStorage === "undefined" ? null : localStorage);
+  if (store) {
+    try {
+      store.setItem("sa.pilot.goal." + userId, JSON.stringify({ month: today.slice(0, 7), amount: String(num) }));
+      store.removeItem(PENDING_GOAL_KEY);
+    } catch {
+      // Modo privado sin almacenamiento.
+    }
+  }
+  return num;
+}
+
+/** Aplica la meta elegida en el onboarding a la cuenta recién iniciada. */
+export function claimPendingGoal(userId, storage, today = localDate()) {
+  if (!userId) return 0;
+  const pending = readPendingGoal(storage, today);
+  if (!(pending > 0)) return 0;
+  return saveMonthlyGoal(userId, pending, storage, today);
+}
+
+/** Meta guardada en este navegador (misma clave y regla que Perfil y el Home anterior). */
+export function readMonthlyGoal(userId, storage, today = localDate()) {
+  const store = storage ?? (typeof localStorage === "undefined" ? null : localStorage);
+  if (userId) {
+    try {
+      const goal = JSON.parse(store?.getItem("sa.pilot.goal." + userId) || "{}");
+      if (goal.month === today.slice(0, 7) && Number(goal.amount) > 0) return Number(goal.amount);
+    } catch {
+      // continúa al fallback pendiente
+    }
+  }
+  return readPendingGoal(store, today);
 }
 
 /**

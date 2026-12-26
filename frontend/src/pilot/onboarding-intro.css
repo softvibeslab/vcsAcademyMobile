@@ -99,3 +99,14 @@ html[data-theme="light"] .pilot-intro-full .pilot-robot-full{-webkit-mask-image:
   .pilot-profile-head h1{font-size:26px}
   .pilot-profile-head p{font-size:15px}
 }
+
+/* Paso de meta mensual al cierre del onboarding (Roger, 25-dic-2026). */
+.pilot-goal-step { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 16px; margin: 12px auto 0; }
+.pilot-goal-badge { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent, #22d3ee) 16%, transparent); color: var(--accent, #22d3ee); border: 1px solid color-mix(in srgb, var(--accent, #22d3ee) 36%, transparent); }
+.pilot-goal-presets { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+.pilot-goal-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border, rgba(148,163,184,.28)); background: var(--surface, rgba(15,23,42,.55)); color: var(--text, #f8fafc); font: 600 14px/1 "JetBrains Mono", monospace; cursor: pointer; }
+.pilot-goal-chip.selected { border-color: var(--accent, #22d3ee); background: color-mix(in srgb, var(--accent, #22d3ee) 18%, transparent); color: var(--accent, #22d3ee); }
+.pilot-goal-field { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.pilot-goal-field span { font-size: 13px; font-weight: 600; color: var(--muted, #94a3b8); }
+.pilot-goal-field input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--border, rgba(148,163,184,.32)); background: var(--surface, rgba(15,23,42,.65)); color: var(--text, #f8fafc); font: 700 20px/1.2 "JetBrains Mono", monospace; box-sizing: border-box; }
+.pilot-goal-error { margin: 0; color: #f87171; font-size: 13px; font-weight: 600; }

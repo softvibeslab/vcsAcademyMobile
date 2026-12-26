@@ -16,6 +16,7 @@ const views = [
   "welcome",
   "intro",
   "profile",
+  "goal",
   "login",
   "forgot",
   "sent",
@@ -116,7 +117,7 @@ export default function Auth({
   const goHome = () => {
     location.hash = "home";
   };
-  if (["welcome", "intro", "profile"].includes(view)) return <Onboarding {...{view,setView,role,setRole,loginFrom,goHome,theme,toggleTheme,onVisitor}}/>;
+  if (["welcome", "intro", "profile", "goal"].includes(view)) return <Onboarding {...{view,setView,role,setRole,loginFrom,goHome,theme,toggleTheme,onVisitor}}/>;
   return (
     <div className="auth-page">
       <div className="auth-top">

@@ -28,6 +28,7 @@ import { openGuestSession, shouldAutoOpenSession } from "./open-session-model.mj
 import { LicenseBanner } from "./License";
 import { Header, Loading, ErrorBox, Button } from "./ui";
 import { canManage, localDate, roleLabel } from "./model.mjs";
+import { claimPendingGoal } from "./control-model.mjs";
 import { followupOriginDate } from "./smart-agenda-model.mjs";
 import { HomeView, GoalSheet, CatchUp, Agenda, Profile, Calculators } from "./Workspace";
 import {
@@ -102,7 +103,8 @@ function App() {
   const [leadTick, setLeadTick] = useState(0);
   const [followupDate, setFollowupDate] = useState(null);
   useEffect(() => {
-    if (route.split("/")[0] !== "goalsheet") setFollowupDate(null);
+    if (route === "goalsheet" || route.startsWith("goalsheet/")) { history.replaceState(null, "", location.pathname + location.search + "#diary"); setRoute("diary"); return; }
+    setFollowupDate(null);
   }, [route]);
   useEffect(() => { setFollowupDate(null); }, [user?.id]);
   const [guide, setGuideState] = useState(null),
@@ -266,6 +268,7 @@ function App() {
           api("/api/cms/session").catch((e) => ([403, 404].includes(e.status) ? null : Promise.reject(e))),
         ]);
         if (live) {
+          claimPendingGoal(me.user.id);
           setUser(me.user);
           setData({
             dashboard,
@@ -503,7 +506,7 @@ function App() {
     followupDate,
     onAddFollowup: (date) => {
       setFollowupDate(date);
-      location.hash = "goalsheet/" + followupOriginDate(date, localDate()) + "/nuevo";
+      location.hash = "diary";
     },
     // Licencia desactivada: «Premium» no abre la hoja de activación; «gratis» (crear cuenta) sí.
     onLocked: (level) => { if (LICENSE_GATES_ENABLED || level === "gratis") setUnlock({ level }); },
@@ -573,11 +576,7 @@ function App() {
       content = <Vault {...props} />;
       break;
     case "goalsheet":
-      content = data.goalsheetLocked ? (
-        <LockedPanel level="premium" onLocked={props.onLocked} back="vault" backLabel="Bóveda" />
-      ) : (
-        id === "ponerse-al-dia" ? <CatchUp {...props} /> : <GoalSheet key={id || "today"} {...props} initialDate={id} recordId={recordId} />
-      );
+      content = <>{props.lockOf("diary") && <LicenseBanner compact onActivate={props.onLicense} />}<TourDiary {...props} visitId={null} renderLegacyNotes={onCopyNote => gate("function:notebook") || <Notebook key={"legacy-diary" + user.id} {...props} diary onCopyNote={onCopyNote} />} /></>;
       break;
     case "agenda":
       content = (

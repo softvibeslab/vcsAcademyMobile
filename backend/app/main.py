@@ -502,10 +502,23 @@ def calculate_metrics(entries: list[dict[str, Any]]) -> dict[str, Any]:
     return goalsheet_records.calculate_metrics(entries)
 
 
+def combined_activity_entries(user_id: str, start: str | None = None, end: str | None = None) -> list[dict[str, Any]]:
+    """Smart Diary (tour_visits) es la fuente principal; conserva registros heredados de goalsheet_records."""
+    visits = tour_visits.metric_entries_for_user(user_id, start, end)
+    legacy = goalsheet_records.list_records(user_id, start, end)
+    if not visits:
+        return legacy
+    if not legacy:
+        return visits
+    merged = visits + legacy
+    merged.sort(key=lambda item: (item.get("date") or "", 1 if item.get("source") == "tour_visit" else 0), reverse=True)
+    return merged
+
+
 def user_summary(user_id: str) -> dict[str, Any]:
     profile = persistence.get_user(user_id)
     completed_steps = persistence.get_completed_step_ids(user_id)
-    goalsheets = persistence.list_goalsheets(user_id)
+    goalsheets = combined_activity_entries(user_id)
     reviewed_roleplays = [
         item
         for item in persistence.list_roleplay_submissions()
@@ -535,13 +548,14 @@ def create_goalsheet_insight(entry: dict[str, Any]) -> str:
 
 def upcoming_followups(user_id: str) -> list[dict[str, Any]]:
     reminders: list[dict[str, Any]] = []
-    for entry in persistence.list_goalsheets(user_id):
+    for entry in combined_activity_entries(user_id):
+        source = "smart_diary" if entry.get("source") == "tour_visit" else "goalsheet"
         for index, follow_up in enumerate(entry.get("follow_ups", [])):
             reminders.append(
                 {
                     "id": f"{entry['id']}_followup_{index + 1}",
                     "entry_id": entry.get("id"),
-                    "source": "goalsheet",
+                    "source": source,
                     "entry_date": entry.get("date"),
                     "follow_up_date": follow_up.get("follow_up_date") or follow_up.get("date"),
                     "note": follow_up.get("note", ""),
@@ -742,11 +756,12 @@ def manager_team_dashboard(user: dict[str, Any] = Depends(require_manager)) -> d
         if item.get("team_id") == user.get("team_id") and "sales_rep" in item.get("roles", [])
     ]
     pending = persistence.list_roleplay_submissions("submitted")
+    team_ids = [rep["id"] for rep in team_users]
     team_goalsheets = [
         item
         for item in persistence.list_all_goalsheets()
-        if any(rep["id"] == item.get("user_id") for rep in team_users)
-    ]
+        if item.get("user_id") in team_ids
+    ] + tour_visits.metric_entries_for_users(team_ids)
     return envelope(
         {
             "team_id": user.get("team_id"),
@@ -765,7 +780,7 @@ def manager_team_dashboard(user: dict[str, Any] = Depends(require_manager)) -> d
 def rep_dashboard(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
     completed_steps = persistence.get_completed_step_ids(user["id"])
     steps = visible_steps(user, completed_steps)
-    metrics = calculate_metrics(persistence.list_goalsheets(user["id"]))
+    metrics = calculate_metrics(combined_activity_entries(user["id"]))
     return envelope(
         {
             "greeting": f"Ready for today, {user['display_name'].split()[0]}?",
@@ -773,7 +788,7 @@ def rep_dashboard(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any
             "blueprint_progress": round(sum(step["progress_percent"] for step in steps) / len(steps)) if steps else 0,
             "next_lesson": next((step for step in steps if step["status"] == "current"), steps[0] if steps else None),
             "metrics": metrics,
-            "quick_access": ["Roadmap", "GoalSheet", "Roleplay Live", "Resources"],
+            "quick_access": ["Roadmap", "Smart Diary", "Roleplay Live", "Resources"],
             "pending_feedback": len([item for item in persistence.list_roleplay_submissions() if item.get("user_id") == user["id"] and item.get("status") == "reviewed"]),
         }
     )
@@ -903,12 +918,12 @@ def goalsheet_history(
         end = goalsheet_records.parse_entry_date(end, reject_future=False)
     if start and end and start > end:
         raise HTTPException(status_code=400, detail="El rango de fechas no es válido.")
-    return envelope({"entries": goalsheet_records.list_records(user["id"], start, end)})
+    return envelope({"entries": combined_activity_entries(user["id"], start, end)})
 
 
 @app.get("/api/goalsheet/metrics")
 def goalsheet_metrics(user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
-    return envelope({"metrics": calculate_metrics(persistence.list_goalsheets(user["id"]))})
+    return envelope({"metrics": calculate_metrics(combined_activity_entries(user["id"]))})
 
 
 @app.get("/api/reminders/upcoming")

@@ -503,6 +503,103 @@ class TourVisitsContract(unittest.TestCase):
         self.assertEqual(lost.status_code, 201, lost.text)
         self.assertEqual(lost.json()["data"]["visit"]["diary_answers"]["notes"], "Volver a llamar.")
 
+    def test_smart_diary_is_single_source_of_truth_for_dashboard_metrics_and_followups(self):
+        # Cuenta fresca para validar que Home, métricas, historial y follow-ups salen directo de tour_visits.
+        reg = self.client.post("/api/auth/register", json={
+            "display_name": "QA Unificado",
+            "email": f"unif-{uuid4().hex[:8]}@example.invalid",
+            "password": "Synthetic123",
+            "accept_privacy": True,
+        })
+        self.assertEqual(reg.status_code, 200, reg.text)
+        headers = {"Authorization": "Bearer " + reg.json()["data"]["token"]}
+        today = datetime.now(timezone(timedelta(hours=-5))).date().isoformat()
+        followup = (datetime.now(timezone(timedelta(hours=-5))).date() + timedelta(days=3)).isoformat()
+
+        # 1. Guardar una Venta (Q, Socios, $25,000, 20% enganche, SPP $500, Spiff $300, follow up).
+        sale_res = self.client.post("/api/tour-visits", headers=headers, json={
+            "request_id": rid(),
+            "intent": "reflect",
+            "diary": {
+                "event_date": today,
+                "sold": True,
+                "channel": "partners",
+                "volume_usd": 25000,
+                "down_payment_pct": 20,
+                "manager": "Ana",
+                "rep_name": "Luis",
+                "follow_up_date": followup,
+                "spp_enabled": True,
+                "spp_amount": 500,
+                "spiff_enabled": True,
+                "spiff_amount": 300,
+                "notes": "Cierre limpio.",
+            },
+        })
+        self.assertEqual(sale_res.status_code, 201, sale_res.text)
+        sale_visit = sale_res.json()["data"]["visit"]
+
+        # 2. Guardar No venta Q, CT y NQ.
+        for ttype, reason in (("Q", "desconfianza"), ("CT", "enganche"), ("NQ", "uso")):
+            res = self.client.post("/api/tour-visits", headers=headers, json={
+                "request_id": rid(),
+                "intent": "reflect",
+                "diary": {
+                    "event_date": today,
+                    "sold": False,
+                    "tour_type": ttype,
+                    "no_sale_reason": reason,
+                    "seller_why": "Motivo de prueba.",
+                },
+            })
+            self.assertEqual(res.status_code, 201, res.text)
+
+        # 3. Verificar /api/dashboard/rep, /api/goalsheet/metrics, /api/goalsheet/history y /api/reminders/upcoming.
+        dash = self.client.get("/api/dashboard/rep", headers=headers).json()["data"]
+        metrics = dash["metrics"]
+        self.assertEqual(metrics["sales_count"], 1)
+        self.assertEqual(metrics["volume"], 25000)
+        self.assertEqual(metrics["qualified_tours"], 3)  # 1 Q (venta) + 1 Q (no venta) + 1 CT
+        self.assertEqual(metrics["total_tours"], 4)      # 2 Q + 1 CT + 1 NQ
+        self.assertEqual(metrics["q_tours"], 2)
+        self.assertEqual(metrics["ct_tours"], 1)
+        self.assertEqual(metrics["nq_tours"], 1)
+        self.assertEqual(metrics["no_tour_count"], 0)
+        self.assertEqual(metrics["closing_percent"], 33)
+        self.assertEqual(metrics["vpg"], 8333)
+        self.assertEqual(metrics["avg_down_payment_pct"], 20.0)
+        self.assertEqual(metrics["spp_total"], 500.0)
+        self.assertEqual(metrics["spiff_total"], 300.0)
+        self.assertEqual(metrics["channels"]["partners"]["qualified_tours"], 1)
+        self.assertEqual(metrics["channels"]["partners"]["sales_count"], 1)
+        self.assertEqual(metrics["channels"]["partners"]["volume"], 25000)
+        self.assertIn("Smart Diary", dash["quick_access"])
+
+        gs_metrics = self.client.get("/api/goalsheet/metrics", headers=headers).json()["data"]["metrics"]
+        self.assertEqual(gs_metrics, metrics)
+
+        history = self.client.get("/api/goalsheet/history", headers=headers).json()["data"]["entries"]
+        self.assertEqual(len(history), 4)
+        self.assertTrue(any(e["id"] == sale_visit["id"] and e["sales_volume"] == 25000 and e["channel"] == "partners" for e in history))
+
+        reminders = self.client.get("/api/reminders/upcoming", headers=headers).json()["data"]["reminders"]
+        self.assertTrue(any(r["entry_id"] == sale_visit["id"] and r["follow_up_date"] == followup for r in reminders))
+
+        # 4. Eliminar la venta y confirmar que desaparece de métricas, historial y recordatorios al instante.
+        deleted = self.client.request("DELETE", f"/api/tour-visits/{sale_visit['id']}", headers=headers, json={
+            "expected_revision": sale_visit["revision"],
+            "request_id": rid(),
+        })
+        self.assertEqual(deleted.status_code, 200, deleted.text)
+
+        after = self.client.get("/api/dashboard/rep", headers=headers).json()["data"]["metrics"]
+        self.assertEqual(after["sales_count"], 0)
+        self.assertEqual(after["volume"], 0)
+        self.assertEqual(after["qualified_tours"], 2)  # Quedan 1 Q (no venta) + 1 CT
+        self.assertEqual(after["q_tours"], 1)
+        reminders_after = self.client.get("/api/reminders/upcoming", headers=headers).json()["data"]["reminders"]
+        self.assertFalse(any(r["entry_id"] == sale_visit["id"] for r in reminders_after))
+
     def test_invalid_unicode_rejected_before_hash_or_persistence(self):
         for field in ("context", "title"):
             payload = {"request_id": rid(), "intent": "start", field: "\ud800"}

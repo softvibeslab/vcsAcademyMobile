@@ -45,7 +45,7 @@ export function HomeView({ user, data }) {
  const insight=data.entries.find(e=>e.smart_agent_insight)?.smart_agent_insight;
  const completed=data.steps.filter(s=>s.status==='completed').length;
  return <div className="pilot-home-page">
-  <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Goal Sheet"/>
+  <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Smart Diary"/>
   <div className="segmented pilot-periods">{[['today','Hoy'],['week','Semana'],['month','Mes']].map(([value,label])=><button key={value} className={period===value?'selected':''} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
   <div className="pilot-period-label"><span>Periodo visualizado:</span><span className="chip">{period==='today'?'Hoy':period==='week'?'Semana actual':'Mes actual'}</span></div>
   <ControlDashboard model={model} reminders={data.reminders || []} coachCard={<Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>{insight?'Tu siguiente mejora':'Prepara tu próxima conversación'}</h3><p>{insight||'Comparte una objeción o una situación de tu última presentación para practicar con el coach.'}</p><a className="button secondary" href="#coach">Practicar con AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Continuar entrenamiento · {completed} de {data.steps.length} módulos <ArrowRight size={16}/></a></Card>} />

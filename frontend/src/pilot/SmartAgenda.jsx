@@ -28,8 +28,8 @@ function EntryCard({ event, onOpenVisit }) {
   if (!event) return <div className="sa-detail-card sa-empty-day"><p>Sin registros para este día.</p></div>;
   if (event.visitId) return <article className="sa-detail-card sa-visit-card"><button type="button" onClick={click => { click.currentTarget.focus({ preventScroll: true }); onOpenVisit(event.visitId); }} aria-label={`Ver visita ${visitLabel(event.visit)}`}><span><strong>{event.title}</strong><small>{TOUR_STATUS[event.visit.status]}{event.visit.analysis_status === "ready" ? " · Análisis disponible" : ""}</small></span><span>Ver detalle →</span></button></article>;
   const followup = event.kind === "followup";
-  const followHref = followup && event.entryDate ? `#goalsheet/${event.entryDate}${event.reminder?.entry_id ? `/${event.reminder.entry_id}` : ""}` : null;
-  const editHref = !followup && event.entry?.id ? `#goalsheet/${event.date}/${event.entry.id}` : null;
+  const followHref = followup && event.reminder?.entry_id ? `#diary/${event.reminder.entry_id}` : followup ? "#diary" : null;
+  const editHref = !followup && event.entry?.id ? `#diary/${event.entry.id}` : null;
   return <article className="sa-detail-card">
     <header className="sa-detail-title"><span className={`sa-detail-dot ${followup ? "is-followup" : event.kind === "sale" ? "is-sale" : ""}`} /><strong>{followup ? (followHref ? <a href={followHref}>Seguimiento</a> : "Seguimiento") : event.title}</strong><span className="sa-detail-amount">{event.amount === null ? "—" : `USD ${amount(event.amount)}`}</span></header>
     {!followup && event.detail && <p className="sa-tour-meta">{event.detail}</p>}
@@ -80,7 +80,8 @@ export function SmartAgenda({ api, data, revision, refresh, visitId, onAddFollow
   useEffect(() => { if (selectedVisit.visit) setSelectedDate(selectedVisit.visit.event_date); }, [selectedVisit.visit?.id, selectedVisit.visit?.event_date]);
   const scrollArea = useRef(null), monthTrigger = useRef(null), monthInput = useRef(null), searchInput = useRef(null), monthDialog = useRef(null);
   const narrowCalendar = useNarrowCalendar();
-  const events = useMemo(() => [...agendaEvents(data.entries, data.reminders), ...visitEvents(visitList.visits)], [data.entries, data.reminders, visitList.visits]);
+  const legacyEntries = useMemo(() => (data.entries || []).filter(e => e.source !== "tour_visit"), [data.entries]);
+  const events = useMemo(() => [...agendaEvents(legacyEntries, data.reminders), ...visitEvents(visitList.visits)], [legacyEntries, data.reminders, visitList.visits]);
   const filtered = events.filter((event) => (filter === "all" || (filter === "sales" && event.kind === "sale")) && `${event.title} ${event.note || ""}`.toLocaleLowerCase("es").includes(query.trim().toLocaleLowerCase("es")));
   const dayEvents = filtered.filter((event) => event.date === selectedDate);
   const monthEvents = filtered.filter((event) => event.date.slice(0, 7) === selectedDate.slice(0, 7)).sort((a, b) => a.date.localeCompare(b.date));
@@ -110,7 +111,7 @@ export function SmartAgenda({ api, data, revision, refresh, visitId, onAddFollow
           <div className="sa-utilities">
             <button className="sa-view-button" type="button" aria-label="Cambiar vista" aria-pressed={listView} onClick={() => setListView(!listView)}><Menu size={17} aria-hidden="true" /></button>
             <button type="button" aria-label="Buscar eventos" aria-expanded={searchOpen} onClick={() => { setSearchOpen(!searchOpen); setQuery(""); }}><Search size={22} aria-hidden="true" /></button>
-            <a href={`#goalsheet/${followupOriginDate(selectedDate, today)}/nuevo`} aria-label="Nuevo registro de venta o tour"><Plus size={27} aria-hidden="true" /></a>
+            <a href="#diary" aria-label="Nuevo registro de venta o tour"><Plus size={27} aria-hidden="true" /></a>
           </div>
         </div>
         <div className="sa-month-heading"><h1>{formatCalendarDate(selectedDate, "es-MX", { month: "long" })}</h1><span className="sa-month-kpi"><i />{month.tours} {month.tours === 1 ? "tour" : "tours"} · USD {amount(month.volume, true)}</span></div>
@@ -126,7 +127,7 @@ export function SmartAgenda({ api, data, revision, refresh, visitId, onAddFollow
         <div className="sa-sheet-content">
           <header className="sa-selected-day">
             <span className="sa-selected-number">{Number(selectedDate.slice(-2))}</span>
-            <div className="sa-selected-summary"><div><h2>{dayTitle(selectedDate)}</h2><span className="sa-pending" title="Estado no registrado">—</span></div><p>{day.tours} {day.tours === 1 ? "tour" : "tours"} · {day.sales} {day.sales === 1 ? "venta cerrada" : "ventas cerradas"} · USD {amount(day.volume)}</p><a className="sa-catchup-link" href="#goalsheet/ponerse-al-dia">Ponerte al día</a></div>
+            <div className="sa-selected-summary"><div><h2>{dayTitle(selectedDate)}</h2><span className="sa-pending" title="Estado no registrado">—</span></div><p>{day.tours} {day.tours === 1 ? "tour" : "tours"} · {day.sales} {day.sales === 1 ? "venta cerrada" : "ventas cerradas"} · USD {amount(day.volume)}</p><a className="sa-catchup-link" href="#diary">Ir a Smart Diary</a></div>
             <div className="sa-commission"><span>Comisión</span><strong>—</strong></div>
           </header>
           {!collapsed && <div className="sa-detail-scroll">{dayEvents.length ? dayEvents.map((event) => <EntryCard key={event.id} event={event} onOpenVisit={openVisit} />) : <EntryCard />}</div>}

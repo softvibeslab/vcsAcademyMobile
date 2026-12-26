@@ -105,10 +105,30 @@ def _bucket(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _num(value: Any) -> float:
+    try:
+        return float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def calculate_metrics(entries: list[dict[str, Any]]) -> dict[str, Any]:
     qualified = sum(1 for entry in entries if is_qualified(entry))
     sales = sum(1 for entry in entries if has_sale(entry))
     volume = sum(volume_of(entry) for entry in entries)
+    q_tours = sum(1 for entry in entries if entry.get("tour_outcome") == "qualified")
+    ct_tours = sum(1 for entry in entries if entry.get("tour_outcome") == "close_today")
+    nq_tours = sum(1 for entry in entries if entry.get("tour_outcome") == "not_qualified")
+    no_tour_count = sum(1 for entry in entries if entry.get("tour_outcome") == "no_tour")
+    total_tours = sum(1 for entry in entries if entry.get("tour_outcome") != "no_tour")
+    down_payments = [
+        _num(entry.get("down_payment_pct"))
+        for entry in entries
+        if has_sale(entry) and entry.get("down_payment_pct") is not None
+    ]
+    avg_down_payment_pct = round(sum(down_payments) / len(down_payments), 1) if down_payments else 0.0
+    spp_total = round(sum(_num(entry.get("spp_amount")) for entry in entries if has_sale(entry)), 2)
+    spiff_total = round(sum(_num(entry.get("spiff_amount")) for entry in entries if has_sale(entry)), 2)
     channels = {
         "agency": _bucket([entry for entry in entries if channel_of(entry) == "agency"]),
         "partners": _bucket([entry for entry in entries if channel_of(entry) == "partners"]),
@@ -120,10 +140,18 @@ def calculate_metrics(entries: list[dict[str, Any]]) -> dict[str, Any]:
         channels["unassigned"] = _bucket(unassigned)
     return {
         "qualified_tours": qualified,
+        "total_tours": total_tours,
+        "q_tours": q_tours,
+        "ct_tours": ct_tours,
+        "nq_tours": nq_tours,
+        "no_tour_count": no_tour_count,
         "sales_count": sales,
         "volume": volume,
         "closing_percent": 0 if qualified == 0 else round((sales / qualified) * 100),
         "vpg": 0 if qualified == 0 else round(volume / qualified),
+        "avg_down_payment_pct": avg_down_payment_pct,
+        "spp_total": spp_total,
+        "spiff_total": spiff_total,
         "records": len(entries),
         "channels": channels,
     }

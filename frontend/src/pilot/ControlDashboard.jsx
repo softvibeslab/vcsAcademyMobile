@@ -263,11 +263,11 @@ export function ControlDashboard({ model, reminders = [], followUpCta = null, co
             <div className="cc-bar"><i className={pace.trim()} style={{ width: actualBar + "%" }} /></div>
           </div>
         </div>
-        {!model.visitor && !model.goalDefined && <a className="cc-goal-link" href="#profile">Definir meta</a>}
+        {!model.visitor && !model.goalDefined && <a className="cc-goal-link" href="#diary">Definir meta</a>}
       </section>
 
       <section className="cc-metrics" aria-label="Mis métricas">
-        <div className="cc-metrics-top"><h3>Mis métricas</h3><span>Se llenan con tu Goal Sheet</span></div>
+        <div className="cc-metrics-top"><h3>Mis métricas</h3><span>Se llenan con tu Smart Diary</span></div>
         <div className="cc-fn cc-fn-2">
           <div className="cc-step"><small>SOCIOS</small><b className={ph(model.hasPeriodData) + zero(model.hasPeriodData)}>{model.text.partners}</b><em>Tours de Socios</em></div>
           <div className="cc-step"><small>NO SOCIOS</small><b className={ph(model.hasPeriodData) + zero(model.hasPeriodData)}>{model.text.nonPartners}</b><em>Tours de Agencia</em></div>
@@ -296,7 +296,7 @@ export function ControlDashboard({ model, reminders = [], followUpCta = null, co
         ) : (
           <p className="cc-fu-empty">Sin follow ups pendientes.</p>
         )}
-        {followUpCta || <a className="cc-fu-add" href="#goalsheet">Agregar follow up en el Goal Sheet <ArrowRight size={14} aria-hidden="true" /></a>}
+        {followUpCta || <a className="cc-fu-add" href="#diary">Registrar seguimiento en Smart Diary <ArrowRight size={14} aria-hidden="true" /></a>}
       </section>
 
       {coachCard}

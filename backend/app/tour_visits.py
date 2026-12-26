@@ -758,6 +758,123 @@ def finish_analysis(user_id: str, visit_id: str, revision: int, lease_id: str, a
         return analysis or _empty_analysis(revision, status)
 
 
+TOUR_TYPE_TO_OUTCOME = {
+    "Q": "qualified",
+    "CT": "close_today",
+    "NQ": "not_qualified",
+    "sin_tour": "no_tour",
+}
+
+
+def _visit_metric_entry(row) -> dict | None:
+    """Convierte una visita completada de Smart Diary en un registro de actividad para métricas y Home."""
+    if row["status"] != "completed":
+        return None
+    keys = row.keys()
+    raw_sold = row["sold"] if "sold" in keys else None
+    answers = {}
+    if "diary_answers_json" in keys and row["diary_answers_json"]:
+        try:
+            parsed = json.loads(row["diary_answers_json"])
+            if isinstance(parsed, dict):
+                answers = parsed
+        except (TypeError, ValueError):
+            answers = {}
+    if raw_sold is None and answers.get("form") != "bifurcado":
+        return None
+    sold = bool(raw_sold)
+    tour_type = answers.get("tour_type") or ("Q" if sold else "Q")
+    tour_outcome = "qualified" if sold else TOUR_TYPE_TO_OUTCOME.get(tour_type, "qualified")
+    raw_channel = answers.get("channel")
+    channel = raw_channel if raw_channel in ("agency", "partners") else None
+    try:
+        volume = float(answers.get("volume_usd") or 0) if sold else 0.0
+    except (TypeError, ValueError):
+        volume = 0.0
+    down_payment_pct = None
+    if sold and answers.get("down_payment_pct") is not None:
+        try:
+            down_payment_pct = float(answers["down_payment_pct"])
+        except (TypeError, ValueError):
+            down_payment_pct = None
+    spp_amount = 0.0
+    if sold and answers.get("spp_enabled") and answers.get("spp_amount") is not None:
+        try:
+            spp_amount = float(answers["spp_amount"])
+        except (TypeError, ValueError):
+            spp_amount = 0.0
+    spiff_amount = 0.0
+    if sold and answers.get("spiff_enabled") and answers.get("spiff_amount") is not None:
+        try:
+            spiff_amount = float(answers["spiff_amount"])
+        except (TypeError, ValueError):
+            spiff_amount = 0.0
+    follow_ups = []
+    fu_date = answers.get("follow_up_date")
+    if isinstance(fu_date, str) and len(fu_date) == 10:
+        label = (row["title"] or "").strip() or "Venta Smart Diary"
+        follow_ups.append({"follow_up_date": fu_date, "note": f"Seguimiento · {label}"})
+    return {
+        "id": row["id"],
+        "user_id": row["user_id"],
+        "source": "tour_visit",
+        "date": row["event_date"],
+        "tour_type": tour_type,
+        "tour_outcome": tour_outcome,
+        "sales_outcome": "sold" if sold else "no_sale",
+        "number_of_sales": 1 if sold else 0,
+        "sales_volume": volume,
+        "channel": channel,
+        "down_payment_pct": down_payment_pct,
+        "manager_to_name": answers.get("manager") or None,
+        "rep_name": answers.get("rep_name") or None,
+        "spp_amount": spp_amount,
+        "spiff_amount": spiff_amount,
+        "no_sale_reason": row["no_sale_reason"] if "no_sale_reason" in keys else None,
+        "notes": answers.get("notes") or "",
+        "follow_ups": follow_ups,
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+
+
+def metric_entries_for_user(user_id: str, start: str | None = None, end: str | None = None) -> list[dict]:
+    now = stamp(utcnow())
+    sql = "SELECT * FROM tour_visits WHERE user_id=? AND status='completed' AND expires_at>?"
+    params: list = [user_id, now]
+    if start:
+        sql += " AND event_date>=?"
+        params.append(start)
+    if end:
+        sql += " AND event_date<=?"
+        params.append(end)
+    sql += " ORDER BY event_date DESC, created_at DESC, id DESC"
+    with persistence.connect() as db:
+        rows = db.execute(sql, params).fetchall()
+    entries = []
+    for row in rows:
+        item = _visit_metric_entry(row)
+        if item is not None:
+            entries.append(item)
+    return entries
+
+
+def metric_entries_for_users(user_ids: list[str]) -> list[dict]:
+    if not user_ids:
+        return []
+    now = stamp(utcnow())
+    placeholders = ",".join("?" for _ in user_ids)
+    sql = f"SELECT * FROM tour_visits WHERE user_id IN ({placeholders}) AND status='completed' AND expires_at>? ORDER BY event_date DESC, created_at DESC, id DESC"
+    with persistence.connect() as db:
+        rows = db.execute(sql, [*user_ids, now]).fetchall()
+    entries = []
+    for row in rows:
+        item = _visit_metric_entry(row)
+        if item is not None:
+            entries.append(item)
+    return entries
+
+
 def purge_expired(now: datetime | None = None) -> dict[str, int]:
     now = now or utcnow()
     with persistence.connect() as db:
