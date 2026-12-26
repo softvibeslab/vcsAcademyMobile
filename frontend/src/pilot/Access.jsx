@@ -160,7 +160,7 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
             <p>Activa tu licencia con el código que te dio tu academia.</p>
             <div className="pilot-plan-box">
               <strong>Licencia Sales Academy</strong>
-              <small>Tus metas y métricas son gratis. Con la licencia abres Smart Diary, Agenda, notas, mensajes ilimitados con el AI Coach, los 11 pasos, roleplays y la biblioteca completa.</small>
+              <small>Tus metas y métricas son gratis. Con la licencia abres Smart Diary, Agenda, mensajes ilimitados con el AI Coach, los 11 pasos, roleplays y la biblioteca completa.</small>
             </div>
             {buyUrl && (
               <a className="button" href={buyUrl} target="_blank" rel="noopener noreferrer">

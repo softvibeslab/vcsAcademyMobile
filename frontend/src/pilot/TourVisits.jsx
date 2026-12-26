@@ -314,10 +314,10 @@ export function MonthlyGoalDialog({ userId, currentGoal, onClose, onSaved }) {
   </dialog>;
 }
 
-export function TourDiary({ api, user, data, revision, refresh, visitId, renderLegacyNotes, onLocked, lockOf, onLicense }) {
+export function TourDiary({ api, user, data, revision, refresh, visitId, onLocked, lockOf, onLicense }) {
   const today = cancunParts().date;
   const list = useTourVisits(api, shiftDate(today, -30), shiftDate(today, 60), revision, !data.goalsheetLocked);
-  const [form, setForm] = useState(null), [view, setView] = useState("visits"), [goalOpen, setGoalOpen] = useState(false);
+  const [form, setForm] = useState(null), [goalOpen, setGoalOpen] = useState(false);
   const [goalValue, setGoalValue] = useState(() => readMonthlyGoal(user?.id));
   useEffect(() => { setGoalValue(readMonthlyGoal(user?.id)); }, [user?.id, revision]);
   const completed = list.visits.filter(visit => visit.status === "completed").sort((a,b) => String(visitInstant(b)).localeCompare(String(visitInstant(a))));
@@ -327,8 +327,6 @@ export function TourDiary({ api, user, data, revision, refresh, visitId, renderL
       <div><small>META DEL MES</small><strong>{goalValue > 0 ? money(goalValue) + " USD" : "Sin definir"}</strong></div>
       <button type="button" className="tour-diary-goal-btn" onClick={() => setGoalOpen(true)}><Target size={15} aria-hidden="true" /> Editar meta</button>
     </div>
-    <div className="tour-diary-tabs" role="group" aria-label="Contenido de Smart Diary"><button type="button" aria-pressed={view === "visits"} onClick={() => setView("visits")}>Historial de visitas</button><button type="button" aria-pressed={view === "local"} onClick={() => setView("local")}>Notas anteriores</button></div>
-    {view === "local" ? <div className="tour-legacy-notes"><p className="tour-help">Tus notas anteriores siguen guardadas sólo en este navegador. Elige una para copiarla a un registro y revisa antes de confirmar.</p>{renderLegacyNotes(context => open(context))}</div> : <>
       {data.goalsheetLocked ? <Card><p>Los registros vinculados requieren acceso activo.</p><Button secondary onClick={() => onLocked?.("premium")}>Ver acceso</Button></Card> : <>
         <ErrorBox error={list.error} retry={list.retry} />
         {visitId && <TourVisitDetail key={visitId} api={api} visitId={visitId} revision={revision} onChanged={refresh} onDeleted={() => { location.hash = "diary"; list.retry(); }} />}
@@ -336,8 +334,7 @@ export function TourDiary({ api, user, data, revision, refresh, visitId, renderL
         {list.busy && <p role="status">Cargando registros…</p>}
         {!list.busy && !completed.length && !list.error && <Card><h2>Tu próxima visita deja resultados y aprendizaje.</h2><p>Registra si fue venta o no venta para ver tus métricas en el Home.</p></Card>}
       </>}
-    </>}
-    {form && <TourVisitDialog api={api} intent="reflect" initialContext={form.context} onClose={() => setForm(null)} onChanged={refresh} onSaved={visit => { setForm(null); setView("visits"); location.hash = `diary/${visit.id}`; list.retry(); }} />}
+    {form && <TourVisitDialog api={api} intent="reflect" initialContext={form.context} onClose={() => setForm(null)} onChanged={refresh} onSaved={visit => { setForm(null); location.hash = `diary/${visit.id}`; list.retry(); }} />}
     {goalOpen && <MonthlyGoalDialog userId={user?.id} currentGoal={goalValue} onClose={() => setGoalOpen(false)} onSaved={saved => { setGoalValue(saved); setGoalOpen(false); refresh?.(); }} />}
   </section>;
 }

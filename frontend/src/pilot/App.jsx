@@ -37,7 +37,6 @@ import {
   Vault,
   Resources,
   ResourceDetail,
-  Notebook,
   LockedPanel,
 } from "./Learning";
 import { Coach, Feedback } from "./Coach";
@@ -104,6 +103,8 @@ function App() {
   const [followupDate, setFollowupDate] = useState(null);
   useEffect(() => {
     if (route === "goalsheet" || route.startsWith("goalsheet/")) { history.replaceState(null, "", location.pathname + location.search + "#diary"); setRoute("diary"); return; }
+    // Smart Notebook retirado (Roger, 25-dic-2026): #notebook y #notebook/... van a Smart Diary.
+    if (route === "notebook" || route.startsWith("notebook/")) { history.replaceState(null, "", location.pathname + location.search + "#diary"); setRoute("diary"); return; }
     setFollowupDate(null);
   }, [route]);
   useEffect(() => { setFollowupDate(null); }, [user?.id]);
@@ -304,7 +305,7 @@ function App() {
     setGsGuest(false);
     rememberGuestGoalsheetMode(sessionStorage, false);
     location.hash =
-      /^(home|roadmap|courses|cms|cms\/[a-zA-Z0-9_-]+|course\/[a-zA-Z0-9_-]+|coach|roleplay|roleplay\/[a-zA-Z0-9_-]+|vault|profile|goalsheet|notebook|diary|resources|resources\/(guides|scripts|audio)|calculators|team|admin|lesson\/[a-zA-Z0-9_-]+|resource\/[a-zA-Z0-9_-]+|(?:coach|agenda|diary)\/[0-9a-fA-F-]{36})$/.test(
+      /^(home|roadmap|courses|cms|cms\/[a-zA-Z0-9_-]+|course\/[a-zA-Z0-9_-]+|coach|roleplay|roleplay\/[a-zA-Z0-9_-]+|vault|profile|goalsheet|diary|resources|resources\/(guides|scripts|audio)|calculators|team|admin|lesson\/[a-zA-Z0-9_-]+|resource\/[a-zA-Z0-9_-]+|(?:coach|agenda|diary)\/[0-9a-fA-F-]{36})$/.test(
         target,
       )
         ? target
@@ -486,7 +487,6 @@ function App() {
     ? "roadmap"
     : [
           "goalsheet",
-          "notebook",
           "diary",
           "resources",
           "resource",
@@ -576,7 +576,7 @@ function App() {
       content = <Vault {...props} />;
       break;
     case "goalsheet":
-      content = <>{props.lockOf("diary") && <LicenseBanner compact onActivate={props.onLicense} />}<TourDiary {...props} visitId={null} renderLegacyNotes={onCopyNote => gate("function:notebook") || <Notebook key={"legacy-diary" + user.id} {...props} diary onCopyNote={onCopyNote} />} /></>;
+      content = <>{props.lockOf("diary") && <LicenseBanner compact onActivate={props.onLicense} />}<TourDiary {...props} visitId={null} /></>;
       break;
     case "agenda":
       content = (
@@ -597,11 +597,8 @@ function App() {
         />
       );
       break;
-    case "notebook":
-      content = gate("function:notebook") || <Notebook key={page + user.id} {...props} />;
-      break;
     case "diary":
-      content = <>{props.lockOf("diary") && <LicenseBanner compact onActivate={props.onLicense} />}<TourDiary {...props} visitId={id} renderLegacyNotes={onCopyNote => gate("function:notebook") || <Notebook key={"legacy-diary" + user.id} {...props} diary onCopyNote={onCopyNote} />} /></>;
+      content = <>{props.lockOf("diary") && <LicenseBanner compact onActivate={props.onLicense} />}<TourDiary {...props} visitId={id} /></>;
       break;
     case "resources":
       content = <Resources {...props} kind={id} />;

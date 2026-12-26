@@ -218,7 +218,6 @@ export default function GuestWorkspace({
             "resource",
             "calculators",
             "goalsheet",
-            "notebook",
             "diary",
             "agenda",
           ].includes(page)
@@ -311,8 +310,8 @@ export default function GuestWorkspace({
     );
   else if (page === "resources" || page === "resource")
     content = <VisitorLocked level="gratis" onSignIn={signIn} title="Biblioteca de recursos" />;
-  else if (["goalsheet", "notebook", "diary", "agenda"].includes(page))
-    content = <VisitorLocked level="gratis" onSignIn={signIn} title={{ goalsheet: "Smart Goal Sheet", notebook: "Smart Notebook", diary: "Smart Diary", agenda: "Agenda de seguimientos" }[page]} />;
+  else if (["goalsheet", "diary", "agenda"].includes(page))
+    content = <VisitorLocked level="gratis" onSignIn={signIn} title={{ goalsheet: "Smart Goal Sheet", diary: "Smart Diary", agenda: "Agenda de seguimientos" }[page]} />;
   else
     content = <VisitorLocked level="gratis" onSignIn={signIn} back="home" backLabel="Home" />;
   return (
@@ -347,7 +346,7 @@ export default function GuestWorkspace({
           </button>
         </header>
         <div className="content">
-          {page !== "home" && page !== "profile" && page !== "lesson" && !["goalsheet", "notebook", "diary", "agenda", "resources", "resource", "roleplay"].includes(page) && (
+          {page !== "home" && page !== "profile" && page !== "lesson" && !["goalsheet", "diary", "agenda", "resources", "resource", "roleplay"].includes(page) && (
             <VisitorBanner onSignIn={() => signIn()} />
           )}
           {content}

@@ -25,7 +25,6 @@ const SECTION_NAMES = {
   profile: "tu Perfil",
   agenda: "la Agenda",
   diary: "Smart Diary",
-  notebook: "Smart Notebook",
   resources: "la biblioteca de recursos",
   resource: "la biblioteca de recursos",
   calculators: "las calculadoras",
