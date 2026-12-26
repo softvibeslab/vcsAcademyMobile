@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { X, LoaderCircle, CalendarDays, ArrowRight } from "lucide-react";
 import { Button, Card, ErrorBox, Field, Header, useRemote } from "./ui";
-import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
+import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, MAX_DIARY_REPS, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
 import { analysisTaskForVisit, contributionCapacity, runAnalysisTask } from "./tour-analysis.mjs";
 import "./tour-visits.css";
 
@@ -68,6 +68,8 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
     volume: visit?.diary_answers?.volume_usd ?? "",
     downPayment: visit?.diary_answers?.down_payment_pct ?? "",
     manager: visit?.diary_answers?.manager || "",
+    // Nombre del rep junto a Manager (Roger, 25-dic-2026): un espacio por defecto, hasta 5.
+    repNames: Array.isArray(visit?.diary_answers?.rep_names) && visit.diary_answers.rep_names.length ? visit.diary_answers.rep_names.slice(0, MAX_DIARY_REPS).map(String) : [""],
     followUp: visit?.diary_answers?.follow_up_date || "",
     spp: visit?.diary_answers?.spp_enabled == null ? "" : visit.diary_answers.spp_enabled ? "yes" : "no",
     sppAmount: visit?.diary_answers?.spp_amount ?? "",
@@ -122,19 +124,26 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
   }
   const count = (readExisting ? chosen?.context || "" : fields.context).length + (feedbackVisible ? fields.happened.length + fields.worked.length + fields.improve_next.length : 0);
   return <dialog className="tour-dialog" ref={dialog} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); event.stopPropagation(); close(); }}>
-    <header><div><h2 id={titleId}>{formTitle}</h2><p>{diary ? "Cuéntanos cómo te fue. Al guardar, preparas la siguiente visita." : intent === "edit" ? "Revisa los datos guardados." : TOUR_INTENTS.find(([value]) => value === intent)?.[1]}</p></div><button type="button" aria-label={diary ? "Cerrar Smart Diary" : "Cerrar registro de visita"} disabled={busy && !saved} onClick={close}><X size={20} /></button></header>
+    <header><div><h2 id={titleId}>{formTitle}</h2><p>{diary ? "Registra los datos de tu visita." : intent === "edit" ? "Revisa los datos guardados." : TOUR_INTENTS.find(([value]) => value === intent)?.[1]}</p></div><button type="button" aria-label={diary ? "Cerrar Smart Diary" : "Cerrar registro de visita"} disabled={busy && !saved} onClick={close}><X size={20} /></button></header>
     <form onSubmit={submit}>
       <div className="tour-form-scroll">
         {!diary && intent === "reflect" && !visit && <Field label="Visita"><select value={selectedId} disabled={busy} onChange={event => { setSelectedId(event.target.value); setError(""); }}><option value="">Otra visita</option>{choices.visits.filter(item => ["scheduled", "in_progress"].includes(item.status)).map(item => <option key={item.id} value={item.id}>{visitLabel(item)} · {TOUR_STATUS[item.status]}</option>)}</select></Field>}
         {!diary && choices.error && <ErrorBox error={choices.error} retry={choices.retry} />}
         {!diary && selected.error && <ErrorBox error={selected.error} retry={selected.retry} />}
-        {diary ? (saved ? <div aria-live="polite"><DiarySavedRows visit={saved} />{saved.diary_prompt && <section className="tour-diary-prompt"><h3>Para tu próxima visita</h3><p>{saved.diary_prompt}</p></section>}</div> : <>
+        {diary ? (saved ? <div aria-live="polite"><DiarySavedRows visit={saved} /></div> : <>
           <fieldset className="tour-choice tour-path" disabled={busy}><legend>¿Fue venta o no venta?</legend>{[["yes", "Venta"], ["no", "No venta"]].map(([value, label]) => <button type="button" key={value} className="tour-path-button" aria-pressed={fields.sold === value} onClick={() => { set("sold", value); setError(""); }}>{label}</button>)}</fieldset>
           {fields.sold === "yes" && <div className="tour-path-fields" aria-label="Formulario de venta">
             <Field label="Fecha de venta"><input type="date" required value={fields.date} disabled={busy} onChange={event => set("date", event.target.value)} /></Field>
             <fieldset className="tour-choice" disabled={busy}><legend>Canal</legend>{DIARY_CHANNELS.map(([value, label]) => <label key={value}><input type="radio" name="channel" required checked={fields.channel === value} onChange={() => set("channel", value)} />{label}</label>)}</fieldset>
             <div className="tour-date-fields"><Field label="Volumen USD"><input type="number" inputMode="decimal" min="0" step="0.01" required value={fields.volume} disabled={busy} onChange={event => set("volume", event.target.value)} /></Field><Field label="% Enganche"><input type="number" inputMode="decimal" min="0" max="100" step="0.01" required value={fields.downPayment} disabled={busy} onChange={event => set("downPayment", event.target.value)} /></Field></div>
             <Field label="Manager"><input required maxLength={120} value={fields.manager} disabled={busy} onChange={event => set("manager", event.target.value)} /></Field>
+            <div className="tour-reps" role="group" aria-label="Nombre del rep">
+              {fields.repNames.map((name, index) => <div className="tour-rep-row" key={index}>
+                <Field label={index === 0 ? "Nombre del rep · opcional" : `Nombre del rep ${index + 1} · opcional`}><input maxLength={120} placeholder="Nombre del rep" value={name} disabled={busy} onChange={event => set("repNames", fields.repNames.map((item, i) => i === index ? event.target.value : item))} /></Field>
+                {index > 0 && <button type="button" className="tour-rep-remove" disabled={busy} aria-label={`Quitar nombre del rep ${index + 1}`} onClick={() => set("repNames", fields.repNames.filter((_, i) => i !== index))}>Quitar</button>}
+              </div>)}
+              {fields.repNames.length < MAX_DIARY_REPS && <button type="button" className="tour-rep-add" disabled={busy} onClick={() => set("repNames", [...fields.repNames, ""])}>+ Agregar otro rep</button>}
+            </div>
             <Field label="Día de follow up"><input type="date" required value={fields.followUp} disabled={busy} onChange={event => set("followUp", event.target.value)} /></Field>
             {[["spp", "sppAmount", "SPP"], ["spiff", "spiffAmount", "Spiff"]].map(([flag, amount, label]) => <div className="tour-bonus" key={flag}>
               <fieldset className="tour-choice" disabled={busy}><legend>{label} · opcional</legend>{[["yes", "Sí"], ["no", "No"]].map(([value, text]) => <label key={value}><input type="radio" name={flag} checked={fields[flag] === value} onClick={() => { if (fields[flag] === value) set(flag, ""); }} onChange={() => set(flag, value)} />{text}</label>)}</fieldset>
@@ -161,7 +170,6 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
         </>}
         <p className="tour-help">{count.toLocaleString("es-MX")}/10 000 caracteres. Revisa el contexto antes de guardarlo.</p>
         </>}
-        {diary && !saved && fields.sold && <p className="tour-help">Al guardar, Smart Diary deja una recomendación para tu próxima visita. Si no hay un servicio de IA, la recomendación se arma con lo que capturaste.</p>}
         <ErrorBox error={error} />
         {phase && <p className="tour-status" role="status"><LoaderCircle size={16} className={busy ? "spin" : ""} />{phase}</p>}
       </div>
@@ -169,6 +177,9 @@ export function TourVisitDialog({ api, intent, visit = null, initialContext = ""
     </form>
   </dialog>;
 }
+
+/** Bandera: «Aprendizaje con IA» en el detalle del historial (apagada desde el 25-dic-2026). */
+export const DIARY_HISTORY_ANALYSIS_ENABLED = false;
 
 export function TourAnalysis({ api, visit, onChanged }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [phase, setPhase] = useState("");
@@ -258,9 +269,9 @@ export function TourVisitDetail({ api, visitId, revision = 0, onChanged, onDelet
   return <article className={`tour-detail${compact ? " is-compact" : ""}`} aria-label="Detalle de visita">
     <header><div><span className={`tour-status-chip is-${visit.status}`}>{TOUR_STATUS[visit.status]}</span><h2>{visitLabel(visit)}</h2><p>{visit.event_date} · {visitTime(visit)} · Cancún</p></div>{onClose && <button type="button" aria-label="Cerrar detalle de visita" onClick={onClose}><X size={18} /></button>}</header>
     <div className="tour-detail-body">{visit.diary_prompt && visit.sold != null ? <DiarySavedRows visit={visit} /> : <><strong>Contexto guardado</strong><p className="tour-preserve">{visit.context || "Sin contexto adicional."}</p></>}
-      {visit.diary_prompt && <section className="tour-diary-prompt"><h3>Para tu próxima visita</h3><p>{visit.diary_prompt}</p></section>}
       {visit.feedback && !visit.diary_prompt && <section className="tour-feedback"><h3>Smart Diary</h3>{[["Qué pasó", "happened"], ["Qué funcionó", "worked"], ["Qué mejorarías o harías después", "improve_next"]].map(([label, field]) => visit.feedback[field] && <div key={field}><strong>{label}</strong><p className="tour-preserve">{visit.feedback[field]}</p></div>)}</section>}
-      <TourAnalysis key={visit.id} api={api} visit={visit} onChanged={changed} />
+      {/* Roger, 25-dic-2026: el Coach no da recomendación como salida en el Smart Diary; «Aprendizaje con IA» queda oculto del historial. */}
+      {DIARY_HISTORY_ANALYSIS_ENABLED && <TourAnalysis key={visit.id} api={api} visit={visit} onChanged={changed} />}
       <div className="tour-record-actions"><a href={`#coach/${visit.id}`}>Continuar con el Coach</a>
         {visit.status === "scheduled" && <button type="button" disabled={busy} onClick={() => mutate("start")}>Iniciar visita</button>}
         {["scheduled", "in_progress"].includes(visit.status) && <button type="button" disabled={busy} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setForm("reflect"); }}>Registrar cómo me fue</button>}

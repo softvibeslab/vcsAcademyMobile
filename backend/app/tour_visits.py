@@ -139,6 +139,8 @@ class SmartDiary(StrictInput):
     spiff_enabled: bool | None = Field(default=None, strict=True)
     spiff_amount: float | None = Field(default=None, ge=0, le=1_000_000_000, allow_inf_nan=False)
     notes: str = Field(default="", max_length=2000, strict=True)
+    # Nombre del rep junto a Manager, sólo en Venta (Roger, 25-dic-2026): opcional, hasta 5 nombres de hasta 120 caracteres.
+    rep_names: list[str] = Field(default_factory=list, max_length=5)
     # Alias aceptado para «¿Por qué crees que no vendiste?»; se guarda en seller_why.
     why_no_sale: str | None = Field(default=None, max_length=2000, strict=True)
 
@@ -152,12 +154,30 @@ class SmartDiary(StrictInput):
         return bool(self.manager or self.notes) or any(value is not None for value in (
             self.channel, self.volume_usd, self.down_payment_pct, self.follow_up_date,
             self.spp_enabled, self.spp_amount, self.spiff_enabled, self.spiff_amount,
-        ))
+        )) or bool(self.rep_names)
 
     @field_validator("title", "happened", "worked", "improve_next", "learned", "extra", "manager", "notes")
     @classmethod
     def optional_text(cls, value):
         return value.strip()
+
+    @field_validator("rep_names")
+    @classmethod
+    def rep_names_text(cls, value):
+        cleaned = []
+        for item in value:
+            if not isinstance(item, str):
+                raise ValueError("Nombre del rep: escribe un texto.")
+            try:
+                item.encode("utf-8")
+            except UnicodeEncodeError:
+                raise ValueError("El texto debe contener caracteres Unicode válidos.") from None
+            name = item.strip()
+            if len(name) > 120:
+                raise ValueError("Nombre del rep: máximo 120 caracteres.")
+            if name:
+                cleaned.append(name)
+        return cleaned
 
     @field_validator("client_last_name")
     @classmethod
@@ -193,7 +213,7 @@ class SmartDiary(StrictInput):
                     if enabled is not True and amount is not None:
                         raise ValueError(f"El monto de {label} sólo se captura si marcaste Sí.")
         else:
-            if any(value is not None for value in sale_only.values()) or self.manager:
+            if any(value is not None for value in sale_only.values()) or self.manager or self.rep_names:
                 raise ValueError("Si no fue venta, no captures los datos de la venta.")
             if self.branched:
                 if self.tour_type == "sin_tour":
@@ -439,6 +459,10 @@ def _diary_answers(diary: SmartDiary) -> dict | None:
                 "down_payment_pct": diary.down_payment_pct,
                 "manager": diary.manager,
                 "follow_up_date": diary.follow_up_date.isoformat() if diary.follow_up_date else None,
+            })
+            if diary.rep_names:
+                answers["rep_names"] = list(diary.rep_names)
+            answers.update({
                 "spp_enabled": diary.spp_enabled,
                 "spp_amount": diary.spp_amount if diary.spp_enabled else None,
                 "spiff_enabled": diary.spiff_enabled,
@@ -485,7 +509,8 @@ def _diary_context(diary: SmartDiary) -> str:
             base = (
                 f"Smart Diary. Venta. Fecha de venta {diary.event_date.isoformat()}. Tipo de tour: {TOUR_TYPE_LABEL[diary.tour_type]}."
                 f" Canal: {CHANNEL_LABEL[diary.channel]}. Volumen: {_money(diary.volume_usd)}. Enganche: {diary.down_payment_pct:g}%."
-                f" Manager: {diary.manager}. Follow up: {diary.follow_up_date.isoformat()}."
+                f" Manager: {diary.manager}." + (f" {'Reps' if len(diary.rep_names) > 1 else 'Nombre del rep'}: {', '.join(diary.rep_names)}." if diary.rep_names else "")
+                + f" Follow up: {diary.follow_up_date.isoformat()}."
                 + _bonus_text("SPP", diary.spp_enabled, diary.spp_amount) + _bonus_text("Spiff", diary.spiff_enabled, diary.spiff_amount)
             )
         else:

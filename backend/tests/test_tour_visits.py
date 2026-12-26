@@ -471,6 +471,38 @@ class TourVisitsContract(unittest.TestCase):
             response = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": broken})
             self.assertEqual(response.status_code, 422, (broken, response.text))
 
+    def test_smart_diary_sale_rep_names_next_to_manager(self):
+        from zoneinfo import ZoneInfo
+        today_date = datetime.now(timezone.utc).astimezone(ZoneInfo("America/Cancun")).date()
+        today = today_date.isoformat()
+        base_sale = {"event_date": today, "sold": True, "channel": "agency", "volume_usd": 100, "down_payment_pct": 10, "manager": "Ana", "follow_up_date": today}
+        created = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {
+            **base_sale, "rep_names": [" Ana López ", "", "Luis Mora"], "notes": "Cierre en sala."}})
+        self.assertEqual(created.status_code, 201, created.text)
+        visit = created.json()["data"]["visit"]
+        self.assertEqual(visit["diary_answers"]["rep_names"], ["Ana López", "Luis Mora"])
+        self.assertEqual(visit["diary_answers"]["manager"], "Ana")
+        self.assertEqual(visit["diary_answers"]["notes"], "Cierre en sala.")
+        self.assertIn("Reps: Ana López, Luis Mora.", visit["context"])
+        detail = self.client.get("/api/tour-visits/" + visit["id"], headers=self.rep).json()["data"]["visit"]
+        self.assertEqual(detail["diary_answers"]["rep_names"], ["Ana López", "Luis Mora"])
+        # Sin nombres: no se guarda la llave y la venta sigue igual.
+        plain = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {**base_sale, "rep_names": ["  "]}})
+        self.assertEqual(plain.status_code, 201, plain.text)
+        self.assertNotIn("rep_names", plain.json()["data"]["visit"]["diary_answers"])
+        for broken in (
+            {**base_sale, "rep_names": ["a", "b", "c", "d", "e", "f"]},
+            {**base_sale, "rep_names": ["x" * 121]},
+            {**base_sale, "rep_names": "Ana"},
+            {"event_date": today, "sold": False, "tour_type": "CT", "no_sale_reason": "uso", "seller_why": "x", "rep_names": ["Ana"]},
+        ):
+            response = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": broken})
+            self.assertEqual(response.status_code, 422, (broken, response.text))
+        lost = self.client.post("/api/tour-visits", headers=self.rep, json={"request_id": rid(), "intent": "reflect", "diary": {
+            "event_date": today, "sold": False, "tour_type": "NQ", "no_sale_reason": "desconfianza", "seller_why": "Dudaron.", "notes": "Volver a llamar."}})
+        self.assertEqual(lost.status_code, 201, lost.text)
+        self.assertEqual(lost.json()["data"]["visit"]["diary_answers"]["notes"], "Volver a llamar.")
+
     def test_invalid_unicode_rejected_before_hash_or_persistence(self):
         for field in ("context", "title"):
             payload = {"request_id": rid(), "intent": "start", field: "\ud800"}

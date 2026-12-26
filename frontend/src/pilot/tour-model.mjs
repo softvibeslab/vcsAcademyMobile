@@ -66,6 +66,8 @@ const NO_SALE_REASON_PROMPT = {
 export const DIARY_SALE_TOUR_TYPE = 'Q';
 export const DIARY_TOUR_TYPES_NO_SALE = Object.freeze([['Q', 'Q'], ['CT', 'CT'], ['NQ', 'NQ']]);
 export const DIARY_CHANNELS = Object.freeze([['agency', 'Agencia'], ['partners', 'Socios']]);
+/** Nombre del rep (junto a Manager, sólo en Venta): hasta 5 nombres, cada uno de hasta 120 caracteres. */
+export const MAX_DIARY_REPS = 5;
 const TOUR_TYPE_LABEL = Object.freeze({ Q: 'Q', CT: 'CT', NQ: 'NQ', sin_tour: 'Sin tour' });
 const CHANNEL_LABEL = Object.freeze({ agency: 'Agencia', partners: 'Socios' });
 const REASON_LABEL = Object.freeze(Object.fromEntries(NO_SALE_REASONS));
@@ -140,6 +142,9 @@ export function diaryDetailRows(visit) {
       if (a.volume_usd != null) add('Volumen USD', money(a.volume_usd));
       if (a.down_payment_pct != null) add('% Enganche', percent(a.down_payment_pct));
       add('Manager', a.manager);
+      const reps = (Array.isArray(a.rep_names) ? a.rep_names : []).map(name => String(name || '').trim()).filter(Boolean);
+      if (reps.length === 1) add('Nombre del rep', reps[0]);
+      else if (reps.length > 1) add('Reps', reps.join(', '));
       if (a.follow_up_date) add('Día de follow up', diaryDayLabel(a.follow_up_date));
       add('SPP', bonus(a.spp_enabled, a.spp_amount));
       add('Spiff', bonus(a.spiff_enabled, a.spiff_amount));
@@ -213,6 +218,9 @@ export function buildSmartDiaryPayload(fields, visit = null, now = new Date()) {
     diary.down_payment_pct = down;
     diary.manager = manager;
     diary.follow_up_date = fields.followUp;
+    const reps = (Array.isArray(fields.repNames) ? fields.repNames : []).map((name, index) => text(name || '', 120, `Nombre del rep ${index + 1}`).trim()).filter(Boolean);
+    if (reps.length > MAX_DIARY_REPS) throw Error(`Puedes capturar hasta ${MAX_DIARY_REPS} nombres de rep.`);
+    if (reps.length) diary.rep_names = reps;
     for (const [flag, amount, label, key] of [['spp', 'sppAmount', 'SPP', 'spp'], ['spiff', 'spiffAmount', 'Spiff', 'spiff']]) {
       const enabled = yesNo(fields[flag]);
       if (enabled !== null) diary[`${key}_enabled`] = enabled;
