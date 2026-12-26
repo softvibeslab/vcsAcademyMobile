@@ -133,7 +133,7 @@ def readable_module(identifier, user):
         rule = db.execute("SELECT level,visible FROM access_items WHERE id=?", ("lesson:" + identifier,)).fetchone()
         if not module or not rule or not (rule["visible"] or "admin" in (user or {}).get("roles", [])):
             fail(404, "module_not_found")
-        if not access.can_open(rule["level"], access.tier(user)):
+        if not access.can_open(rule["level"], access.tier(user)) and not (user and access.pilot_opens("lesson:" + identifier)):
             raise HTTPException(403, detail={"code": "requires_plan", "requires": rule["level"], "message": "Este módulo requiere acceso " + rule["level"] + "."})
         return module
 

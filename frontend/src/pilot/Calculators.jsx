@@ -34,7 +34,7 @@ export function Calculators() {
       <Header
         eyebrow="SMART CALCULADORAS"
         title="Entiende tus números."
-        subtitle="Explora el cierre, un financiamiento o el gasto en vacaciones. Nada de esto se guarda en el Goal Sheet."
+        subtitle="Explora el cierre, un financiamiento o el gasto en vacaciones. Nada de esto se guarda en Smart Diary."
       />
       <div className="segmented wrap calc-tabs" role="tablist" aria-label="Calculadoras">
         {tabs.map(([id, label]) => (
@@ -83,7 +83,7 @@ function CloseCalculator() {
           <small>Volumen / tours calificados</small>
         </div>
       </div>
-      <p className="fine-print">Cálculos exploratorios. No se guardan en Goal Sheet.</p>
+      <p className="fine-print">Cálculos exploratorios. No se guardan en Smart Diary.</p>
     </Card>
   );
 }

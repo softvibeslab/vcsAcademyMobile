@@ -137,6 +137,21 @@ def can_open(level: str, user_tier: str) -> bool:
     return level in OPENS.get(user_tier, set())
 
 
+# ─── BANDERA DE PRUEBAS (26-dic-2026, Roger: abrir lecciones 4–11 y Roleplay para revisar los flujos) ───
+# True  = cualquier cuenta con sesión (gratis o invitado) puede ABRIR las lecciones y los escenarios de Roleplay
+#         aunque en access_items sigan marcados Premium. No cambia ninguna fila de la base (los niveles reales se conservan).
+#         Lo oculto por el admin (visible = 0) sigue oculto, y lo que pide cuenta sigue pidiendo sesión.
+# False = vuelve el bloqueo 403 «Esto es Premium.» tal como estaba.
+PILOT_OPEN_ALL_CONTENT = True
+PILOT_OPEN_PREFIXES = ("lesson:", "scenario:")
+
+
+def pilot_opens(item_id: str, enabled: bool | None = None) -> bool:
+    """¿La bandera de pruebas abre este elemento (lección o escenario de Roleplay)?"""
+    flag = PILOT_OPEN_ALL_CONTENT if enabled is None else enabled
+    return bool(flag) and str(item_id).startswith(PILOT_OPEN_PREFIXES)
+
+
 def plan_view(user: dict[str, Any]) -> dict[str, Any]:
     return {**user, "plan": user.get("plan") or "gratis", "plan_expires_at": user.get("plan_expires_at"), "tier": tier(user)}
 

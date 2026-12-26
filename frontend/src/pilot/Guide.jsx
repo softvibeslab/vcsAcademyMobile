@@ -34,7 +34,7 @@ export function progressFor(user, data, guide) {
 const USE_CASES = [
   [Route, "Prepárate antes del tour", "El Roadmap de 11 pasos trae propósito, guion y checklist de cada momento de la presentación."],
   [Bot, "Practica con el AI Coach", "Pregunta cómo manejar una objeción o haz un roleplay con un comprador difícil antes de tu cita."],
-  [BarChart3, "Mide tu día", "Registra tours y ventas en Goal Sheet: la app calcula tu cierre, tu VPG y el avance de tu meta."],
+  [BarChart3, "Mide tu día", "Registra tours y ventas en Smart Diary: la app calcula tu cierre, tu VPG y el avance de tu meta."],
   [NotebookPen, "Aprende de cada tour", "Smart Diary te hace tres preguntas después del tour y el AI Coach te sugiere qué practicar."],
 ];
 
@@ -61,7 +61,7 @@ function Insights({ data }) {
       </div>
       <div className="pilot-guide-tip">
         <Bot size={18} aria-hidden="true" />
-        <p>{tip || "Recomendaciones del AI Coach: después de cada Goal Sheet te dice qué practicar para tu siguiente tour."}</p>
+        <p>{tip || "AI Coach disponible cuando quieras: practica objeciones y escenarios antes de tu siguiente tour."}</p>
       </div>
     </>
   );

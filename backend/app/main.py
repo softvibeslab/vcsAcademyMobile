@@ -334,7 +334,7 @@ def check_access(item_id: str, user: dict[str, Any] | None) -> None:
     decision = access.decide(item_id, user)
     if not decision["exists"] or not decision["visible"]:
         raise HTTPException(status_code=404, detail="Not found")
-    if not decision["allowed"]:
+    if not decision["allowed"] and not access.pilot_opens(item_id):
         raise deny_plan(decision["level"])
 
 

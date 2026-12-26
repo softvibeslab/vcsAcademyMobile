@@ -38,6 +38,11 @@ function readGoal(id) {
     return {};
   }
 }
+// Tarjeta «Recomendaciones del AI Coach» al final del Home (Roger, 26-dic-2026: quitarla por ahora).
+// false = el Home no la muestra. La pestaña «AI Coach» de la barra inferior y la pantalla #coach siguen igual.
+// true  = vuelve la tarjeta tal como estaba.
+export const HOME_COACH_CARD_ENABLED = false;
+
 export function HomeView({ user, data }) {
  const [period,setPeriod]=useState('month');
  const goal=readMonthlyGoal(user.id);
@@ -48,7 +53,7 @@ export function HomeView({ user, data }) {
   <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Smart Diary"/>
   <div className="segmented pilot-periods">{[['today','Hoy'],['week','Semana'],['month','Mes']].map(([value,label])=><button key={value} className={period===value?'selected':''} onClick={()=>setPeriod(value)}>{label}</button>)}</div>
   <div className="pilot-period-label"><span>Periodo visualizado:</span><span className="chip">{period==='today'?'Hoy':period==='week'?'Semana actual':'Mes actual'}</span></div>
-  <ControlDashboard model={model} reminders={data.reminders || []} coachCard={<Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>{insight?'Tu siguiente mejora':'Prepara tu próxima conversación'}</h3><p>{insight||'Comparte una objeción o una situación de tu última presentación para practicar con el coach.'}</p><a className="button secondary" href="#coach">Practicar con AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Continuar entrenamiento · {completed} de {data.steps.length} módulos <ArrowRight size={16}/></a></Card>} />
+  <ControlDashboard model={model} reminders={data.reminders || []} coachCard={HOME_COACH_CARD_ENABLED ? <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>{insight?'Tu siguiente mejora':'Prepara tu próxima conversación'}</h3><p>{insight||'Comparte una objeción o una situación de tu última presentación para practicar con el coach.'}</p><a className="button secondary" href="#coach">Practicar con AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Continuar entrenamiento · {completed} de {data.steps.length} módulos <ArrowRight size={16}/></a></Card> : null} />
  </div>;
 }
 export function Agenda(props) {

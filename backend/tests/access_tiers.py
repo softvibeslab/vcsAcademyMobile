@@ -96,7 +96,8 @@ class AccessTiers(unittest.TestCase):
         self.assertIn("sales_rep", data["user"]["roles"])
         h = headers_of(created)
         self.assertEqual(client.get("/api/blueprint/steps/step_2", headers=h).status_code, 200)
-        self.assertEqual(client.get("/api/blueprint/steps/step_4", headers=h).status_code, 403)
+        # Bandera de pruebas PILOT_OPEN_ALL_CONTENT (26-dic-2026): abierta; con la bandera apagada vuelve el 403.
+        self.assertEqual(client.get("/api/blueprint/steps/step_4", headers=h).status_code, 200 if access.PILOT_OPEN_ALL_CONTENT else 403)
         duplicate = register("NUEVO@demo.local")
         self.assertEqual(duplicate.status_code, 409)
         self.assertEqual(duplicate.json()["detail"], "Ese correo ya tiene cuenta. Inicia sesión.")
@@ -109,9 +110,13 @@ class AccessTiers(unittest.TestCase):
     # ESC-04 · AC-05, AC-06, AC-07
     def test_esc04_redeem_codes(self):
         h = headers_of(register("gratis@demo.local"))
-        denied = client.get("/api/blueprint/steps/step_4", headers=h)
-        self.assertEqual((denied.status_code, denied.json()["detail"]["requires"]), (403, "premium"))
-        self.assertEqual(client.get("/api/blueprint/steps/step_4", headers=h).json()["detail"]["code"], "requires_plan")
+        access.PILOT_OPEN_ALL_CONTENT = False  # el canje se prueba con el bloqueo Premium original
+        try:
+            denied = client.get("/api/blueprint/steps/step_4", headers=h)
+            self.assertEqual((denied.status_code, denied.json()["detail"]["requires"]), (403, "premium"))
+            self.assertEqual(client.get("/api/blueprint/steps/step_4", headers=h).json()["detail"]["code"], "requires_plan")
+        finally:
+            access.PILOT_OPEN_ALL_CONTENT = True
 
         def new_code(**kw):
             body = {"plan_days": 90, "max_uses": 1, "expires_at": (TODAY + timedelta(days=30)).isoformat(), **kw}
@@ -143,7 +148,7 @@ class AccessTiers(unittest.TestCase):
         h_exp = login("vencido@demo.local", "clave-segura-1")
         ok(client.patch(f"/api/admin/users/{user['id']}/plan", json={"plan": "premium", "plan_expires_at": (TODAY - timedelta(days=1)).isoformat()}, headers=self.admin))
         self.assertEqual(ok(client.get("/api/mobile/me", headers=h_exp))["user"]["tier"], "gratis")
-        self.assertEqual(client.get("/api/blueprint/steps/step_4", headers=h_exp).status_code, 403)
+        self.assertEqual(client.get("/api/blueprint/steps/step_4", headers=h_exp).status_code, 200 if access.PILOT_OPEN_ALL_CONTENT else 403)
 
         prem = ok(register("premium@demo.local"))["user"]
         h_prem = login("premium@demo.local", "clave-segura-1")
@@ -167,7 +172,7 @@ class AccessTiers(unittest.TestCase):
         scenarios = ok(client.get("/api/roleplay/scenarios", headers=h))["scenarios"]
         self.assertTrue(scenarios and all(s["allowed"] is False for s in scenarios))
         blocked = client.post("/api/roleplay/sessions", json={"scenario_id": scenarios[0]["id"], "blueprint_step_id": scenarios[0]["blueprint_step_id"]}, headers=h)
-        self.assertEqual(blocked.status_code, 403)
+        self.assertEqual(blocked.status_code, 200 if access.PILOT_OPEN_ALL_CONTENT else 403)
         resources = {r["id"]: r for r in ok(client.get("/api/resources", headers=h))["resources"]}
         self.assertEqual(resources["pricing-guide"]["level"], "premium")
         self.assertFalse(resources["pricing-guide"]["has_access"])

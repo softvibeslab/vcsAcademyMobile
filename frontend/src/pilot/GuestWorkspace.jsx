@@ -13,6 +13,7 @@ import { VISITOR_CTA, VISITOR_TOP_CTA, VISITOR_COPY } from "./visitor-model.mjs"
 import { ControlDashboard } from "./ControlDashboard";
 import { ProfileSection, ProfileRow, PreferencesSection, HelpSection, ProfileCredential, ProfileScore, Sparkles, Target, RotateCcw, LogIn } from "./ProfileParts";
 import { controlModel } from "./control-model.mjs";
+import { HOME_COACH_CARD_ENABLED } from "./Workspace";
 import {
   Header,
   ErrorBox,
@@ -193,7 +194,7 @@ function VisitorHome({ onSignIn }) {
     <div className="pilot-home-page">
       <Header title="Mi desempeño" subtitle="Tu actividad y resultados del Smart Diary" />
       <VisitorBanner onSignIn={() => onSignIn("home")} />
-      <ControlDashboard model={model} followUpCta={<button type="button" className="cc-fu-add" onClick={() => onSignIn("diary")}>Inicia sesión para agregar follow ups</button>} coachCard={<Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>Prepara tu próxima conversación</h3><p>Comparte una objeción o una situación de tu última presentación para practicar con el coach.</p><a className="button secondary" href="#coach">Hablar con el AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Ver el Roadmap de 11 pasos <ArrowRight size={16}/></a></Card>} />
+      <ControlDashboard model={model} followUpCta={<button type="button" className="cc-fu-add" onClick={() => onSignIn("diary")}>Inicia sesión para agregar follow ups</button>} coachCard={HOME_COACH_CARD_ENABLED ? <Card className="pilot-home-coach"><div className="section-heading"><div><h2>Recomendaciones del AI Coach</h2><p>A partir de tu práctica y reflexión</p></div><span className="pilot-tag">AI COACH</span></div><div className="pilot-coach-flow">Tu feedback en Smart Diary → AI Sales Coach → Siguiente práctica</div><section className="pilot-coach-recommendation"><h3>Prepara tu próxima conversación</h3><p>Comparte una objeción o una situación de tu última presentación para practicar con el coach.</p><a className="button secondary" href="#coach">Hablar con el AI Coach <ArrowRight size={16}/></a></section><a className="pilot-vault-link" href="#roadmap">Ver el Roadmap de 11 pasos <ArrowRight size={16}/></a></Card> : null} />
     </div>
   );
 }
