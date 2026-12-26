@@ -262,7 +262,8 @@ export function diaryVolumeLabel(value) {
   if (value == null || value === '') return '';
   const n = Number(value);
   if (!Number.isFinite(n)) return '';
-  return '$' + n.toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' USD';
+  const cents = Math.round(n * 100) % 100 !== 0;
+  return '$' + n.toLocaleString('es-MX', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }) + ' USD';
 }
 
 /**
@@ -303,4 +304,28 @@ export function diaryNoteCard(summary, detail = null) {
     return { kind: 'nosale', pill: 'No venta', tourType, day, headline: reason ? 'Motivo: ' + reason : custom || 'No venta', volume: false, chips: family ? ['Familia ' + family] : [], preview: why || notes, pending: !loaded };
   }
   return { kind: 'unknown', pill: 'Registro', tourType: '', day, headline: custom || 'Registro de visita', volume: false, chips: [], preview: notes, pending: !loaded };
+}
+
+/**
+ * ¿El registro es una Venta? (Roger, 25-dic-2026: la lista de Smart Diary sólo muestra ventas.)
+ * true = venta, false = no venta, null = todavía no se sabe (hay que esperar el detalle).
+ * El resumen de GET /api/tour-visits no trae «sold»; el título por defecto es «Venta» / «No venta».
+ */
+export function diaryIsSale(summary, detail = null) {
+  if (detail && typeof detail === 'object') {
+    if (detail.sold === true) return true;
+    if (detail.sold === false) return false;
+  }
+  if (summary?.sold === true) return true;
+  if (summary?.sold === false) return false;
+  const title = cleanText(summary?.title);
+  if (/^venta$/i.test(title)) return true;
+  if (/^no venta$/i.test(title)) return false;
+  if (detail && typeof detail === 'object') return false;
+  return null;
+}
+
+/** Registros completados que se muestran en la lista: sólo ventas ya identificadas. */
+export function diarySaleList(visits, details = {}) {
+  return (Array.isArray(visits) ? visits : []).filter(visit => visit && visit.status === 'completed' && diaryIsSale(visit, details?.[visit.id]) === true);
 }
