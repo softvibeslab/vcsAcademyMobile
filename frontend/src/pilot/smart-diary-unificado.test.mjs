@@ -116,3 +116,30 @@ test("unificación: Goal Sheet sale de navegación/Bóveda (#goalsheet redirige 
   assert.match(workspace, /resultados del Smart Diary/);
   assert.doesNotMatch(controlDash, /href="#goalsheet"/);
 });
+
+test("meta mensual: sin montos sugeridos ni cifra prellenada; la persona elige su número (Roger, 25-dic-2026)", async () => {
+  const [onboarding, tourVisits, control] = await Promise.all([
+    source("Onboarding.jsx"),
+    source("TourVisits.jsx"),
+    source("control-model.mjs"),
+  ]);
+  for (const src of [onboarding, tourVisits, control]) {
+    assert.doesNotMatch(src, /GOAL_PRESETS|DEFAULT_MONTHLY_GOAL|goal-presets|goal-chip|Metas sugeridas/);
+  }
+  // Onboarding: campo vacío por defecto (solo reaparece si la persona ya escribió su meta) y placeholder neutro.
+  assert.ok(onboarding.includes('readPendingGoal() > 0 ? String(readPendingGoal()) : ""'));
+  assert.ok(onboarding.includes('placeholder="Escribe tu meta en USD"'));
+  assert.doesNotMatch(onboarding, /placeholder="\d/);
+  // «Omitir por ahora» no guarda ningún número.
+  assert.ok(onboarding.includes("const skipGoal = () => { setGoalError(''); savePendingGoal(0); finishOnboarding(); };"));
+  // Diálogo «Editar meta» en Smart Diary: sin chips; vacío si aún no hay meta.
+  assert.ok(tourVisits.includes('currentGoal > 0 ? String(currentGoal) : ""'));
+  assert.ok(tourVisits.includes('placeholder="Escribe tu meta en USD"'));
+
+  const store = memoryStorage();
+  const today = "2026-12-25";
+  savePendingGoal(0, store, today); // omitir
+  assert.equal(readPendingGoal(store, today), 0);
+  assert.equal(claimPendingGoal("u9", store, today), 0);
+  assert.equal(readMonthlyGoal("u9", store, today), 0);
+});

@@ -14,7 +14,7 @@ import icon128 from './assets/robot-avatar-128.webp';
 import icon64 from './assets/robot-avatar-64.webp';
 import icon40 from './assets/robot-avatar-40.png';
 import { InstallButton } from "./Install";
-import { DEFAULT_MONTHLY_GOAL, readPendingGoal, savePendingGoal } from "./control-model.mjs";
+import { readPendingGoal, savePendingGoal } from "./control-model.mjs";
 
 // Decorativo: no traduce la app. Pasar a true cuando el onboarding sea bilingüe.
 export const SHOW_ONBOARDING_LANGUAGE_SWITCH = false;
@@ -45,10 +45,8 @@ export function CoachFullBody() {
 export function AgentCore() {
   return <div className="pilot-agent-core" aria-hidden="true"><span className="pilot-core-pulse"/><span className="pilot-core-pulse p2"/><span className="pilot-core-ring r1"/><span className="pilot-core-ring r2"/><span className="pilot-core-orbit"><i/></span><span className="pilot-core-orbit o2"><i/></span><span className="pilot-core-orbit o3"><i/></span><img className="pilot-core-img" src={icon256} srcSet={icon128+' 128w, '+icon256+' 256w'} sizes="(min-width: 900px) 124px, 108px" width={256} height={256} alt=""/></div>;
 }
-const GOAL_PRESETS = [25000, 50000, 100000];
-
 export default function Onboarding({view,setView,role,setRole,loginFrom,goHome,theme,toggleTheme,onVisitor}) {
- const [goalAmount, setGoalAmount] = useState(() => String(readPendingGoal() || DEFAULT_MONTHLY_GOAL));
+ const [goalAmount, setGoalAmount] = useState(() => readPendingGoal() > 0 ? String(readPendingGoal()) : "");
  const [goalError, setGoalError] = useState('');
  const finishOnboarding = () => SKIP_AUTH_AFTER_PROFILE&&onVisitor?onVisitor():AFTER_PROFILE_VIEW==='login'?loginFrom('profile'):setView('register');
  const saveGoalAndContinue = (e) => {
@@ -67,7 +65,7 @@ export default function Onboarding({view,setView,role,setRole,loginFrom,goHome,t
   {view==='welcome'?<><div className="pilot-coach-pill"><i/>AI Sales Coach</div><div className="pilot-welcome-art"><CoachIllustration/></div><section className="pilot-welcome-copy"><h1>Practica tus ventas.<br/>Gana confianza.</h1><p>Entrena objeciones y prepara tu próxima presentación.</p></section><div className="pilot-onboarding-actions"><button className="button" onClick={()=>setView('intro')}>Comenzar</button><button className="button secondary" onClick={()=>loginFrom('welcome','home')}>Ya tengo una cuenta</button>{SHOW_REGISTER_SCREEN && <button className="text-button" onClick={()=>setView('register')}>Crear cuenta gratis</button>}<InstallButton className="onboarding"/></div></>:<>
    {view==='intro'&&<><section className="pilot-intro-content pilot-intro-full"><div className="pilot-speech"><h1>Conoce a tu coach.</h1><p>¡Hola! Soy tu AI Sales Coach.<br/>Vamos a crear tu cuenta para empezar.</p></div><CoachFullBody/></section><div className="pilot-onboarding-actions"><button className="button" onClick={()=>setView('profile')}>Continuar</button></div></>}
    {view==='profile'&&<><AgentCore/><div className="pilot-profile-head"><h1>¿Cuál es tu perfil?</h1><p>Selecciona cómo participas en el ciclo de ventas.</p></div><div className="pilot-role-list">{SIGNUP_ROLES.map(({id,label,description})=>{const Icon=ROLE_ICONS[id];return <button key={id} className={'pilot-choice '+(role===id?'selected':'')} aria-label={label} aria-pressed={role===id} onClick={()=>setRole(id)}><Icon size={23}/><span><strong>{label}</strong><small>{description}</small></span><span className="pilot-radio">{role===id&&<Check size={14}/>}</span></button>;})}</div><div className="pilot-onboarding-actions"><button className="button" onClick={()=>setView('goal')}>Continuar</button></div></>}
-   {view==='goal'&&<form className="pilot-goal-step" onSubmit={saveGoalAndContinue}><span className="pilot-goal-badge" aria-hidden="true"><Target size={28}/></span><div className="pilot-profile-head"><h1>Define tu meta del mes</h1><p>Con cada venta que registres en Smart Diary calcularemos tu avance en automático.</p></div><div className="pilot-goal-presets" role="group" aria-label="Metas sugeridas">{GOAL_PRESETS.map(v=><button type="button" key={v} className={'pilot-goal-chip'+(Number(goalAmount)===v?' selected':'')} onClick={()=>{setGoalAmount(String(v));setGoalError('');}}>{'$' + v.toLocaleString('en-US')}</button>)}</div><label className="pilot-goal-field"><span>Meta mensual de volumen (USD)</span><input type="number" min="1" step="any" inputMode="decimal" required value={goalAmount} onChange={e=>{setGoalAmount(e.target.value);setGoalError('');}} placeholder="50000"/></label>{goalError&&<p className="pilot-goal-error" role="alert">{goalError}</p>}<div className="pilot-onboarding-actions"><button type="submit" className="button">Guardar meta y continuar</button><button type="button" className="text-button" onClick={skipGoal}>Omitir por ahora</button></div></form>}
+   {view==='goal'&&<form className="pilot-goal-step" onSubmit={saveGoalAndContinue}><span className="pilot-goal-badge" aria-hidden="true"><Target size={28}/></span><div className="pilot-profile-head"><h1>Define tu meta del mes</h1><p>Con cada venta que registres en Smart Diary calcularemos tu avance en automático.</p></div><label className="pilot-goal-field"><span>Meta mensual de volumen (USD)</span><input type="number" min="1" step="any" inputMode="decimal" required value={goalAmount} onChange={e=>{setGoalAmount(e.target.value);setGoalError('');}} placeholder="Escribe tu meta en USD"/></label>{goalError&&<p className="pilot-goal-error" role="alert">{goalError}</p>}<div className="pilot-onboarding-actions"><button type="submit" className="button">Guardar meta y continuar</button><button type="button" className="text-button" onClick={skipGoal}>Omitir por ahora</button></div></form>}
   </>}
   <footer className="pilot-attribution">by AgenticOS</footer>
  </main>

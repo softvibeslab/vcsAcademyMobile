@@ -3,7 +3,7 @@ import { X, LoaderCircle, CalendarDays, ArrowRight, Target } from "lucide-react"
 import { Button, Card, ErrorBox, Field, Header, useRemote } from "./ui";
 import { buildSmartDiaryPayload, buildVisitPayload, cancunParts, diaryDetailRows, DIARY_CHANNELS, DIARY_TOUR_TYPES_NO_SALE, initialVisitFields, isVisitId, NO_SALE_REASONS, recommendationLinks, shiftDate, TOUR_INTENTS, TOUR_STATUS, visitInstant, visitLabel, visitTime } from "./tour-model.mjs";
 import { analysisTaskForVisit, contributionCapacity, runAnalysisTask } from "./tour-analysis.mjs";
-import { DEFAULT_MONTHLY_GOAL, readMonthlyGoal, saveMonthlyGoal, money } from "./control-model.mjs";
+import { readMonthlyGoal, saveMonthlyGoal, money } from "./control-model.mjs";
 import "./tour-visits.css";
 
 export function useTourVisits(api, from, to, revision = 0, enabled = true) {
@@ -282,10 +282,8 @@ export function TourVisitDetail({ api, visitId, revision = 0, onChanged, onDelet
   </article>;
 }
 
-const DIARY_GOAL_PRESETS = [25000, 50000, 100000];
-
 export function MonthlyGoalDialog({ userId, currentGoal, onClose, onSaved }) {
-  const [amount, setAmount] = useState(() => String(currentGoal > 0 ? currentGoal : DEFAULT_MONTHLY_GOAL));
+  const [amount, setAmount] = useState(() => currentGoal > 0 ? String(currentGoal) : "");
   const [error, setError] = useState("");
   const dialog = useRef(null), trigger = useRef(null);
   const titleId = useId();
@@ -308,8 +306,7 @@ export function MonthlyGoalDialog({ userId, currentGoal, onClose, onSaved }) {
     <header><div><h2 id={titleId}>Meta mensual</h2><p>Ajusta tu objetivo de volumen del mes (USD).</p></div><button type="button" aria-label="Cerrar editor de meta" onClick={onClose}><X size={20} /></button></header>
     <form onSubmit={submit}>
       <div className="tour-form-scroll">
-        <div className="tour-goal-presets" role="group" aria-label="Metas sugeridas">{DIARY_GOAL_PRESETS.map(v => <button type="button" key={v} className={"tour-goal-chip" + (Number(amount) === v ? " selected" : "")} onClick={() => { setAmount(String(v)); setError(""); }}>{"$" + v.toLocaleString("en-US")}</button>)}</div>
-        <Field label="Meta de volumen de este mes (USD)"><input type="number" min="1" step="any" inputMode="decimal" required value={amount} onChange={event => { setAmount(event.target.value); setError(""); }} /></Field>
+        <Field label="Meta de volumen de este mes (USD)"><input type="number" min="1" step="any" inputMode="decimal" required placeholder="Escribe tu meta en USD" value={amount} onChange={event => { setAmount(event.target.value); setError(""); }} /></Field>
         <ErrorBox error={error} />
       </div>
       <footer><button type="button" className="tour-secondary" onClick={onClose}>Cancelar</button><button type="submit">Guardar meta</button></footer>

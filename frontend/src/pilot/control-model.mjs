@@ -18,7 +18,6 @@ export function metricText(value, { hasData, prefix = "", suffix = "" } = {}) {
 }
 
 export const PENDING_GOAL_KEY = "sa.pilot.pendingGoal";
-export const DEFAULT_MONTHLY_GOAL = 50000;
 
 /** Lee una meta pendiente elegida en el onboarding (antes de tener userId). */
 export function readPendingGoal(storage, today = localDate()) {
