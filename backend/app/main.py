@@ -4,15 +4,16 @@ import os
 import time
 from datetime import date, datetime
 from typing import Any, Literal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend.app import access, persistence
+from backend.app import access, persistence, tour_visits, coach_hermes, course_cms, google_auth, goalsheet_records, leads
 from backend.app.smart_agent import get_provider
+from backend.app.coach_hermes import CoachUnavailable, normalize_history
 
 
 app = FastAPI(title="VCSA Academy API", version="0.1.0")
@@ -152,7 +153,7 @@ class UserIn(BaseModel):
 
 
 class GoalSheetEntryIn(BaseModel):
-    date: str = Field(default_factory=lambda: date.today().isoformat())
+    date: str = Field(default_factory=lambda: goalsheet_records.cancun_today().isoformat())
     tour_outcome: Literal["qualified", "close_today", "not_qualified", "no_tour"]
     sales_outcome: Literal["sold", "no_sale"]
     sales_volume: float = 0
@@ -161,6 +162,21 @@ class GoalSheetEntryIn(BaseModel):
     no_sale_reason: str | None = None
     follow_ups: list[dict[str, str]] = []
     notes: str | None = None
+    channel: Literal["agency", "partners"] | None = None
+    id: str | None = None
+    request_id: str | None = None
+
+    @field_validator("channel", mode="before")
+    @classmethod
+    def blank_channel(cls, value):
+        if value is None or value == "":
+            return None
+        return value
+
+
+class GoalSheetBatchIn(BaseModel):
+    request_id: str = Field(min_length=8, max_length=80)
+    entries: list[GoalSheetEntryIn] = Field(min_length=1, max_length=100)
 
 
 class ChatIn(BaseModel):
@@ -168,6 +184,26 @@ class ChatIn(BaseModel):
     mode: str = "general_coach"
     module_area: str | None = None
     conversation_history: list[dict[str, str]] = []
+
+
+class CoachChatIn(ChatIn):
+    """Authenticated Coach validation leaves the historic public chat unchanged."""
+    model_config = ConfigDict(extra="forbid")
+    message: str = Field(min_length=1, max_length=1200, strict=True)
+    conversation_history: list[dict[str, str]] = Field(default_factory=list)
+    tour_id: UUID | None = None
+
+    @field_validator("message")
+    @classmethod
+    def nonempty_message(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Escribe un mensaje antes de enviarlo.")
+        return value.strip()
+
+    @field_validator("conversation_history", mode="before")
+    @classmethod
+    def validated_history(cls, value):
+        return normalize_history(value)
 
 
 class RoleplaySessionIn(BaseModel):
@@ -208,6 +244,10 @@ class RegisterIn(BaseModel):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=120)
     password: str = Field(min_length=8, max_length=128)
     accept_privacy: Literal[True]
+    # Lead magnet (16-dic-2026): opcionales para no romper clientes anteriores; el front nuevo siempre los manda.
+    whatsapp: str | None = Field(default=None, max_length=25)
+    whatsapp_country_code: str | None = Field(default=None, max_length=6)
+    privacy_notice_url: str | None = Field(default=None, max_length=300)
 
 
 class RedeemIn(BaseModel):
@@ -239,10 +279,19 @@ class CertificationDecisionIn(BaseModel):
 def startup() -> None:
     persistence.init_db()
     access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
+    tour_visits.init_schema()
+    course_cms.init_schema(BLUEPRINT_STEPS)
+    google_auth.init_schema()
+    leads.init_schema()
 
 
 persistence.init_db()
 access.init_schema(BLUEPRINT_STEPS, ROLEPLAY_SCENARIOS)
+tour_visits.init_schema()
+course_cms.init_schema(BLUEPRINT_STEPS)
+google_auth.init_schema()
+leads.init_schema()
+app.include_router(google_auth.router)
 
 
 def envelope(data: Any = None, message: str | None = None) -> dict[str, Any]:
@@ -285,7 +334,7 @@ def check_access(item_id: str, user: dict[str, Any] | None) -> None:
     decision = access.decide(item_id, user)
     if not decision["exists"] or not decision["visible"]:
         raise HTTPException(status_code=404, detail="Not found")
-    if not decision["allowed"]:
+    if not decision["allowed"] and not access.pilot_opens(item_id):
         raise deny_plan(decision["level"])
 
 
@@ -346,11 +395,16 @@ def blueprint_progress(step_id: str, completed_steps: set[str]) -> int:
     return 35 if step_id == "step_2" else 0
 
 
+def blueprint_steps(course_id: str | None = course_cms.DEFAULT_COURSE) -> list[tuple[str, int, str, str]]:
+    return [(module["id"], module["step_number"], module["title"], module["description"]) for module in course_cms.published_modules(course_id)]
+
+
 def blueprint_status(step_id: str, step_number: int, completed_steps: set[str]) -> str:
     """Roadmap en orden: el primer paso sin completar es el actual (antes el 2 era fijo)."""
     if step_id in completed_steps:
         return "completed"
-    first_open = min((number for sid, number, *_ in BLUEPRINT_STEPS if sid not in completed_steps), default=None)
+    module = course_cms.find_module(step_id)
+    first_open = min((number for sid, number, *_ in blueprint_steps(module["course_id"] if module else course_cms.DEFAULT_COURSE) if sid not in completed_steps), default=None)
     return "current" if step_number == first_open else "locked"
 
 
@@ -360,31 +414,29 @@ def with_access(step: dict[str, Any], user: dict[str, Any] | None) -> dict[str, 
     return {**step, "level": decision["level"], "allowed": decision["allowed"], "lock": lock}
 
 
-def visible_steps(user: dict[str, Any] | None, completed_steps: set[str]) -> list[dict[str, Any]]:
+def visible_steps(user: dict[str, Any] | None, completed_steps: set[str], course_id: str | None = course_cms.DEFAULT_COURSE) -> list[dict[str, Any]]:
     return [
         with_access(serialize_step(step, completed_steps), user)
-        for step in BLUEPRINT_STEPS
+        for step in blueprint_steps(course_id)
         if access.decide(f"lesson:{step[0]}", user)["visible"]
     ]
 
 
 def step_detail(step: tuple[str, int, str, str], user: dict[str, Any] | None, completed_steps: set[str]) -> dict[str, Any]:
     step_id = step[0]
+    module = course_cms.readable_module(step_id, user)
+    step = (module["id"], module["step_number"], module["title"], module["description"])
     data = with_access(serialize_step(step, completed_steps), user)
+    lessons = [course_cms.lesson_view(lesson) for lesson in module["lessons"]]
     data.update(
         {
-            "purpose": "Train the exact behavior for this moment in the official Blueprint.",
-            "media": [{"type": "video", "title": f"{data['title']} training", "duration": "6 min"}],
-            "scripts": [
-                {
-                    "id": f"{step_id}-practice-script",
-                    "title": f"{data['title']} practice script",
-                    "script_type": "practice",
-                    "body": "Use this as training language, not legal or official contractual language.",
-                    "compliance_note": "Practice scripts must be labeled as training guidance.",
-                }
-            ],
-            "checklist": ["Know the purpose", "Practice the transition", "Ask Smart Agent for coaching", "Run a roleplay"],
+            "purpose": module["purpose"],
+            "course_id": module["course_id"],
+            "course_title": module["course_title"],
+            "lessons": lessons,
+            "media": [{"type": "video", "title": lesson["title"], "duration": "", **lesson["video"]} for lesson in lessons if lesson["video"]],
+            "scripts": [script for lesson in lessons for script in lesson["scripts"]],
+            "checklist": [item for lesson in lessons for item in lesson["checklist"]],
         }
     )
     return data
@@ -392,6 +444,7 @@ def step_detail(step: tuple[str, int, str, str], user: dict[str, Any] | None, co
 
 def serialize_step(step: tuple[str, int, str, str], completed_steps: set[str]) -> dict[str, Any]:
     step_id, step_number, title, description = step
+    module = course_cms.find_module(step_id)
     return {
         "id": step_id,
         "step_number": step_number,
@@ -399,8 +452,23 @@ def serialize_step(step: tuple[str, int, str, str], completed_steps: set[str]) -
         "description": description,
         "progress_percent": blueprint_progress(step_id, completed_steps),
         "status": blueprint_status(step_id, step_number, completed_steps),
-        "required_for_certification": True,
+        "required_for_certification": module["required_for_certification"] if module else True,
+        "course_id": module["course_id"] if module else course_cms.DEFAULT_COURSE,
+        "course_title": module["course_title"] if module else "Top Producer",
     }
+
+
+def published_training_text(step_id: str, user: dict[str, Any] | None) -> str:
+    try:
+        module = course_cms.readable_module(step_id, user)
+    except HTTPException:
+        return ""
+    parts = [module["description"], module["purpose"]]
+    for lesson in module["lessons"]:
+        parts.extend([lesson["title"], lesson["objective"], lesson["body"]])
+        parts.extend(script["body"] for script in lesson["scripts"])
+        parts.extend(lesson["checklist"])
+    return "\n".join(parts)[:12000]
 
 
 def smart_agent_knowledge(user: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -410,11 +478,11 @@ def smart_agent_knowledge(user: dict[str, Any] | None) -> list[dict[str, Any]]:
             "id": step_id,
             "title": f"Blueprint Step {step_number}: {title}",
             "summary": description,
-            "body": description,
+            "body": published_training_text(step_id, user),
             "tags": ["blueprint", f"step-{step_number}", title.lower()],
         }
-        for step_id, step_number, title, description in BLUEPRINT_STEPS
-        if access.decide(f"lesson:{step_id}", user)["visible"]
+        for step_id, step_number, title, description in blueprint_steps(None)
+        if access.decide(f"lesson:{step_id}", user)["allowed"]
     ]
     resource_items = [
         {
@@ -431,32 +499,38 @@ def smart_agent_knowledge(user: dict[str, Any] | None) -> list[dict[str, Any]]:
 
 
 def calculate_metrics(entries: list[dict[str, Any]]) -> dict[str, Any]:
-    qualified_tours = len([entry for entry in entries if entry["tour_outcome"] in {"qualified", "close_today"}])
-    sales_count = sum(int(entry.get("number_of_sales", 0)) for entry in entries)
-    volume = sum(float(entry.get("sales_volume", 0)) for entry in entries)
-    return {
-        "qualified_tours": qualified_tours,
-        "sales_count": sales_count,
-        "volume": volume,
-        "closing_percent": 0 if qualified_tours == 0 else round((sales_count / qualified_tours) * 100),
-        "vpg": 0 if qualified_tours == 0 else round(volume / qualified_tours),
-    }
+    return goalsheet_records.calculate_metrics(entries)
+
+
+def combined_activity_entries(user_id: str, start: str | None = None, end: str | None = None) -> list[dict[str, Any]]:
+    """Smart Diary (tour_visits) es la fuente principal; conserva registros heredados de goalsheet_records."""
+    visits = tour_visits.metric_entries_for_user(user_id, start, end)
+    legacy = goalsheet_records.list_records(user_id, start, end)
+    if not visits:
+        return legacy
+    if not legacy:
+        return visits
+    merged = visits + legacy
+    merged.sort(key=lambda item: (item.get("date") or "", 1 if item.get("source") == "tour_visit" else 0), reverse=True)
+    return merged
 
 
 def user_summary(user_id: str) -> dict[str, Any]:
     profile = persistence.get_user(user_id)
     completed_steps = persistence.get_completed_step_ids(user_id)
-    goalsheets = persistence.list_goalsheets(user_id)
+    goalsheets = combined_activity_entries(user_id)
     reviewed_roleplays = [
         item
         for item in persistence.list_roleplay_submissions()
         if item.get("user_id") == user_id and item.get("status") == "reviewed"
     ]
     latest_decision = next(iter(persistence.list_certification_decisions(user_id)), None)
+    catalog_ids = {step[0] for step in blueprint_steps()}
+    course_completed = completed_steps.intersection(catalog_ids)
     return {
         "user": profile or {"id": user_id, "display_name": user_id, "roles": []},
-        "blueprint_progress": round((len(completed_steps) / len(BLUEPRINT_STEPS)) * 100),
-        "completed_steps": len(completed_steps),
+        "blueprint_progress": round((len(course_completed) / len(catalog_ids)) * 100) if catalog_ids else 0,
+        "completed_steps": len(course_completed),
         "metrics": calculate_metrics(goalsheets),
         "reviewed_roleplays": len(reviewed_roleplays),
         "certification_status": latest_decision["status"] if latest_decision else "in_progress",
@@ -474,12 +548,14 @@ def create_goalsheet_insight(entry: dict[str, Any]) -> str:
 
 def upcoming_followups(user_id: str) -> list[dict[str, Any]]:
     reminders: list[dict[str, Any]] = []
-    for entry in persistence.list_goalsheets(user_id):
+    for entry in combined_activity_entries(user_id):
+        source = "smart_diary" if entry.get("source") == "tour_visit" else "goalsheet"
         for index, follow_up in enumerate(entry.get("follow_ups", [])):
             reminders.append(
                 {
                     "id": f"{entry['id']}_followup_{index + 1}",
-                    "source": "goalsheet",
+                    "entry_id": entry.get("id"),
+                    "source": source,
                     "entry_date": entry.get("date"),
                     "follow_up_date": follow_up.get("follow_up_date") or follow_up.get("date"),
                     "note": follow_up.get("note", ""),
@@ -548,7 +624,8 @@ def score_roleplay_transcript(transcript: str) -> dict[str, Any]:
 
 
 def certification_requirements(user_id: str) -> dict[str, bool]:
-    required_complete = len(persistence.get_completed_step_ids(user_id)) >= 11
+    required_ids = {module["id"] for module in course_cms.published_modules() if module["required_for_certification"]}
+    required_complete = bool(required_ids) and required_ids.issubset(persistence.get_completed_step_ids(user_id))
     reviewed_roleplays = [
         item
         for item in persistence.list_roleplay_submissions()
@@ -629,7 +706,7 @@ def change_password(payload: ChangePasswordIn, user: dict[str, Any] = Depends(re
 @app.post("/api/auth/forgot-password")
 def forgot_password(payload: ForgotPasswordIn) -> dict[str, Any]:
     user = persistence.get_user_by_email(payload.email)
-    reset = persistence.create_password_reset_token(user["id"]) if user else None
+    reset = persistence.create_password_reset_token(user["id"]) if user and not course_cms.protected_account(user["id"]) else None
     if user:
         audit(user, "auth_password_reset_requested", "user", user["id"], "success")
     return envelope(
@@ -650,6 +727,8 @@ def reset_password(payload: ResetPasswordIn) -> dict[str, Any]:
     user = persistence.get_user(reset["user_id"])
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    if course_cms.protected_account(user["id"]):
+        course_cms.fail(403, "cms_account_protected", "La recuperación editorial requiere al responsable de la academia.")
     persistence.set_user_password(user["id"], payload.new_password)
     audit(user, "auth_password_reset_completed", "user", user["id"], "success")
     return envelope(message="Password reset")
@@ -677,11 +756,12 @@ def manager_team_dashboard(user: dict[str, Any] = Depends(require_manager)) -> d
         if item.get("team_id") == user.get("team_id") and "sales_rep" in item.get("roles", [])
     ]
     pending = persistence.list_roleplay_submissions("submitted")
+    team_ids = [rep["id"] for rep in team_users]
     team_goalsheets = [
         item
         for item in persistence.list_all_goalsheets()
-        if any(rep["id"] == item.get("user_id") for rep in team_users)
-    ]
+        if item.get("user_id") in team_ids
+    ] + tour_visits.metric_entries_for_users(team_ids)
     return envelope(
         {
             "team_id": user.get("team_id"),
@@ -699,29 +779,33 @@ def manager_team_dashboard(user: dict[str, Any] = Depends(require_manager)) -> d
 @app.get("/api/dashboard/rep")
 def rep_dashboard(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
     completed_steps = persistence.get_completed_step_ids(user["id"])
-    steps = [serialize_step(step, completed_steps) for step in BLUEPRINT_STEPS]
-    metrics = calculate_metrics(persistence.list_goalsheets(user["id"]))
+    steps = visible_steps(user, completed_steps)
+    metrics = calculate_metrics(combined_activity_entries(user["id"]))
     return envelope(
         {
             "greeting": f"Ready for today, {user['display_name'].split()[0]}?",
             "certification_status": "in_progress",
-            "blueprint_progress": round(sum(step["progress_percent"] for step in steps) / len(steps)),
-            "next_lesson": steps[1],
+            "blueprint_progress": round(sum(step["progress_percent"] for step in steps) / len(steps)) if steps else 0,
+            "next_lesson": next((step for step in steps if step["status"] == "current"), steps[0] if steps else None),
             "metrics": metrics,
-            "quick_access": ["Roadmap", "GoalSheet", "Roleplay Live", "Resources"],
+            "quick_access": ["Roadmap", "Smart Diary", "Roleplay Live", "Resources"],
             "pending_feedback": len([item for item in persistence.list_roleplay_submissions() if item.get("user_id") == user["id"] and item.get("status") == "reviewed"]),
         }
     )
 
 
 @app.get("/api/blueprint/steps")
-def get_blueprint_steps(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-    return envelope({"steps": visible_steps(user, persistence.get_completed_step_ids(user["id"]))})
+def get_blueprint_steps(course_id: str = course_cms.DEFAULT_COURSE, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    courses = course_cms.public_courses()
+    course = next((item for item in courses if item["id"] == course_id), None)
+    if course is None and course_id != course_cms.DEFAULT_COURSE:
+        course_cms.fail(404, "course_not_found")
+    return envelope({"steps": visible_steps(user, persistence.get_completed_step_ids(user["id"]), course_id), "course_id": course_id, "course": course, "courses": courses})
 
 
 @app.get("/api/blueprint/steps/{step_id}")
 def get_blueprint_step(step_id: str, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-    step = next((item for item in BLUEPRINT_STEPS if item[0] == step_id), None)
+    step = next((item for item in blueprint_steps(None) if item[0] == step_id), None)
     if not step:
         raise HTTPException(status_code=404, detail="Blueprint step not found")
     check_access(f"lesson:{step_id}", user)
@@ -730,10 +814,10 @@ def get_blueprint_step(step_id: str, user: dict[str, Any] = Depends(require_user
 
 @app.post("/api/blueprint/steps/{step_id}/complete")
 def complete_blueprint_step(step_id: str, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-    if step_id not in {step[0] for step in BLUEPRINT_STEPS}:
+    if step_id not in {step[0] for step in blueprint_steps(None)}:
         raise HTTPException(status_code=404, detail="Blueprint step not found")
     check_access(f"lesson:{step_id}", user)
-    step = next(item for item in BLUEPRINT_STEPS if item[0] == step_id)
+    step = next(item for item in blueprint_steps(None) if item[0] == step_id)
     if blueprint_status(step_id, step[1], persistence.get_completed_step_ids(user["id"])) == "locked":
         raise HTTPException(status_code=409, detail="Completa el paso anterior.")
     persistence.complete_step(user["id"], step_id)
@@ -741,47 +825,105 @@ def complete_blueprint_step(step_id: str, user: dict[str, Any] = Depends(require
     return envelope({"step_id": step_id, "status": "completed"})
 
 
+def _goalsheet_payload(entry: GoalSheetEntryIn) -> dict[str, Any]:
+    data = goalsheet_records.prepare_entry(entry.model_dump())
+    data["smart_agent_insight"] = create_goalsheet_insight(data)
+    return data
+
+
 @app.get("/api/goalsheet/today")
 def goalsheet_today(user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
-    today = date.today().isoformat()
-    existing = persistence.get_goalsheet(user["id"], today)
+    today = goalsheet_records.cancun_today().isoformat()
+    entries = goalsheet_records.list_day(user["id"], today)
     return envelope(
         {
-            "entry": existing
-            or {
+            "entry": entries[0]
+            if entries
+            else {
                 "date": today,
                 "tour_outcome": "qualified",
                 "sales_outcome": "no_sale",
                 "sales_volume": 0,
                 "number_of_sales": 0,
+                "channel": None,
                 "follow_ups": [],
                 "notes": "",
-            }
+            },
+            "entries": entries,
         }
     )
 
 
 @app.post("/api/goalsheet")
 def save_goalsheet(entry: GoalSheetEntryIn, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
-    if entry.sales_volume < 0 or entry.number_of_sales < 0:
-        raise HTTPException(status_code=400, detail="Sales volume and sales count must be non-negative")
-    if entry.number_of_sales > 0 and entry.sales_outcome != "sold":
-        raise HTTPException(status_code=400, detail="sales_outcome must be sold when number_of_sales is greater than zero")
-    data = entry.model_dump()
-    data["smart_agent_insight"] = create_goalsheet_insight(data)
-    saved = persistence.upsert_goalsheet(user["id"], data["date"], data)
+    data = _goalsheet_payload(entry)
+    record_id = (entry.id or "").strip()
+    if record_id:
+        saved = goalsheet_records.update_record(user["id"], record_id, data)
+        audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success")
+        return envelope({"entry": saved})
+    if entry.request_id:
+        saved, created = goalsheet_records.create_record(user["id"], data, entry.request_id)
+        if created:
+            audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success")
+        return envelope({"entry": saved})
+    saved, legacy = goalsheet_records.legacy_save(user["id"], data)
+    audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success", {"legacy": legacy})
+    body: dict[str, Any] = {"entry": saved}
+    if legacy:
+        body["legacy"] = True
+    return envelope(body)
+
+
+@app.patch("/api/goalsheet/{record_id}")
+def patch_goalsheet(record_id: str, entry: GoalSheetEntryIn, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    saved = goalsheet_records.update_record(user["id"], record_id, _goalsheet_payload(entry))
     audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success")
     return envelope({"entry": saved})
 
 
+@app.delete("/api/goalsheet/{record_id}")
+def delete_goalsheet(record_id: str, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    saved = goalsheet_records.delete_record(user["id"], record_id)
+    audit(user, "goalsheet_deleted", "goalsheet_entry", record_id, "success", {"entry_date": saved.get("date")})
+    return envelope({"deleted": True, "id": record_id})
+
+
+@app.get("/api/goalsheet/day/{entry_date}")
+def goalsheet_day(entry_date: str, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    parsed = goalsheet_records.parse_entry_date(entry_date, reject_future=False)
+    return envelope({"entries": goalsheet_records.list_day(user["id"], parsed)})
+
+
+@app.post("/api/goalsheet/batch")
+def goalsheet_batch(payload: GoalSheetBatchIn, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    entries, replay = goalsheet_records.create_batch(
+        user["id"], payload.request_id, [_goalsheet_payload(item) for item in payload.entries]
+    )
+    if not replay:
+        for saved in entries:
+            audit(user, "goalsheet_saved", "goalsheet_entry", saved["id"], "success", {"batch": True})
+    return envelope({"entries": entries, "replay": replay})
+
+
 @app.get("/api/goalsheet/history")
-def goalsheet_history(user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
-    return envelope({"entries": persistence.list_goalsheets(user["id"])})
+def goalsheet_history(
+    user: dict[str, Any] = Depends(require_item("function:goalsheet")),
+    start: str | None = Query(default=None, alias="from"),
+    end: str | None = Query(default=None, alias="to"),
+) -> dict[str, Any]:
+    if start:
+        start = goalsheet_records.parse_entry_date(start, reject_future=False)
+    if end:
+        end = goalsheet_records.parse_entry_date(end, reject_future=False)
+    if start and end and start > end:
+        raise HTTPException(status_code=400, detail="El rango de fechas no es válido.")
+    return envelope({"entries": combined_activity_entries(user["id"], start, end)})
 
 
 @app.get("/api/goalsheet/metrics")
 def goalsheet_metrics(user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
-    return envelope({"metrics": calculate_metrics(persistence.list_goalsheets(user["id"]))})
+    return envelope({"metrics": calculate_metrics(combined_activity_entries(user["id"]))})
 
 
 @app.get("/api/reminders/upcoming")
@@ -790,19 +932,109 @@ def reminders_upcoming(user: dict[str, Any] = Depends(require_item("function:goa
 
 
 @app.post("/api/smart-agent/chat")
-def smart_agent_chat(payload: ChatIn, user: dict[str, Any] = Depends(require_item("function:coach"))) -> dict[str, Any]:
+def smart_agent_chat(payload: CoachChatIn, user: dict[str, Any] = Depends(require_item("function:coach"))) -> dict[str, Any]:
+    # Créditos gratis del Coach: cuentas gratis tienen COACH_FREE_CREDITS; premium y staff, ilimitado.
+    fresh_user = persistence.get_user(user["id"]) or user
+    if not leads.credits_view(fresh_user)["unlimited"] and leads.credits_view(fresh_user)["exhausted"]:
+        raise HTTPException(status_code=402, detail={"code": "coach_credits_exhausted", "message": "Usaste tus mensajes gratis con el AI Coach."})
+    visit = None
+    if payload.tour_id:
+        check_access("function:goalsheet", user)
+        visit = tour_visits.get_visit(user["id"], str(payload.tour_id))
     provider = get_provider(os.environ.get("VCSA_SMART_AGENT_PROVIDER", "local"))
-    result = provider.answer(payload.message, payload.mode, user, smart_agent_knowledge(user))
-    audit(user, "smart_agent_chat", "ai_conversation", str(uuid4()), "blocked" if result.risk_flags else "success", {"risk_flags": result.risk_flags, "provider": "local"})
-    return envelope(
-        {
-            "response": result.response,
-            "citations": result.citations,
-            "recommended_actions": result.recommended_actions,
-            "risk_flags": result.risk_flags,
-            "confidence": result.confidence,
-        }
-    )
+    try:
+        if visit:
+            if not isinstance(provider, coach_hermes.HermesCoachProvider):
+                raise CoachUnavailable()
+            result = provider.answer(payload.message, payload.mode, user, smart_agent_knowledge(user), payload.conversation_history, tour_context=visit)
+        else:
+            result = provider.answer(payload.message, payload.mode, user, smart_agent_knowledge(user), payload.conversation_history)
+    except CoachUnavailable as error:
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message}) from None
+    if not leads.credits_view(fresh_user)["unlimited"]:
+        leads.consume_coach_credit(user["id"])
+    audit(user, "smart_agent_chat", "ai_conversation", str(uuid4()), "blocked" if result.risk_flags else "success", {"risk_flags": result.risk_flags, "provider": result.provider})
+    data = {
+        "response": result.response,
+        "citations": result.citations,
+        "recommended_actions": result.recommended_actions,
+        "risk_flags": result.risk_flags,
+        "provider": result.provider,
+        "tour_action_prompt": coach_hermes.tour_action_prompt(payload.message, visit),
+    }
+    if result.confidence is not None:
+        data["confidence"] = result.confidence
+    return envelope(data)
+
+
+@app.get("/api/tour-visits")
+def tour_visit_list(
+    start: date = Query(alias="from"), end: date = Query(alias="to"),
+    limit: int = Query(default=50, ge=1, le=100), cursor: str | None = Query(default=None, max_length=2000),
+    user: dict[str, Any] = Depends(require_item("function:goalsheet")),
+) -> dict[str, Any]:
+    return envelope(tour_visits.list_visits(user["id"], start, end, limit, cursor))
+
+
+@app.post("/api/tour-visits")
+def tour_visit_create(payload: tour_visits.CreateVisit, response: Response, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    visit, created = tour_visits.create_visit(user["id"], payload)
+    response.status_code = 201 if created else 200
+    audit(user, "tour_visit_created", "tour_visit", visit["id"], "success")
+    return envelope({"visit": visit})
+
+
+@app.get("/api/tour-visits/{visit_id}")
+def tour_visit_detail(visit_id: UUID, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    return envelope({"visit": tour_visits.get_visit(user["id"], str(visit_id))})
+
+
+@app.patch("/api/tour-visits/{visit_id}")
+def tour_visit_update(visit_id: UUID, payload: tour_visits.UpdateVisit, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    visit = tour_visits.update_visit(user["id"], str(visit_id), payload)
+    audit(user, "tour_visit_updated", "tour_visit", str(visit_id), "success", {"action": payload.action})
+    return envelope({"visit": visit})
+
+
+@app.delete("/api/tour-visits/{visit_id}")
+def tour_visit_delete(visit_id: UUID, payload: tour_visits.Mutation, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    result = tour_visits.delete_visit(user["id"], str(visit_id), payload)
+    audit(user, "tour_visit_deleted", "tour_visit", str(visit_id), "success")
+    return envelope(result)
+
+
+@app.post("/api/tour-visits/{visit_id}/analysis")
+def tour_visit_analyze(visit_id: UUID, payload: tour_visits.Mutation, user: dict[str, Any] = Depends(require_item("function:goalsheet"))) -> dict[str, Any]:
+    check_access("function:coach", user)
+    visit_id = str(visit_id)
+    visit, lease, cached = tour_visits.begin_analysis(user["id"], visit_id, payload)
+    if cached is not None:
+        return envelope({"visit_id": visit_id, "analysis": cached})
+    steps = [
+        {"step_id": step["id"], "title": step["title"], "order": step["step_number"]}
+        for step in visible_steps(user, persistence.get_completed_step_ids(user["id"]))
+        if step["allowed"] and not step["lock"]
+    ]
+    try:
+        result = coach_hermes.generate_visit_analysis(visit, smart_agent_knowledge(user), steps)
+    except CoachUnavailable as error:
+        tour_visits.finish_analysis(user["id"], visit_id, visit["revision"], lease, None)
+        audit(user, "tour_visit_analysis", "tour_visit", visit_id, "unavailable")
+        raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message}) from None
+    # A long model request may overlap a catalog/plan change. Never persist a
+    # recommendation that became inaccessible while inference was running.
+    current_user = persistence.get_user(user["id"])
+    current_steps = {
+        step["id"]: step for step in visible_steps(current_user, persistence.get_completed_step_ids(user["id"]))
+        if step["allowed"] and not step["lock"]
+    }
+    result["recommended_steps"] = [
+        {**item, "title": current_steps[item["step_id"]]["title"]}
+        for item in result["recommended_steps"] if item["step_id"] in current_steps
+    ]
+    result = tour_visits.finish_analysis(user["id"], visit_id, visit["revision"], lease, result)
+    audit(user, "tour_visit_analysis", "tour_visit", visit_id, "success")
+    return envelope({"visit_id": visit_id, "analysis": result})
 
 
 @app.post("/api/smart-agent/public-chat")
@@ -817,7 +1049,7 @@ def public_smart_agent_chat(payload: ChatIn) -> dict[str, Any]:
         "permissions": [],
         "status": "active",
     }
-    provider = get_provider(os.environ.get("VCSA_SMART_AGENT_PROVIDER", "local"))
+    provider = get_provider("local")
     result = provider.answer(payload.message, "welcome_intake", anonymous_user, smart_agent_knowledge(None))
     return envelope(
         {
@@ -827,6 +1059,7 @@ def public_smart_agent_chat(payload: ChatIn) -> dict[str, Any]:
             "risk_flags": result.risk_flags,
             "confidence": result.confidence,
             "requires_login": True,
+            "provider": result.provider,
         }
     )
 
@@ -1015,6 +1248,7 @@ def admin_users(user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
 
 @app.post("/api/admin/users")
 def admin_save_user(payload: UserIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, payload.id, payload.email)
     saved = persistence.save_user(payload.model_dump(exclude={"password"}), payload.password)
     audit(user, "admin_user_saved", "user", saved["id"], "success", {"roles": saved["roles"]})
     return envelope({"user": saved})
@@ -1022,6 +1256,7 @@ def admin_save_user(payload: UserIn, user: dict[str, Any] = Depends(require_admi
 
 @app.post("/api/admin/users/invite")
 def admin_invite_user(payload: UserIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, payload.id, payload.email)
     temporary_password = payload.password or f"Temp{uuid4().hex[:8]}!"
     saved = persistence.save_user(payload.model_dump(exclude={"password"}), temporary_password)
     reset = persistence.create_password_reset_token(saved["id"], "invite", ttl_minutes=7 * 24 * 60)
@@ -1038,6 +1273,7 @@ def admin_invite_user(payload: UserIn, user: dict[str, Any] = Depends(require_ad
 
 @app.patch("/api/admin/users/{user_id}/status")
 def admin_update_user_status(user_id: str, payload: UserStatusIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, user_id)
     saved = persistence.set_user_status(user_id, payload.status)
     if not saved:
         raise HTTPException(status_code=404, detail="User not found")
@@ -1047,6 +1283,7 @@ def admin_update_user_status(user_id: str, payload: UserStatusIn, user: dict[str
 
 @app.post("/api/admin/users/{user_id}/permissions")
 def admin_update_user_permissions(user_id: str, payload: PermissionGrantIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, user_id)
     target = persistence.get_user(user_id)
     if not target:
         raise HTTPException(status_code=404, detail="User not found")
@@ -1093,6 +1330,17 @@ def register(payload: RegisterIn, request: Request, response: Response) -> dict[
         password=payload.password,
     )
     user = access.set_plan(user["id"], "gratis", None)
+    if payload.whatsapp:
+        try:
+            saved = leads.save_contact(user["id"], payload.whatsapp, payload.whatsapp_country_code, True, payload.privacy_notice_url, "registro")
+            user = {**user, **{k: saved.get(k) for k in ("whatsapp", "whatsapp_country_code", "privacy_accepted_at")}}
+        except ValueError as error:
+            with persistence.connect() as db:
+                db.execute("DELETE FROM users WHERE id = ?", (user["id"],))
+            raise HTTPException(status_code=422, detail=str(error)) from None
+    else:
+        saved = leads.save_contact(user["id"], None, None, True, payload.privacy_notice_url, "registro")
+        user = {**user, "privacy_accepted_at": saved.get("privacy_accepted_at") if saved else None}
     session = persistence.create_session(user["id"])
     response.set_cookie(key="vcsa_session", value=session["token"], httponly=True, secure=False, samesite="lax", max_age=7 * 24 * 60 * 60)
     audit(user, "auth_register", "user", user["id"], "success", {"plan": "gratis"})
@@ -1100,16 +1348,24 @@ def register(payload: RegisterIn, request: Request, response: Response) -> dict[
 
 
 @app.get("/api/public/catalog")
-def public_catalog(user: dict[str, Any] | None = Depends(optional_user)) -> dict[str, Any]:
+def public_catalog(course_id: str = course_cms.DEFAULT_COURSE, user: dict[str, Any] | None = Depends(optional_user)) -> dict[str, Any]:
     data = access.catalog(user)
     completed = persistence.get_completed_step_ids(user["id"]) if user else set()
-    data["steps"] = visible_steps(user, completed)
+    data["steps"] = visible_steps(user, completed, course_id)
+    data["course_id"] = course_id
+    data["courses"] = course_cms.public_courses()
+    data["course"] = next((item for item in data["courses"] if item["id"] == course_id), None)
+    if data["course"] is None and course_id != course_cms.DEFAULT_COURSE:
+        course_cms.fail(404, "course_not_found")
+    published_ids = {module["id"] for module in course_cms.published_modules(None)}
+    if "items" in data:
+        data["items"] = [item for item in data["items"] if item.get("kind") != "leccion" or item.get("ref_id") in published_ids]
     return envelope(data)
 
 
 @app.get("/api/public/blueprint/steps/{step_id}")
 def public_blueprint_step(step_id: str, user: dict[str, Any] | None = Depends(optional_user)) -> dict[str, Any]:
-    step = next((item for item in BLUEPRINT_STEPS if item[0] == step_id), None)
+    step = next((item for item in blueprint_steps(None) if item[0] == step_id), None)
     if not step:
         raise HTTPException(status_code=404, detail="Blueprint step not found")
     check_access(f"lesson:{step_id}", user)
@@ -1169,11 +1425,47 @@ def admin_revoke_license_code(code_id: str, user: dict[str, Any] = Depends(requi
     return envelope({"code": revoked})
 
 
+# ---------- Plan gratis / lead magnet (16-dic-2026) ----------
+
+
+class LeadContactIn(BaseModel):
+    whatsapp: str = Field(min_length=6, max_length=25)
+    whatsapp_country_code: str | None = Field(default=None, max_length=6)
+    accept_privacy: Literal[True]
+    privacy_notice_url: str | None = Field(default=None, max_length=300)
+    lead_source: str | None = Field(default=None, max_length=40)
+
+
+@app.put("/api/me/contact")
+def update_my_contact(payload: LeadContactIn, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    try:
+        saved = leads.save_contact(user["id"], payload.whatsapp, payload.whatsapp_country_code, True, payload.privacy_notice_url, payload.lead_source or "primer_acceso")
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    audit(user, "lead_contact_saved", "user", user["id"], "success", {"has_whatsapp": bool(saved and saved.get("whatsapp"))})
+    return envelope({"user": access.plan_view(saved)})
+
+
+@app.get("/api/me/coach-credits")
+def my_coach_credits(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    return envelope(leads.credits_view(persistence.get_user(user["id"]) or user))
+
+
+@app.get("/api/admin/leads.csv")
+def admin_leads_csv(user: dict[str, Any] = Depends(require_admin)) -> Response:
+    audit(user, "leads_export", "user", user["id"], "success", {})
+    return Response(content=leads.leads_csv(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="sales-academy-leads.csv"'})
+
+
 @app.patch("/api/admin/users/{user_id}/plan")
 def admin_update_user_plan(user_id: str, payload: UserPlanIn, user: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
+    course_cms.guard_account(user, user_id)
     if not persistence.get_user(user_id):
         raise HTTPException(status_code=404, detail="User not found")
     expires = payload.plan_expires_at.isoformat() if payload.plan_expires_at else None
     saved = access.set_plan(user_id, payload.plan, expires)
     audit(user, "user_plan_changed", "user", user_id, "success", {"plan": payload.plan, "plan_expires_at": expires})
     return envelope({"user": saved})
+
+
+app.include_router(course_cms.build_router(require_user, optional_user, ROLEPLAY_SCENARIOS))

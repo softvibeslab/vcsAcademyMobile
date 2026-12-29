@@ -7,8 +7,9 @@ export function tierLabel(tier) {
 }
 
 /** Qué hace un paso del roadmap al tocarlo: abrir, pedir plan o pedir completar el anterior. */
-export function stepAction(step) {
-  if (step.allowed === false || step.lock === "plan")
+// openPremium (licencia desactivada, cuenta registrada): los pasos Premium se muestran abiertos; los «gratis» siguen pidiendo cuenta.
+export function stepAction(step, openPremium = false) {
+  if ((step.allowed === false || step.lock === "plan") && !(openPremium && (step.level || "premium") === "premium"))
     return { kind: "plan", label: step.level === "gratis" ? "Crear cuenta gratis" : "Desbloquear premium", level: step.level || "premium" };
   if (step.lock === "progress") return { kind: "progress", label: "Completa el paso anterior" };
   return { kind: "open", label: step.status === "completed" ? "Repasar" : "Comenzar" };
@@ -33,6 +34,7 @@ export function itemAccess(catalog, id) {
 }
 
 /** Pasos bloqueados que solo abre Premium (los «gratis» piden cuenta, no Premium). */
-export function premiumLockedCount(steps) {
+export function premiumLockedCount(steps, openPremium = false) {
+  if (openPremium) return 0;
   return steps.filter((s) => stepAction(s).kind === "plan" && s.level === "premium").length;
 }

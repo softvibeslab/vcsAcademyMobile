@@ -15,7 +15,9 @@ DB_PATH = Path(os.environ.get("VCSA_DB_PATH", "backend/data/vcsa.sqlite3"))
 SESSION_TTL_DAYS = int(os.environ.get("VCSA_SESSION_TTL_DAYS", "7"))
 
 
-DEMO_PASSWORD = "demo123"
+# La contraseña demo NO vive en el repositorio. Se lee de VCSA_DEMO_PASSWORD;
+# sin ella se usa un marcador que no coincide con la release publicada.
+DEMO_PASSWORD = os.environ.get("VCSA_DEMO_PASSWORD", "<REDACTED_DEMO_PASSWORD>")
 DEMO_USERS = [
     {
         "id": "user_demo_visitor",
@@ -237,11 +239,37 @@ def init_db() -> None:
             );
 
             CREATE INDEX IF NOT EXISTS idx_goalsheet_user_date ON goalsheet_entries(user_id, entry_date);
+
+            CREATE TABLE IF NOT EXISTS goalsheet_records (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                entry_date TEXT NOT NULL,
+                seq INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                request_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                deleted_at TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_gsr_user_date ON goalsheet_records(user_id, entry_date, seq);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_gsr_request ON goalsheet_records(user_id, request_id) WHERE request_id IS NOT NULL;
+
+            CREATE TABLE IF NOT EXISTS goalsheet_batches (
+                user_id TEXT NOT NULL,
+                request_id TEXT NOT NULL,
+                fingerprint TEXT NOT NULL,
+                record_ids_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, request_id)
+            );
             CREATE INDEX IF NOT EXISTS idx_audit_actor_created ON audit_events(actor_user_id, created_at);
             CREATE INDEX IF NOT EXISTS idx_certification_user_created ON certification_decisions(user_id, created_at);
             CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id, expires_at);
             """
         )
+    from backend.app.goalsheet_records import migrate_goalsheet_records
+
+    migrate_goalsheet_records()
     seed_demo_data()
 
 
@@ -258,6 +286,11 @@ def row_to_user(row: sqlite3.Row | None) -> dict[str, Any] | None:
         "status": row["status"],
         "plan": row["plan"] if "plan" in row.keys() else "gratis",
         "plan_expires_at": row["plan_expires_at"] if "plan_expires_at" in row.keys() else None,
+        # Plan gratis / lead magnet (16-dic-2026): WhatsApp, consentimiento y créditos del Coach.
+        "whatsapp": row["whatsapp"] if "whatsapp" in row.keys() else None,
+        "whatsapp_country_code": row["whatsapp_country_code"] if "whatsapp_country_code" in row.keys() else None,
+        "privacy_accepted_at": row["privacy_accepted_at"] if "privacy_accepted_at" in row.keys() else None,
+        "coach_credits_used": (row["coach_credits_used"] or 0) if "coach_credits_used" in row.keys() else 0,
     }
 
 
@@ -273,23 +306,16 @@ def upsert_seed_user(
     with connect() as db:
         db.execute(
             """
-            INSERT INTO users (
+            INSERT OR IGNORE INTO users (
                 id, email, display_name, password_hash, roles_json, team_id,
                 permissions_json, status, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(email) DO UPDATE SET
-                display_name = excluded.display_name,
-                roles_json = excluded.roles_json,
-                team_id = excluded.team_id,
-                permissions_json = excluded.permissions_json,
-                status = excluded.status,
-                updated_at = excluded.updated_at
             """,
             (
                 user_id,
                 email,
                 display_name,
-                hash_password("demo123"),
+                hash_password(DEMO_PASSWORD),
                 json_dumps(roles),
                 team_id,
                 json_dumps(permissions),
@@ -314,7 +340,7 @@ def seed_demo_data() -> None:
     with connect() as db:
         db.execute(
             """
-            INSERT OR REPLACE INTO training_progress (
+            INSERT OR IGNORE INTO training_progress (
                 user_id, entity_type, entity_id, status, progress_percent, completed_at
             ) VALUES (?, ?, ?, ?, ?, ?)
             """,
@@ -415,19 +441,10 @@ def seed_demo_data() -> None:
         for resource in default_resources:
             db.execute(
                 """
-                INSERT INTO resources (
+                INSERT OR IGNORE INTO resources (
                     id, title, resource_type, sensitivity, requires_access_grant, body,
                     tags_json, status, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)
-                ON CONFLICT(id) DO UPDATE SET
-                    title = excluded.title,
-                    resource_type = excluded.resource_type,
-                    sensitivity = excluded.sensitivity,
-                    requires_access_grant = excluded.requires_access_grant,
-                    body = excluded.body,
-                    tags_json = excluded.tags_json,
-                    status = excluded.status,
-                    updated_at = excluded.updated_at
                 """,
                 (*resource[:6], json_dumps(resource[6]), now, now),
             )
@@ -454,7 +471,7 @@ def get_user_by_email(email: str) -> dict[str, Any] | None:
 def save_user(user: dict[str, Any], password: str | None = None) -> dict[str, Any]:
     now = datetime.utcnow().isoformat()
     user_id = user.get("id") or f"user_{secrets.token_hex(6)}"
-    password_hash = hash_password(password or "demo123")
+    password_hash = hash_password(password or DEMO_PASSWORD)
     with connect() as db:
         existing = db.execute("SELECT id, password_hash, created_at FROM users WHERE id = ? OR lower(email) = lower(?)", (user_id, user["email"])).fetchone()
         if existing:
@@ -622,49 +639,29 @@ def complete_step(user_id: str, step_id: str) -> None:
 
 
 def upsert_goalsheet(user_id: str, entry_date: str, payload: dict[str, Any]) -> dict[str, Any]:
-    now = datetime.utcnow().isoformat()
-    entry_id = f"gs_{user_id}_{entry_date}"
-    payload = {**payload, "id": entry_id, "user_id": user_id, "updated_at": now}
-    with connect() as db:
-        created = db.execute(
-            "SELECT created_at FROM goalsheet_entries WHERE user_id = ? AND entry_date = ?",
-            (user_id, entry_date),
-        ).fetchone()
-        db.execute(
-            """
-            INSERT INTO goalsheet_entries (id, user_id, entry_date, payload_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(user_id, entry_date) DO UPDATE SET
-                payload_json = excluded.payload_json,
-                updated_at = excluded.updated_at
-            """,
-            (entry_id, user_id, entry_date, json_dumps(payload), created["created_at"] if created else now, now),
-        )
-    return payload
+    """Compatibilidad: un POST sin id sigue reemplazando el único registro del día."""
+    from backend.app.goalsheet_records import legacy_save
+
+    saved, _legacy = legacy_save(user_id, {**payload, "date": payload.get("date") or entry_date})
+    return saved
 
 
 def get_goalsheet(user_id: str, entry_date: str) -> dict[str, Any] | None:
-    with connect() as db:
-        row = db.execute(
-            "SELECT payload_json FROM goalsheet_entries WHERE user_id = ? AND entry_date = ?",
-            (user_id, entry_date),
-        ).fetchone()
-        return json_loads(row["payload_json"], None) if row else None
+    from backend.app.goalsheet_records import first_of_day
+
+    return first_of_day(user_id, entry_date)
 
 
 def list_goalsheets(user_id: str) -> list[dict[str, Any]]:
-    with connect() as db:
-        rows = db.execute(
-            "SELECT payload_json FROM goalsheet_entries WHERE user_id = ? ORDER BY entry_date DESC",
-            (user_id,),
-        ).fetchall()
-        return [json_loads(row["payload_json"], {}) for row in rows]
+    from backend.app.goalsheet_records import list_records
+
+    return list_records(user_id)
 
 
 def list_all_goalsheets() -> list[dict[str, Any]]:
-    with connect() as db:
-        rows = db.execute("SELECT payload_json FROM goalsheet_entries ORDER BY entry_date DESC").fetchall()
-        return [json_loads(row["payload_json"], {}) for row in rows]
+    from backend.app.goalsheet_records import list_all_records
+
+    return list_all_records()
 
 
 def save_roleplay_session(session: dict[str, Any]) -> dict[str, Any]:

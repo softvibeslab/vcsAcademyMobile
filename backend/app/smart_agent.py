@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
 
 
@@ -20,16 +21,17 @@ class SmartAgentResult:
     citations: list[str]
     recommended_actions: list[dict[str, Any]]
     risk_flags: list[str]
-    confidence: float
+    confidence: float | None
+    provider: str = "local"
 
 
 class SmartAgentProvider:
-    def answer(self, message: str, mode: str, user: dict[str, Any], knowledge: list[dict[str, Any]]) -> SmartAgentResult:
+    def answer(self, message: str, mode: str, user: dict[str, Any], knowledge: list[dict[str, Any]], conversation_history: list[dict[str, str]] | None = None) -> SmartAgentResult:
         raise NotImplementedError
 
 
 class LocalKnowledgeProvider(SmartAgentProvider):
-    def answer(self, message: str, mode: str, user: dict[str, Any], knowledge: list[dict[str, Any]]) -> SmartAgentResult:
+    def answer(self, message: str, mode: str, user: dict[str, Any], knowledge: list[dict[str, Any]], conversation_history: list[dict[str, str]] | None = None) -> SmartAgentResult:
         text = message.lower()
         risk_flags = self.detect_risks(text)
         matches = self.retrieve(text, knowledge)
@@ -123,6 +125,9 @@ class LocalKnowledgeProvider(SmartAgentProvider):
 
     def retrieve(self, text: str, knowledge: list[dict[str, Any]]) -> list[dict[str, Any]]:
         tokens = {token.strip(".,!?():;").lower() for token in text.split() if len(token.strip(".,!?():;")) > 2}
+        # Published lessons share practice/checklist vocabulary. Preserve an explicit
+        # curriculum reference instead of letting generic text outrank its number.
+        requested_steps = {str(int(number)) for number in re.findall(r"\b(?:step|paso)[ #:-]*(\d{1,3})\b", text, flags=re.IGNORECASE)}
         scored = []
         for item in knowledge:
             haystack = " ".join(
@@ -135,6 +140,10 @@ class LocalKnowledgeProvider(SmartAgentProvider):
                 ]
             ).lower()
             score = sum(1 for token in tokens if token in haystack)
+            if any(item.get("id") == "step_" + number for number in requested_steps):
+                score += 100
+            elif any("step-" + number in item.get("tags", []) for number in requested_steps):
+                score += 50
             if score:
                 scored.append((score, item))
         scored.sort(key=lambda pair: pair[0], reverse=True)
@@ -142,6 +151,7 @@ class LocalKnowledgeProvider(SmartAgentProvider):
 
 
 def get_provider(name: str = "local") -> SmartAgentProvider:
-    if name != "local":
-        return LocalKnowledgeProvider()
+    if name == "hermes":
+        from backend.app.coach_hermes import HermesCoachProvider
+        return HermesCoachProvider()
     return LocalKnowledgeProvider()

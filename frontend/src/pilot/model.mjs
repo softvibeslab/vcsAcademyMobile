@@ -18,8 +18,10 @@ export const metricsFor = (entries) =>
   calculateGoalSheetMetrics(
     entries.map((e) => ({
       tourOutcome: e.tour_outcome,
+      salesOutcome: e.sales_outcome,
       salesVolume: e.sales_volume,
       numberOfSales: e.number_of_sales,
+      channel: e.channel,
     })),
   );
 export function goalPayload(form) {
@@ -29,12 +31,15 @@ export function goalPayload(form) {
     tour_outcome: form.tour_outcome,
     sales_outcome: form.sales_outcome,
     sales_volume: sold ? Number(form.sales_volume) : 0,
-    number_of_sales: sold ? Number(form.number_of_sales) : 0,
+    number_of_sales: sold ? 1 : 0,
+    channel: form.channel === "agency" || form.channel === "partners" ? form.channel : null,
     manager_to_name: form.manager_to_name || null,
     no_sale_reason: sold ? null : form.no_sale_reason || null,
     notes: form.notes || "",
     follow_ups: form.follow_ups || [],
   };
+  if (form.id) value.id = form.id;
+  else if (form.request_id) value.request_id = form.request_id;
   const errors = validateGoalSheetEntry({
     date: value.date,
     tourOutcome: value.tour_outcome,

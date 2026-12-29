@@ -1,0 +1,160 @@
+/* Home «Centro de control» (propuesta 3). Misma paleta: fondo, tarjetas y verde de acento de la app. */
+.cc{--cc-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--cc-display:"Space Grotesk","DM Sans",system-ui,sans-serif;
+ --cc-g:var(--accent,#00e676);--cc-num:var(--accent,#00e676);--cc-glow:0 0 12px color-mix(in srgb,var(--accent,#00e676) 45%,transparent);
+ --cc-tint:color-mix(in srgb,var(--accent,#00e676) 8%,transparent);margin-bottom:16px;
+ /* Amarillo secundario (Roger, 15-dic-2026: «añadir un poco de amarillo»). Token cálido ya usado en la portada (--home-warm). */
+ --cc-y:#f6d27a;--cc-yl:#ffe7a3;--cc-yglow:0 0 12px color-mix(in srgb,#f6d27a 45%,transparent)}
+.cc-mono{font-family:var(--cc-mono);font-variant-numeric:tabular-nums}
+.cc .cc-ph{font-family:var(--cc-mono)!important;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+
+/* Tarjeta principal MI GOAL */
+.cc-hero{position:relative;border-radius:20px;border:1px solid color-mix(in srgb,var(--cc-g) 28%,var(--line));padding:14px;overflow:hidden;
+ background:linear-gradient(135deg,color-mix(in srgb,var(--cc-g) 7%,var(--panel)) 0%,var(--panel) 60%);box-shadow:0 0 36px color-mix(in srgb,var(--cc-g) 8%,transparent)}
+.cc-hero:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(color-mix(in srgb,var(--cc-g) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--cc-g) 5%,transparent) 1px,transparent 1px);background-size:18px 18px}
+.cc-hero>*{position:relative}
+.cc-hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cc-hero-top h2{margin:0;font-family:var(--cc-mono);font-size:14px;letter-spacing:2px;color:var(--cc-yl);text-shadow:0 0 12px color-mix(in srgb,var(--cc-yl) 40%,transparent)}
+.cc-status{font-family:var(--cc-mono);font-size:9px;letter-spacing:1px;color:var(--cc-y);display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.cc-status i{width:6px;height:6px;border-radius:50%;background:var(--cc-y);box-shadow:0 0 8px var(--cc-y)}
+.cc-hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:10px}
+.cc-hero-copy{min-width:0}
+.cc-k{font-size:11px;color:var(--muted);margin:0}
+.cc-big{font-family:var(--cc-display);font-weight:700;font-size:clamp(24px,9.2vw,38px);line-height:1.05;letter-spacing:-1px;color:var(--cc-num);text-shadow:0 0 28px color-mix(in srgb,var(--cc-g) 45%,transparent);margin:4px 0;white-space:nowrap}
+.cc-big.cc-ph{font-size:clamp(26px,9.6vw,40px);letter-spacing:.02em;text-shadow:0 0 18px color-mix(in srgb,var(--cc-g) 40%,transparent)}
+.cc-sub{font-size:11px;color:var(--muted);margin:0}
+.cc-sub b{color:var(--cc-num);font-weight:700}
+.cc-dial{position:relative;width:104px;height:104px;flex:0 0 auto}
+.cc-dial svg{width:104px;height:104px}
+.cc-dial svg{display:block}
+.cc-dial-track{stroke:color-mix(in srgb,var(--cc-g) 14%,var(--line))}
+.cc-dial-dots{stroke:color-mix(in srgb,var(--cc-g) 24%,transparent)}
+.cc-dial-fill{stroke:var(--cc-g);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cc-g) 60%,transparent))}
+.cc-dial-start{fill:var(--cc-y);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cc-y) 70%,transparent))}
+.cc-dial-v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cc-dial-v b{font-family:var(--cc-display);font-size:22px;color:var(--text);line-height:1}
+.cc-dial-v b.cc-ph{font-size:15px;color:var(--cc-num);text-shadow:var(--cc-glow)}
+.cc-dial-v small{font-size:8px;letter-spacing:1.2px;color:var(--muted);margin-top:3px}
+.cc-hero-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cc-hero-row>div{border:1px solid color-mix(in srgb,var(--cc-g) 16%,var(--line));background:color-mix(in srgb,var(--bg) 55%,transparent);border-radius:12px;padding:8px 10px;min-width:0}
+.cc-hero-row small{display:block;font-size:8.5px;letter-spacing:.8px;color:var(--muted);font-weight:600}
+.cc-hero-row strong{display:block;font-family:var(--cc-mono);font-weight:700;font-size:20px;color:var(--cc-num);text-shadow:var(--cc-glow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-bar{height:6px;border-radius:4px;background:color-mix(in srgb,var(--cc-g) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--cc-g) 18%,var(--line));margin-top:6px;position:relative;overflow:hidden}
+.cc-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--cc-g);border-radius:4px}
+.cc-goal-link{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:var(--cc-num)}
+
+/* Secciones */
+.cc-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 2px 10px}
+.cc-sec h2{margin:0;font-size:14px}
+.cc-sec span{font-family:var(--cc-mono);font-size:9.5px;color:var(--muted);text-align:right}
+
+/* Mis métricas (Roger, 15-dic-2026: sustituye al embudo de ventas; sin flechas, barras ni frase del embudo). */
+.cc-metrics{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:14px 12px 12px;margin-top:14px}
+.cc-metrics-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 10px}
+.cc-metrics-top h3{margin:0;font-family:var(--cc-mono);font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--cc-y)}
+.cc-metrics-top span{font-size:10px;color:var(--muted);white-space:nowrap}
+.cc-fn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.cc-step{border-radius:14px;padding:10px 4px 9px;text-align:center;border:1px solid color-mix(in srgb,var(--cc-g) 25%,var(--line));background:color-mix(in srgb,var(--cc-g) 6%,var(--panel));min-width:0;display:flex;flex-direction:column;justify-content:center}
+.cc-step.s2{background:color-mix(in srgb,var(--cc-g) 11%,var(--panel));border-color:color-mix(in srgb,var(--cc-g) 35%,var(--line))}
+.cc-step.s3{background:color-mix(in srgb,var(--cc-g) 18%,var(--panel));border-color:color-mix(in srgb,var(--cc-g) 50%,var(--line))}
+.cc-step small{display:block;font-size:9px;letter-spacing:.8px;color:var(--muted);font-weight:700}
+.cc-step b{display:block;font-family:var(--cc-mono);font-weight:700;font-size:24px;color:var(--cc-num);line-height:1.2;text-shadow:var(--cc-glow);white-space:nowrap}
+.cc-step b.cc-ph{font-size:17px}
+.cc-step b.cc-y{color:var(--cc-y);text-shadow:var(--cc-yglow)}
+.cc-step em{display:block;font-style:normal;font-size:8.5px;color:var(--muted);line-height:1.25}
+
+
+/* Mapa de calor */
+
+/* Tema claro: el verde de acento claro (#c1ed99) no contrasta como texto; se usa el verde oscuro de la app. */
+html[data-theme="light"] .cc{--cc-num:#0a6b3c;--cc-glow:none;--cc-y:#7a4e00;--cc-yl:#6b4400;--cc-yglow:none}
+html[data-theme="light"] .cc-sub b,html[data-theme="light"] .cc-goal-link{color:#0a6b3c}
+
+@media (max-width:359px){
+
+ .cc-step b{font-size:20px}.cc-step b.cc-ph{font-size:14px}
+ .cc-dial{width:92px;height:92px}.cc-dial svg{width:92px;height:92px}
+}
+
+/* Semáforo de ritmo de meta (Roger, 15-dic-2026). Rojo bajo ritmo o sin datos, amarillo cerca, verde en meta. */
+.cc{--cc-r:#ff4d5e;--cc-rglow:0 0 12px color-mix(in srgb,#ff4d5e 50%,transparent)}
+html[data-theme="light"] .cc{--cc-r:#c81e3a;--cc-rglow:none}
+.cc .cc-pace-red,.cc .cc-pace-empty,.cc .cc-zero{color:var(--cc-r);text-shadow:var(--cc-rglow)}
+.cc .cc-pace-yellow{color:var(--cc-y);text-shadow:var(--cc-yglow)}
+.cc .cc-pace-green,.cc .cc-pace-neutral{color:var(--cc-num);text-shadow:var(--cc-glow)}
+.cc .cc-status.cc-pace-red,.cc .cc-status.cc-pace-empty,.cc .cc-status.cc-pace-yellow,.cc .cc-status.cc-pace-green,.cc .cc-status.cc-pace-neutral{text-shadow:none}
+.cc-status.cc-pace-red i,.cc-status.cc-pace-empty i{background:var(--cc-r);box-shadow:0 0 8px var(--cc-r)}
+.cc-status.cc-pace-yellow i{background:var(--cc-y);box-shadow:0 0 8px var(--cc-y)}
+.cc-status.cc-pace-green i,.cc-status.cc-pace-neutral i{background:var(--cc-g);box-shadow:0 0 8px var(--cc-g)}
+.cc-dial-fill.cc-pace-red,.cc-dial-fill.cc-pace-empty{stroke:var(--cc-r);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cc-r) 60%,transparent))}
+.cc-dial-fill.cc-pace-yellow{stroke:var(--cc-y);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--cc-y) 60%,transparent))}
+.cc-hero-row .cc-bar i.cc-pace-red,.cc-hero-row .cc-bar i.cc-pace-empty{background:var(--cc-r)}
+.cc-hero-row .cc-bar i.cc-pace-yellow{background:var(--cc-y)}
+.cc[data-pace="empty"] .cc-dial-dots{stroke:color-mix(in srgb,var(--cc-r) 38%,transparent)}
+.pilot-home-page .cc-zero-ch{color:#ff4d5e}
+html[data-theme="light"] .pilot-home-page .cc-zero-ch{color:#c81e3a}
+
+/* Aro interactivo de simulación cuando no hay datos reales (Roger, 15-dic-2026). */
+.cc-dial-live{touch-action:none;cursor:grab;outline:none;-webkit-tap-highlight-color:transparent}
+.cc-dial-live:active{cursor:grabbing}
+.cc-dial-live:focus-visible{border-radius:50%;box-shadow:0 0 0 2px var(--cc-y)}
+.cc-dial-hit{stroke:transparent;pointer-events:stroke}
+.cc-dial-live .cc-dial-start{stroke:color-mix(in srgb,var(--bg) 70%,transparent);stroke-width:1.5}
+.cc-dial-grip{fill:var(--bg);pointer-events:none}
+.cc-dial-lap{fill:none;stroke:var(--cc-y);stroke-width:1.5;opacity:.7}
+.cc-dial-hint .cc-dial-start{animation:cc-pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes cc-pulse{0%,100%{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--cc-y) 60%,transparent));transform:scale(1)}50%{filter:drop-shadow(0 0 9px var(--cc-y));transform:scale(1.22)}}
+@media (prefers-reduced-motion: reduce){.cc-dial-hint .cc-dial-start{animation:none}}
+.cc-ring-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 0;font-size:11px;color:var(--cc-y)}
+.cc-ring-hint.quiet{color:var(--muted)}
+.cc-ring-hint.sim{color:var(--muted)}
+.cc-ring-reset{border:1px solid color-mix(in srgb,var(--cc-y) 45%,var(--line));background:transparent;color:var(--cc-y);border-radius:999px;padding:3px 10px;font-size:10.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.cc-sim-tag{display:inline-block;margin-left:6px;font-family:var(--cc-mono);font-size:8px;letter-spacing:1px;color:var(--bg);background:var(--cc-y);border-radius:4px;padding:1px 5px;vertical-align:middle}
+.cc-sim-example{color:var(--muted);font-size:10px}
+.cc[data-sim="1"] .cc-vb i{transition:width .15s linear}
+/* Los ceros sin datos del aro y del Cierre también en rojo (más específico que .cc-ph / .cc-y). */
+.cc .cc-dial-v b.cc-ph.cc-pace-empty,.cc .cc-dial-v b.cc-ph.cc-pace-red,.cc .cc-step b.cc-y.cc-zero{color:var(--cc-r);text-shadow:var(--cc-rglow)}
+
+/* Mis métricas v2 (Roger, 15-dic-2026): Socios, No socios, Ventas, % de cierre, Número de tours. */
+.cc-fn.cc-fn-2{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px}
+.cc-fn.cc-fn-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cc-metrics-note{margin:8px 2px 0;font-size:10px;color:var(--muted)}
+.cc-followup{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:14px;margin-top:12px}
+.cc-fu-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cc-fu-head h3{margin:0;display:flex;align-items:center;gap:6px;font-family:var(--cc-mono);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--cc-y)}
+.cc-fu-link{font-size:11px;font-weight:700;color:var(--cc-num)}
+.cc-fu-item{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--cc-g) 25%,var(--line));background:color-mix(in srgb,var(--cc-g) 6%,var(--panel));display:flex;flex-direction:column;gap:2px}
+.cc-fu-item strong{font-size:13px}
+.cc-fu-item small{font-size:11px;color:var(--muted)}
+.cc-fu-item.overdue{border-color:color-mix(in srgb,var(--cc-r) 45%,var(--line))}
+.cc-fu-item.overdue small{color:var(--cc-r);font-weight:700}
+.cc-fu-empty{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.cc-fu-add{margin-top:10px;display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--cc-g) 40%,var(--line));background:transparent;color:var(--cc-num);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
+.cc-diary{border:1px solid color-mix(in srgb,var(--cc-g) 30%,var(--line));background:var(--panel);border-radius:18px;padding:14px;margin-top:12px}
+.cc-diary-head{display:flex;align-items:center;gap:12px}
+.cc-diary-icon{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--cc-num);background:color-mix(in srgb,var(--cc-g) 12%,transparent);border:1px solid color-mix(in srgb,var(--cc-g) 28%,transparent)}
+.cc-diary h3{margin:0;font-size:15px}
+.cc-diary p{margin:2px 0 0;font-size:11.5px;color:var(--muted);line-height:1.35}
+.cc-diary-link{margin-top:12px;display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--cc-g);color:#062012;font-weight:800;font-size:14px;text-decoration:none}
+.cc-diary-link span{flex:1;text-align:center}
+
+/* Manita en el aro (Roger, 15-dic-2026): solo cuando la simulación está disponible y aún no se ha probado. */
+.cc-dial-hand{position:absolute;left:62%;top:13%;width:26px;height:26px;color:var(--cc-yl);pointer-events:none;
+ filter:drop-shadow(0 0 6px color-mix(in srgb,var(--cc-yl) 55%,transparent));animation:cc-hand-drag 2.2s ease-in-out infinite;transform-origin:30% 10%}
+.cc-dial-hand svg{display:block;width:26px;height:26px;fill:color-mix(in srgb,var(--cc-yl) 22%,transparent)}
+@keyframes cc-hand-drag{0%,100%{transform:translate(0,0) rotate(-8deg)}45%{transform:translate(9px,7px) rotate(6deg)}70%{transform:translate(11px,12px) rotate(10deg)}}
+@media (prefers-reduced-motion: reduce){.cc-dial-hand{animation:none}}
+@media (max-width:359px){.cc-dial-hand{width:22px;height:22px}.cc-dial-hand svg{width:22px;height:22px}}
+
+/* Números de «Mis métricas» en blanco, incluidos los 00 sin datos (Roger, 15-dic-2026: «Los números en mis métricas en blanco»). */
+.cc .cc-metrics .cc-step b,.cc .cc-metrics .cc-step b.cc-y,.cc .cc-metrics .cc-step b.cc-zero,.cc .cc-metrics .cc-step b.cc-y.cc-zero,.cc .cc-metrics .cc-step b.cc-ph{color:#ffffff;text-shadow:none}
+html[data-theme="light"] .cc .cc-metrics .cc-step b,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-y,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-zero,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-y.cc-zero,html[data-theme="light"] .cc .cc-metrics .cc-step b.cc-ph{color:var(--text)}
+
+/* Flechas junto a la manita del aro (Roger, 15-dic-2026): indican girar en ambos sentidos; mismas reglas que la manita. */
+.cc-dial-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.cc-dial-arrow{fill:none;stroke:var(--cc-yl);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--cc-yl) 55%,transparent))}
+.cc-dial-arrow-cw,.cc-dial-arrow-ccw{transform-origin:52px 52px;transform-box:view-box}
+.cc-dial-arrow-cw{animation:cc-arrow-cw 2.2s ease-in-out infinite}
+.cc-dial-arrow-ccw{animation:cc-arrow-ccw 2.2s ease-in-out infinite}
+@keyframes cc-arrow-cw{0%,100%{opacity:.45;transform:rotate(0deg)}45%{opacity:1;transform:rotate(12deg)}70%{opacity:1;transform:rotate(16deg)}}
+@keyframes cc-arrow-ccw{0%,100%{opacity:.45;transform:rotate(0deg)}45%{opacity:1;transform:rotate(-8deg)}70%{opacity:.8;transform:rotate(-10deg)}}
+@media (prefers-reduced-motion: reduce){.cc-dial-arrow-cw,.cc-dial-arrow-ccw{animation:none;opacity:1}}

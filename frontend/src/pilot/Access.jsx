@@ -5,9 +5,14 @@ import React, { useState } from "react";
 import { Lock, Sparkles, X, Copy, ShieldCheck, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button, Card, Field, Loading, ErrorBox, Empty, useAction, ActionStatus, useRemote } from "./ui";
 import { LEVEL_LABEL, tierLabel, planSummary } from "./access-model.mjs";
+import { purchaseUrl, LICENSE_GATES_ENABLED } from "./license-model.mjs";
+import GoogleButton from "./GoogleButton";
+import WhatsappField from "./WhatsappField";
+import { AVISO_PRIVACIDAD_URL, DEFAULT_COUNTRY_CODE, validateWhatsapp, leadPayload, saveLeadLocal, syncLeadContact } from "./lead-model.mjs";
 
 export function LevelTag({ level, allowed = true }) {
   if (!level) return null;
+  if (!LICENSE_GATES_ENABLED && level === "premium") return null; // licencia desactivada: sin etiqueta PREMIUM
   return (
     <span className={"pilot-level " + level + (allowed ? "" : " locked")}>
       {!allowed && <Lock size={12} aria-hidden="true" />}
@@ -16,9 +21,12 @@ export function LevelTag({ level, allowed = true }) {
   );
 }
 
-export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, onSignIn }) {
+export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, onSignIn, onGuestGoalsheet, roleLabel = "", roleNote = "" }) {
   const [name, setName] = useState(""),
     [email, setEmail] = useState(""),
+    [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE),
+    [whatsapp, setWhatsapp] = useState(""),
+    [whatsappError, setWhatsappError] = useState(""),
     [password, setPassword] = useState(""),
     [show, setShow] = useState(false),
     [consent, setConsent] = useState(false);
@@ -29,21 +37,43 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
         <Sparkles />
       </span>
       <h2>Crea tu cuenta gratis</h2>
-      <p>Guarda tu progreso y desbloquea los pasos gratuitos del roadmap.</p>
+      <p>Pon tus metas y lleva el control de tus métricas gratis. Solo necesitamos tu correo y tu WhatsApp.</p>
+      {roleLabel && (
+        <p className="pilot-register-role">
+          Creando cuenta como: <strong>{roleLabel}</strong>
+          {roleNote && <small>{roleNote}</small>}
+        </p>
+      )}
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
+          const check = validateWhatsapp(countryCode, whatsapp);
+          setWhatsappError(check.ok ? "" : check.error);
           action.run(async () => {
+            if (!name.trim()) throw Error("Escribe tu nombre.");
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) throw Error("Escribe un correo válido.");
+            if (!check.ok) throw Error(check.error);
+            if (password.length < 8) throw Error("La contraseña debe tener al menos 8 caracteres.");
+            if (!consent) throw Error("Acepta el aviso de privacidad para crear tu cuenta.");
+            const lead = leadPayload({ whatsapp: check, consent, source: "registro" });
             const d = await api("/api/auth/register", {
               method: "POST",
-              body: JSON.stringify({ display_name: name, email, password, accept_privacy: consent }),
+              body: JSON.stringify({ display_name: name.trim(), email: email.trim(), password, accept_privacy: consent, whatsapp: lead.whatsapp, whatsapp_country_code: lead.whatsapp_country_code, privacy_notice_url: lead.privacy_notice_url }),
             });
+            const userId = d.user?.id;
+            // El API actual ignora el WhatsApp en el registro: se intenta guardar aparte y, si aún no existe
+            // ese endpoint, queda en este navegador para no volver a pedirlo.
+            let synced = Boolean(d.user?.whatsapp);
+            if (!synced) synced = (await syncLeadContact(api, lead).catch(() => ({ synced: false }))).synced;
+            if (userId) saveLeadLocal(localStorage, userId, { ...lead, synced });
             onLogin(d.token, destination);
           }, "");
         }}
       >
         <Field label="Nombre" autoComplete="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Correo electrónico" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <WhatsappField countryCode={countryCode} onCountryCode={setCountryCode} value={whatsapp} onChange={(v) => { setWhatsapp(v); if (whatsappError) setWhatsappError(""); }} error={whatsappError} />
         <Field label="Contraseña">
           <div className="password-field">
             <input
@@ -63,17 +93,29 @@ export function RegisterForm({ api, onLogin, destination = "roadmap", onBack, on
         <p className="fine-print">Mínimo 8 caracteres.</p>
         <label className="pilot-consent">
           <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>Acepto el aviso de privacidad: usamos tu nombre y correo solo para tu cuenta de práctica.</span>
+          <span>Acepto el <a href={AVISO_PRIVACIDAD_URL} target="_blank" rel="noopener">aviso de privacidad</a> y que Sales Academy use mi nombre, correo y WhatsApp para darme acceso a mis metas y métricas y dar seguimiento.</span>
         </label>
         <ActionStatus action={action} />
         <Button disabled={action.busy || !consent}>
           {action.busy ? "Creando tu cuenta…" : "Crear cuenta gratis"} <ArrowRight size={17} />
         </Button>
       </form>
+      <GoogleButton
+        api={api}
+        text="signup_with"
+        acceptPrivacy={consent}
+        onSession={(d) => onLogin(d.token, destination)}
+        note={consent ? "Usaremos tu nombre y correo de Google para tu cuenta. Después te pediremos tu WhatsApp." : "Marca el aviso de privacidad para crear tu cuenta con Google."}
+      />
       <div className="pilot-register-links">
         {onSignIn && (
           <button className="text-button" onClick={onSignIn}>
             ¿Ya tienes cuenta? Inicia sesión
+          </button>
+        )}
+        {onGuestGoalsheet && (
+          <button type="button" className="text-button gs-guest-access-link" data-testid="register-guest-goalsheet" onClick={onGuestGoalsheet}>
+            Usar el Goal Sheet sin registrarme
           </button>
         )}
         {onBack && (
@@ -91,6 +133,8 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
   const [code, setCode] = useState("");
   const action = useAction();
   const needsAccount = !signedIn;
+  const buyUrl = purchaseUrl();
+  const [showCode, setShowCode] = useState(!buyUrl);
   return (
     <div className="pilot-sheet-backdrop" role="presentation" onClick={onClose}>
       <section className="pilot-sheet" role="dialog" aria-modal="true" aria-labelledby="unlock-title" onClick={(e) => e.stopPropagation()}>
@@ -112,25 +156,35 @@ export function UnlockSheet({ api, level = "premium", signedIn, onClose, onUnloc
           </>
         ) : (
           <>
-            <h2 id="unlock-title">Desbloquear Premium</h2>
+            <h2 id="unlock-title">Activa tu licencia</h2>
             <p>Activa tu licencia con el código que te dio tu academia.</p>
             <div className="pilot-plan-box">
-              <strong>Plan Premium</strong>
-              <small>Los 11 pasos, roleplays y la biblioteca completa. Precio por confirmar con tu academia.</small>
+              <strong>Licencia Sales Academy</strong>
+              <small>Tus metas y métricas son gratis. Con la licencia abres Smart Diary, Agenda, mensajes ilimitados con el AI Coach, los 11 pasos, roleplays y la biblioteca completa.</small>
             </div>
-            <form
+            {buyUrl && (
+              <a className="button" href={buyUrl} target="_blank" rel="noopener noreferrer">
+                Activar licencia
+              </a>
+            )}
+            {buyUrl && !showCode && (
+              <button type="button" className="text-button" onClick={() => setShowCode(true)}>
+                Ya tengo un código
+              </button>
+            )}
+            {showCode && <form
               onSubmit={(e) => {
                 e.preventDefault();
                 action.run(async () => {
                   const d = await api("/api/me/redeem", { method: "POST", body: JSON.stringify({ code }) });
                   onUnlocked(d.user);
-                }, "¡Listo! Premium activado.");
+                }, "¡Listo! Tu licencia está activa.");
               }}
             >
               <Field label="Código de licencia" required autoComplete="off" placeholder="SA-XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} />
               <ActionStatus action={action} />
-              <Button disabled={action.busy || code.trim().length < 4}>{action.busy ? "Verificando…" : "Activar Premium"}</Button>
-            </form>
+              <Button disabled={action.busy || code.trim().length < 4}>{action.busy ? "Verificando…" : "Activar licencia"}</Button>
+            </form>}
           </>
         )}
         <button className="text-button" onClick={onClose}>
@@ -149,9 +203,10 @@ export function PlanCard({ user, data, onUnlock }) {
       <h2>{tierLabel(user.tier)}</h2>
       {summary && <p>Tienes acceso a {summary.open} de {summary.total} módulos.</p>}
       {user.tier === "premium" && <p>{user.plan_expires_at ? "Premium vence el " + user.plan_expires_at + "." : "Premium sin vencimiento."}</p>}
-      {user.tier === "gratis" && (
+      {LICENSE_GATES_ENABLED && user.tier === "gratis" && <p>Modo vista: puedes ver toda la app; para guardar tus datos activa tu licencia.</p>}
+      {LICENSE_GATES_ENABLED && user.tier === "gratis" && (
         <Button onClick={onUnlock}>
-          <Sparkles size={16} /> Tengo un código premium
+          <Sparkles size={16} /> Activar mi licencia
         </Button>
       )}
     </Card>

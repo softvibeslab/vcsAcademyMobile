@@ -1,0 +1,142 @@
+/* Portada pública. Fondos y texto salen de los tokens de la app.
+   El verde del glow y de los botones es el del logo temporal (#00e676). */
+.public-home {
+  --home-mint: #00e676;
+  --home-mint-text: #00e676;
+  --home-warm: #f6d27a;
+  --home-ink: #08150d;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--home-mint) 16%, transparent), transparent 46%),
+    var(--bg);
+  color: var(--text);
+  font-family: "DM Sans", Inter, system-ui, sans-serif;
+}
+.public-home * { box-sizing: border-box; }
+.public-home h1, .public-home h2, .public-home h3, .public-home p { margin: 0; }
+.public-home button, .public-home a { font: inherit; color: inherit; }
+.public-home button { cursor: pointer; }
+.public-top, .public-hero-grid, .public-copy { width: min(1120px, calc(100% - 32px)); margin-inline: auto; }
+.public-top { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 10px; }
+.public-brandbar { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.public-logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 700; min-width: 0; }
+.public-home .public-lang {
+  display: inline-flex; flex: none; align-items: center; gap: 2px; padding: 3px;
+  border: 2px solid var(--home-mint); border-radius: 999px;
+  background: color-mix(in srgb, var(--home-mint) 24%, var(--panel));
+}
+.public-home .public-lang button {
+  min-height: 32px; min-width: 40px; padding: 2px 8px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--home-mint-text); font-weight: 800; letter-spacing: .04em;
+}
+.public-home .public-lang button[aria-pressed="true"] { background: var(--home-mint); color: var(--home-ink); }
+.public-logo img { display: block; height: 30px; width: auto; }
+.public-word { display: none; align-items: center; gap: 8px; }
+.public-word img { height: 28px; }
+[data-theme="light"] .public-lockup { display: none; }
+[data-theme="light"] .public-word { display: inline-flex; }
+.public-text { border: 0; background: none; min-height: 44px; padding: 8px; color: var(--text); }
+.public-home { min-height: 100dvh; display: flex; flex-direction: column; }
+.public-hero { flex: 1; display: flex; flex-direction: column; }
+.public-hero-grid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding-bottom: 28px; }
+.public-avatar { position: relative; width: min(280px, 78vw); display: grid; place-items: center; }
+.public-robot, .public-poster {
+  position: relative; z-index: 1; width: 100%; height: auto; display: block; border: 0; background: transparent;
+  -webkit-mask-image: radial-gradient(ellipse 70% 66% at 50% 47%, #000 38%, transparent 72%);
+  mask-image: radial-gradient(ellipse 70% 66% at 50% 47%, #000 38%, transparent 72%);
+}
+.public-poster { display: none; }
+.public-glow {
+  position: absolute; inset: 12% 8% 18%; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--home-mint) 55%, transparent), transparent 68%);
+  filter: blur(16px);
+  animation: public-breathe 4.6s ease-in-out infinite;
+}
+.public-ring { position: absolute; inset: 6%; border: 1px solid color-mix(in srgb, var(--home-mint) 35%, transparent); border-radius: 50%; }
+.public-ring.r2 { inset: 0; opacity: .45; }
+@keyframes public-breathe {
+  0%, 100% { opacity: .45; transform: scale(.94); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+.public-copy { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.public-features { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 14px; width: min(100%, 520px); }
+.public-features h2 { font-size: clamp(22px, 6vw, 34px); line-height: 1.12; letter-spacing: -.03em; }
+.public-features p { color: var(--muted); margin-top: 4px; line-height: 1.4; }
+.public-home .public-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: min(100%, 420px); min-height: 52px; padding: 12px 18px; border: 0; border-radius: 14px;
+  background: var(--home-mint); color: var(--home-ink); font-weight: 750; font-size: 17px; text-decoration: none;
+}
+.public-have { color: var(--muted); font-size: 15px; }
+.public-have button { border: 0; background: none; color: var(--home-mint-text); font-weight: 750; min-height: 44px; padding: 8px; }
+.public-by { color: var(--muted); font-size: 13px; text-decoration: none; }
+[data-theme="light"] .public-home { --home-mint-text: #0a6b3c; --home-warm: #7a4e00; }
+.public-foot { text-align: center; padding: 16px 16px 28px; color: var(--muted); display: grid; justify-items: center; gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .public-glow { animation: none; }
+  .public-robot { display: none; }
+  .public-poster { display: block; }
+}
+@media (min-width: 900px) {
+  .public-hero-grid { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); align-content: center; align-items: center; gap: 28px; padding: 12px 0 48px; text-align: left; }
+  .public-copy { align-items: flex-start; text-align: left; }
+  .public-features { text-align: left; }
+  .public-features h2 { font-size: 32px; }
+  .public-avatar { width: 100%; }
+  .public-copy { gap: 12px; }
+}
+
+/* Logo nuevo: monograma SA + wordmark en Space Grotesk con subrayado verde→dorado. */
+.public-logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0; min-height: 44px; }
+.public-logo .public-mark { display: block; width: 34px; height: 34px; flex: none; }
+.public-wordmark { display: inline-flex; flex-direction: column; gap: 4px; min-width: 0; }
+.public-wordmark-text {
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-size: 20px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; color: var(--text);
+}
+.public-wordmark-text b { font-weight: 700; }
+.public-wordmark-text span { font-weight: 500; }
+.public-wordmark-line {
+  display: block; height: 2px; width: 72%; border-radius: 2px;
+  background: linear-gradient(90deg, var(--home-mint) 0%, #7fe3a8 45%, #d4af37 100%);
+}
+.public-logo-compact .public-mark { width: 30px; height: 30px; }
+.public-logo-compact .public-wordmark-text { font-size: 18px; }
+.public-logo:focus-visible, .public-lang button:focus-visible { outline: 2px solid var(--home-mint); outline-offset: 3px; }
+
+/* Selector de idioma a la derecha, área táctil >= 44 px. */
+.public-home .public-lang button { min-height: 44px; min-width: 44px; padding: 2px 10px; }
+.public-home .public-lang { padding: 2px; }
+
+/* Tipografía Matrix: mono técnica en etiquetas, chips y microcopias. */
+.public-home {
+  --home-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --home-display: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+}
+.public-status, .public-by, .public-foot p {
+  font-family: var(--home-mono);
+}
+.public-status {
+  display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 2px;
+  color: var(--home-mint-text); font-size: 13px; font-weight: 500; letter-spacing: .02em;
+}
+.public-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--home-mint); box-shadow: 0 0 8px var(--home-mint); }
+.public-status-prefix { opacity: .85; }
+.public-cursor { display: inline-block; width: 7px; height: 1em; margin-left: 1px; background: var(--home-mint); vertical-align: -2px; animation: public-blink 1.1s steps(1) infinite; }
+@keyframes public-blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .public-cursor { animation: none; }
+}
+@media (max-width: 380px) {
+  .public-wordmark-text { font-size: 18px; }
+  .public-logo .public-mark { width: 30px; height: 30px; }
+}
+
+/* Goal Sheet sin registro (17-dic-2026) */
+.public-guest-goalsheet { display: grid; justify-items: center; gap: 4px; width: 100%; margin-top: 4px; }
+.public-home .public-btn.public-btn-guest {
+  background: transparent; color: var(--home-mint-text, var(--text));
+  border: 1.5px solid currentColor; min-height: 48px; font-size: 16px;
+}
+.public-guest-note { margin: 0; color: var(--muted); font-size: 13px; }

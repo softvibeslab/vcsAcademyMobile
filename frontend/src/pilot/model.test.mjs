@@ -56,7 +56,23 @@ test("no-sale form clears stale volume, validates input and never adds unsupport
   });
   assert.equal(p.sales_volume, 0);
   assert.equal(p.number_of_sales, 0);
-  assert(!("channel" in p));
+  assert.equal(p.channel, null);
+  const sold = goalPayload({
+    date: "2026-11-13",
+    tour_outcome: "qualified",
+    sales_outcome: "sold",
+    sales_volume: "4500",
+    number_of_sales: "4",
+    channel: "agency",
+    request_id: "req-12345678",
+  });
+  assert.equal(sold.number_of_sales, 1);
+  assert.equal(sold.channel, "agency");
+  assert.equal(sold.request_id, "req-12345678");
+  assert.equal(
+    goalPayload({ ...sold, id: "gs_1", request_id: "req-12345678" }).id,
+    "gs_1",
+  );
   assert.throws(() =>
     goalPayload({
       date: "2026-11-13",

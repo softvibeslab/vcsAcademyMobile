@@ -9,6 +9,7 @@ node_modules/
 # Expo / React Native
 .expo/
 dist/
+dist-v1/
 dist-mobile-web/
 web-build/
 android/.gradle/
@@ -56,3 +57,6 @@ dist-public/
 dist-mobile-web-public/
 
 .license-secret
+
+# Local governance profile (versioned snapshot lives with the feature)
+.ecosystem360/team-bootstrap/project-profile.local.yml
